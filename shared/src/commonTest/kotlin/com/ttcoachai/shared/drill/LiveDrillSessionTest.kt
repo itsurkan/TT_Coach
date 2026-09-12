@@ -140,7 +140,7 @@ class LiveDrillSessionTest {
             rules = emptyList(),
             handedness = Handedness.RIGHT,
             cameraYawDeg = 0f,
-            cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { busy })
+            cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { busy })
         )
         val timestamps = timestampsFor(singleStrokeXs, intervalMs = 100L)
         val feedback = feedAll(session, singleStrokeXs, timestamps)

@@ -116,7 +116,7 @@ class DrillRepProcessorTest {
 
     @Test
     fun everyStrokeModeSpeaksTopCueWhenVoiceFree() {
-        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         val spoken = DrillRepProcessor.emitRepFeedback(
             rep(listOf(runnerUpCue, topCue)), atMs = 0L, cadence = cadence, lang = FeedbackLang.EN
         )
@@ -127,7 +127,7 @@ class DrillRepProcessorTest {
 
     @Test
     fun everyStrokeModeStillReturnsTextWhenVoiceBusy() {
-        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { true })
         val spoken = DrillRepProcessor.emitRepFeedback(
             rep(listOf(runnerUpCue, topCue)), atMs = 0L, cadence = cadence, lang = FeedbackLang.EN
         )
@@ -138,7 +138,7 @@ class DrillRepProcessorTest {
 
     @Test
     fun everyStrokeModeFiresPositiveOnEveryCleanRepWhenFree() {
-        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         val cleanRep = rep(cues = emptyList())
         val first = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN)
         val second = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 1L, cadence = cadence, lang = FeedbackLang.EN)
@@ -152,7 +152,7 @@ class DrillRepProcessorTest {
 
     @Test
     fun everyStrokeModeNoTextOnlyPraiseWhenVoiceBusy() {
-        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { true })
         val cleanRep = rep(cues = emptyList())
         val spoken = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN)
         assertNull(spoken, "no text-only praise per spec — busy voice means no positive feedback at all this rep")

@@ -16,7 +16,7 @@ enum class CadenceMode { INTERVAL, EVERY_STROKE }
 class FeedbackCadencePolicy(
     private val minIntervalMs: Long = 3000,
     private val maxIntervalMs: Long = 5000,
-    val mode: CadenceMode = CadenceMode.INTERVAL,
+    private val modeProvider: () -> CadenceMode = { CadenceMode.INTERVAL },
     private val isVoiceBusy: () -> Boolean = { false }
 ) {
 
@@ -25,6 +25,10 @@ class FeedbackCadencePolicy(
             "invalid cadence intervals: min=$minIntervalMs max=$maxIntervalMs"
         }
     }
+
+    /** Read live on every call, never captured: the user can flip the cadence segment from the
+     *  in-drill pause menu mid-session, exactly like the correction chips. */
+    val mode: CadenceMode get() = modeProvider()
 
     private var lastEmittedMs: Long? = null
 

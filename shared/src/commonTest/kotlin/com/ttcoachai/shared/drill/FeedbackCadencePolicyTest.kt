@@ -69,21 +69,21 @@ class FeedbackCadencePolicyTest {
 
     @Test
     fun everyStrokeCueReturnedWithVoiceFalseWhenBusy() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { true })
         val result = policy.offerEveryStroke(listOf(kneeLow, elbowHigh))
         assertEquals(elbowHigh to false, result)
     }
 
     @Test
     fun everyStrokeCueReturnedWithVoiceTrueWhenFree() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         val result = policy.offerEveryStroke(listOf(kneeLow, elbowHigh))
         assertEquals(elbowHigh to true, result)
     }
 
     @Test
     fun everyStrokeTwoConsecutiveFreeCallsBothSpeakNoIntervalSuppression() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         val first = policy.offerEveryStroke(listOf(elbowHigh))
         val second = policy.offerEveryStroke(listOf(kneeLow))
         assertEquals(elbowHigh to true, first)
@@ -92,7 +92,7 @@ class FeedbackCadencePolicyTest {
 
     @Test
     fun everyStrokeEmptyCuesReturnsNull() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         assertNull(policy.offerEveryStroke(emptyList()))
     }
 
@@ -100,13 +100,13 @@ class FeedbackCadencePolicyTest {
 
     @Test
     fun everyStrokePositiveFalseWhenBusy() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { true })
         assertFalse(policy.offerPositiveEveryStroke())
     }
 
     @Test
     fun everyStrokePositiveTrueWhenFree() {
-        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val policy = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
         assertTrue(policy.offerPositiveEveryStroke())
     }
 
@@ -117,5 +117,17 @@ class FeedbackCadencePolicyTest {
         val policy = FeedbackCadencePolicy()
         assertEquals(CadenceMode.INTERVAL, policy.mode)
         assertEquals(elbowHigh, policy.offer(nowMs = 0L, cues = listOf(kneeLow, elbowHigh)))
+    }
+
+    @Test
+    fun modeIsReadLiveNeverCapturedAtConstruction() {
+        // Mirrors the pause-menu scenario: the user flips the Annoying segment mid-drill,
+        // and the SAME policy instance must observe the new mode on its very next read —
+        // it must never have latched the mode from the constructor call.
+        var currentMode = CadenceMode.INTERVAL
+        val policy = FeedbackCadencePolicy(modeProvider = { currentMode })
+        assertEquals(CadenceMode.INTERVAL, policy.mode)
+        currentMode = CadenceMode.EVERY_STROKE
+        assertEquals(CadenceMode.EVERY_STROKE, policy.mode)
     }
 }

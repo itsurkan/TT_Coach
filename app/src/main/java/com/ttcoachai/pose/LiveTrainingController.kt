@@ -351,14 +351,15 @@ class LiveTrainingController(
                 rules = rules,
                 handedness = handedness(),
                 lang = coachLang(),
-                cadence = if (settingsManager.isEveryStrokeCadence()) {
-                    FeedbackCadencePolicy(
-                        mode = CadenceMode.EVERY_STROKE,
-                        isVoiceBusy = { voiceController?.isBusy() == true }
-                    )
-                } else {
-                    FeedbackCadencePolicy()
-                },
+                // Mode is read live via modeProvider (never captured), so a mid-drill flip of
+                // the Annoying segment in the pause menu takes effect on the next rep — same
+                // treatment as the cueFilter lambda below for correction chips.
+                cadence = FeedbackCadencePolicy(
+                    modeProvider = {
+                        if (settingsManager.isEveryStrokeCadence()) CadenceMode.EVERY_STROKE else CadenceMode.INTERVAL
+                    },
+                    isVoiceBusy = { voiceController?.isBusy() == true }
+                ),
                 cameraYawDeg = 0f,
                 hipTravelMaxTorso = hipTravelMaxTorso,
                 metricBands = metricBands,
