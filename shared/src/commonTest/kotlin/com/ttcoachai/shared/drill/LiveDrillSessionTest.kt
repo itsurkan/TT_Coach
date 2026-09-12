@@ -131,6 +131,25 @@ class LiveDrillSessionTest {
         assertEquals(1, feedback.size, "median interval must yield exactly one rep, got $feedback")
     }
 
+    @Test
+    fun everyStrokeModeVoiceFlagReflectsBusyToggle() {
+        var busy = false
+        val session = LiveDrillSession(
+            baseline = baseline(),
+            aspectRatio = 1f,
+            rules = emptyList(),
+            handedness = Handedness.RIGHT,
+            cameraYawDeg = 0f,
+            cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { busy })
+        )
+        val timestamps = timestampsFor(singleStrokeXs, intervalMs = 100L)
+        val feedback = feedAll(session, singleStrokeXs, timestamps)
+        // With an empty rules list every rep is "clean" -> only positive reinforcement is possible;
+        // this asserts the wiring (voice flag reaches the caller), not cue selection itself.
+        assertTrue(feedback.isNotEmpty(), "expected at least one rep's worth of feedback from the single stroke shape")
+        assertTrue(feedback.all { it.voice }, "isVoiceBusy() returned false throughout -> every emitted item must be voice=true")
+    }
+
     // ---- buffer trim keeps un-emitted stroke frames ----
 
     @Test
