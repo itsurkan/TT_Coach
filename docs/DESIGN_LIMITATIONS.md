@@ -738,6 +738,22 @@ component instead of relying solely on the deadband floor.
 **Refs:** `CueDeadbands.kt`; `DrillFeedbackEngine.evaluateRep`; `BaselineDeriver.kt`;
 `BaselineRuleFactory.kt`; `ShippedBaselines.kt`.
 
+### L-51 · Feedback-settings cadence sliders are unwired from the live training path — `OPEN`
+`fb_pause_between_ms`, `fb_reminder_ms`, `fb_silence_before_praise_ms`, `fb_pause_after_stroke_ms`
+(all persisted via `SettingsManager`, editable in `FeedbackFragment`) and the 3/5/10 "cues per
+session" segment (`feedback_frequency`, when NOT set to the new Annoying value `1`) are read
+nowhere in the live path: `LiveTrainingController.ensureSession()` builds a plain
+`FeedbackCadencePolicy()` with the hard-coded 3000ms/5000ms defaults whenever
+`settingsManager.isEveryStrokeCadence()` is false, ignoring every slider value the user set.
+Only the new Annoying (`feedback_frequency == 1`) value is actually wired to a different cadence
+mode. Pre-existing gap (not introduced by the Annoying-cadence feature) — surfaced while wiring
+`LiveTrainingController.ensureSession()`'s cadence construction for this feature.
+**Refs:** `LiveTrainingController.kt` (`ensureSession`); `SettingsManager.kt`
+(`getFbPauseBetweenMs`/`getFbReminderIntervalMs`/`getFbSilenceBeforePraiseMs`/
+`getFbPauseAfterStrokeMs`/`getFeedbackFrequency`); `FeedbackCadencePolicy.kt`; L-35 (a related but
+distinct unwired-settings gap — exercise-editor per-drill fields, not the global Settings→Feedback
+sliders).
+
 ---
 
 ## Resolved
