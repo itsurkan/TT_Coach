@@ -196,12 +196,19 @@ class PresetVoiceController(
         if (!speechAvailable) return
         val engine = tts ?: return
         utteranceCounter += 1
-        engine.speak(
+        val result = engine.speak(
             text,
             TextToSpeech.QUEUE_FLUSH,
             null,
             "preset-voice-$utteranceCounter"
         )
+        // onStart() fires asynchronously on a binder thread, arriving strictly after speak()
+        // returns — a window in which isBusy() reads false and a second rep's speak() can
+        // barge in with QUEUE_FLUSH mid-word. Set the flag optimistically here instead; onDone/
+        // onError/onStop already clear it if the engine never actually starts speaking.
+        if (result == TextToSpeech.SUCCESS) {
+            ttsSpeaking = true
+        }
     }
 
     private fun stopClip() {

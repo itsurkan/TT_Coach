@@ -69,12 +69,19 @@ class DrillTtsController(
         if (!speechAvailable || muted) return
         val engine = tts ?: return
         utteranceCounter += 1
-        engine.speak(
+        val result = engine.speak(
             feedback.message,
             TextToSpeech.QUEUE_FLUSH,
             null,
             "drill-feedback-$utteranceCounter"
         )
+        // onStart() fires asynchronously, after speak() has already returned — a window where
+        // isBusy() reads false and a second rep's speak() can barge in with QUEUE_FLUSH mid-word.
+        // Set the flag optimistically on a successful call instead; onDone/onError/onStop already
+        // clear it if the engine never actually starts speaking.
+        if (result == TextToSpeech.SUCCESS) {
+            ttsSpeaking = true
+        }
     }
 
     /** Shows [feedback]'s on-screen text WITHOUT playing any audio — used when the caller has
