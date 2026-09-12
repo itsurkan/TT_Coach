@@ -79,6 +79,10 @@ class MovementAnalyzer(
             "maxCameraYawDeg must be <= ViewGeometry.MAX_YAW_DEG (${ViewGeometry.MAX_YAW_DEG}°), " +
                 "got $maxCameraYawDeg — the 1/cos xScale correction is undefined beyond it"
         }
+        require(cadence.mode == CadenceMode.INTERVAL) {
+            "MovementAnalyzer is the batch path and only implements INTERVAL cadence — it calls " +
+                "offer()/offerPositive() directly and would silently throttle an EVERY_STROKE policy"
+        }
     }
 
     fun analyze(sequence: PoseSequence2D): DrillAnalysisReport {
