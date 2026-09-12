@@ -336,6 +336,8 @@ models/trained/              # frozen YOLO weights
 
 **Worktrees — reuse the three warmed ones, never create new:** the repo keeps three pre-warmed worktrees under `.claude/worktrees/`: `drills` (`wt/drills`), `pose` (`wt/pose`), `ui` (`wt/ui`). Choosing the **Work3** option means "run in one of those three" — it does **NOT** mean "create a new worktree". Never create one (no `superpowers:using-git-worktrees`, no new `.claude/worktrees/<name>`); pick the free warmed worktree whose name best matches the task and work on its branch.
 
+**If the session started in a fresh harness-created worktree** (`.claude/worktrees/<task-slug>-<hash>`), that is NOT what Work3 means — fix it as the first action: `EnterWorktree` with `path: .claude/worktrees/{drills|pose|ui}`, then remove the stray worktree directory and delete its branch once its commits are on `main`. Do not just carry on in the stray one.
+
 **Align the worktree with `main` BEFORE starting work in it.** First action in a Work3 session: `git -C <worktree> status --short` (dirty? commit the in-flight work — never discard it) and `git -C <worktree> log --oneline main..HEAD HEAD..main`. If the branch is behind, bring it up to date (`git merge --ff-only main`, else `git merge main`) and only then start. A warmed worktree left on a stale base silently re-introduces already-fixed code.
 
 Still assume other Claude sessions may touch the same repo concurrently, so never do anything that could discard in-flight edits (no `git checkout -- .`, no `git reset --hard`, no `git stash drop`, no force-anything, no `git add -A`) — `git add` explicit paths only, keep the tree clean, and commit each logical change so nothing is lost.
