@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Handedness
