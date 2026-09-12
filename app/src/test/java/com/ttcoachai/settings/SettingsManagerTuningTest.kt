@@ -57,4 +57,26 @@ class SettingsManagerTuningTest {
         val sm2 = SettingsManager(ctx)
         assertEquals(false, sm2.isPoseUploadEnabled())
     }
+
+    @Test fun every_stroke_cadence_defaults_to_standard_mode() {
+        val sm = SettingsManager(ctx)
+        assertEquals(3, sm.getFeedbackFrequency())
+        assertEquals(false, sm.isEveryStrokeCadence())
+    }
+
+    @Test fun every_stroke_cadence_true_when_frequency_is_every_stroke() {
+        val sm = SettingsManager(ctx)
+        sm.setFeedbackFrequency(SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE)
+        assertEquals(true, sm.isEveryStrokeCadence())
+    }
+
+    @Test fun every_stroke_cadence_false_for_cues_per_session_counts() {
+        val sm = SettingsManager(ctx)
+        sm.setFeedbackFrequency(3)
+        assertEquals(false, sm.isEveryStrokeCadence())
+        sm.setFeedbackFrequency(5)
+        assertEquals(false, sm.isEveryStrokeCadence())
+        sm.setFeedbackFrequency(10)
+        assertEquals(false, sm.isEveryStrokeCadence())
+    }
 }
