@@ -754,6 +754,32 @@ mode. Pre-existing gap (not introduced by the Annoying-cadence feature) — surf
 distinct unwired-settings gap — exercise-editor per-drill fields, not the global Settings→Feedback
 sliders).
 
+### L-52 · A stranded clip player silences Annoying mode for the rest of the session — `OPEN`
+`PresetVoiceController.isBusy()` returns `clipPlayer != null || ttsSpeaking`. If a `MediaPlayer`
+prepares but delivers neither `onCompletion` nor `onError` (audio-focus loss, a malformed clip,
+backgrounding mid-clip), `clipPlayer` stays non-null forever. In INTERVAL mode this self-heals,
+because the next `speak()` call unconditionally calls `stopClip()` before doing anything else. In
+EVERY_STROKE mode it cannot self-heal: a stranded player reads as busy, so the caller takes the
+`showOnly` (voice=false) path instead of calling `speak()` — which means `stopClip()` is never
+reached again, and voice stays silent for the rest of the session while on-screen text keeps
+flowing normally. Accepted for now.
+**Revisit trigger / fix direction:** timestamp the clip's start and treat `clipPlayer` as free once
+elapsed time exceeds a tuned max-plausible-clip-duration constant, so a stranded player can't
+outlive its own audio.
+**Refs:** `PresetVoiceController.kt` (`isBusy`, `playClip`, `stopClip`, `speak`).
+
+### L-53 · Session analytics are not comparable across cadence modes — `OPEN`
+On-screen text is unconditional by design (never gated by cadence or voice-busy state), so in
+EVERY_STROKE mode every rep's cue reaches `feedbackTypeCounts` and `flagLatestRepPose`, not just
+the throttled subset that would have reached them in INTERVAL mode. An Annoying-mode session
+therefore reports several times more flagged reps than the same physical performance recorded in
+standard mode, and can name a different "most common issue" purely as an artifact of cadence, not
+technique. This is a direct consequence of the owner-locked decision that text is never gated
+(see L-51's neighboring context), not a defect — but a player comparing two sessions in Session
+Review will read the discrepancy as a regression.
+**Refs:** `LiveTrainingController.kt` (`onPoseResult`); `TrainingStateManager` (`addFeedbackItems`,
+`flagLatestRepPose`); L-51 (the sibling cadence-wiring gap this branch surfaced).
+
 ---
 
 ## Resolved
