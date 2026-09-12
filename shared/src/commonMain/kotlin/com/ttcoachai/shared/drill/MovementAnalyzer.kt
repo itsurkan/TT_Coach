@@ -31,7 +31,11 @@ data class SpokenFeedback(
     val timestampMs: Long,
     val message: String,
     /** null = positive reinforcement, not a correction. */
-    val cue: FeedbackCue?
+    val cue: FeedbackCue?,
+    /** Whether this feedback was (or should be) spoken aloud. Defaults to true so every
+     *  existing constructor call and every INTERVAL-mode caller sees zero behavior change —
+     *  only EVERY_STROKE-mode callers (Task 3) ever construct one with voice=false. */
+    val voice: Boolean = true
 )
 
 data class DrillAnalysisReport(

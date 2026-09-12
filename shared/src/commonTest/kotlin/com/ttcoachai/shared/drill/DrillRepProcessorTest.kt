@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * [DrillRepProcessor.emitRepFeedback]'s `cuesForCadence` param (bug fix: a live-session
@@ -41,6 +42,7 @@ class DrillRepProcessorTest {
         )
         assertNotNull(spoken)
         assertEquals(topCue, spoken.cue, "with no filter, the highest-severity cue must still win, matching pre-fix behavior")
+        assertTrue(spoken.voice, "INTERVAL-mode feedback must default to spoken=true")
     }
 
     // ---- filtering out the top cue lets the runner-up speak ----
