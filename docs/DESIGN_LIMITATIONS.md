@@ -169,38 +169,79 @@ old shared blobs never carried them. A pre-rework community drill shows those 5 
 the author re-edits and re-shares.
 **Refs:** `PerPhaseTargetsCodec.kt`; `ExerciseEditorActivity.kt`.
 
-### L-41 · `stroke_speed` band is unreachable at live camera frame rates — `OPEN` (root cause UNVERIFIED, 2026-09-12)
-`ShippedBaselines.FOREHAND_ANDRII`'s `stroke_speed` band (mean 10.0 ±0.3 torso-lengths/s,
-i.e. 9.3–10.6) was derived from a full-fps (17ms interval) desktop video export. A real
-device logcat capture (`adb logcat -s LiveTrainingCtrl`, Samsung S23, ~40 reps) showed
-live-measured `stroke_speed` of 2.6–4.6 torso-lengths/s on EVERY rep — 16–24σ outside the
-band, every single time. **Original hypothesis (2026-07-25):** the live MediaPipe camera path samples the swing far
-more coarsely than the 17ms export it was calibrated against, so it structurally under-reads
-peak wrist speed; this is not player variability, but a sampling-rate mismatch between how
-the baseline was derived and how the metric is measured live.
+### L-41 · `stroke_speed` band read 2.6–4.6 live vs a 9.3–10.6 shipped band — player intensity, not frame rate — `RESOLVED` (2026-09-12)
+**Observation:** `ShippedBaselines.FOREHAND_ANDRII`'s `stroke_speed` band (mean 10.0 ±0.3
+torso-lengths/s, i.e. 9.3–10.6) was derived from a full-fps (17ms interval) desktop video
+export. A real device logcat capture (`adb logcat -s LiveTrainingCtrl`, Samsung S23,
+~40 reps) showed live-measured `stroke_speed` of 2.6–4.6 torso-lengths/s on EVERY rep —
+16–24σ outside the band, every single time.
 
-**2026-09-12 re-examination:** That hypothesis was not verified until now. Comparing the same
-`andrii_1` video exported at two intervals showed: 17ms full-fps export → `stroke_speed` mean
-10.0 torso-lengths/s; 100ms coarser interval (6×) → mean 8.6 torso-lengths/s (per
-`docs/shipped-baseline-derivation.md:68`). A 6× coarser sampling interval dropped the metric
-only ~15%, nowhere near the 2.5–3× discrepancy observed live (2.6–4.6 vs. 9.3–10.6). Both live
-backend (MediaPipePoseLandmarkerBackend) and export script run `RunningMode.IMAGE`, so neither
-has temporal landmark smoothing — per-frame displacement / dt is frame-rate-independent in
-principle. Remaining candidate causes: (a) the S23 test player genuinely swung slower on that
-session (~40 shadow reps without a ball, test conditions); (b) a live `xScale`/`aspectRatio`
-mismatch (LiveTrainingController.kt:277 uses `rotatedWidth/rotatedHeight`) — could
-contribute ≤~1.5×, not 3×. Owner (Ivan) will run a dedicated on-app verification test: record
-an S23 session to file alongside live, export via desktop script, and compare `stroke_speed`
-per rep to isolate the real cause. Consequence: until the discrepancy is
-explained (or `stroke_speed` extraction is made robust to the real cause), it is effectively a constant false positive — it wins the cue-severity ranking on
-every rep (see the companion `FeedbackCadencePolicy` fix, L-40's neighbor investigation) and
-tells the player something that isn't true. Surfaced while investigating a report of "zero
-voice feedback all session" (the actual bug there was cadence-vs-mute ordering, fixed
-separately) — this is the second, still-open problem the same investigation found: even with
-that fix, `stroke_speed` cues remain untrustworthy live.
-**Refs:** `docs/shipped-baseline-derivation.md:68` (17ms vs 100ms evidence); `ShippedBaselines.kt`;
-`LiveTrainingController.kt` (`logRep`); L-37, L-38 (same shipped baseline's other
-camera/σ caveats).
+**Original hypothesis (2026-07-25), now refuted:** the live MediaPipe camera path samples
+the swing far more coarsely than the 17ms export it was calibrated against, so it
+structurally under-reads peak wrist speed — a sampling-rate mismatch between how the
+baseline was derived and how the metric is measured live. This was never verified before
+being recorded, and a 2026-09-12 downgrade to "root cause UNVERIFIED" listed two candidate
+causes instead: (a) the S23 test player genuinely swung slower that session, (b) a live
+`xScale`/`aspectRatio` mismatch.
+
+**Measurement (2026-09-12):** a frame-rate sensitivity sweep re-ran the identical pipeline
+(`StrokeDetector2D` → `ForwardStrokeFilter` → `RepFilter` → `LocomotionFilter` →
+`DerivedMetrics`) over the same full-fps `andrii_1` export
+(`Videos/andrii_1/andrii_1_poses_mediapipe_lite.json`, intervalMs=17, 1106 frames),
+decimating frames to simulate coarser capture:
+
+| decimation | effective intervalMs | reps surviving | mean `stroke_speed` (min–max) |
+|---|---|---|---|
+| 1x | 17 | 15 | 10.18 (9.31–11.67) |
+| 2x | 34 | 15 | 9.22 (8.44–10.27) |
+| 3x | 51 | 15 | 9.84 (8.63–11.15) |
+| 4x | 68 | 15 | 8.16 (7.39–9.21) |
+| 6x | 102 | 0 | — |
+| 8x | 136 | 0 | — |
+| 12x | 204 | 0 | — |
+
+Across 17ms→68ms (≈60fps down to ≈15fps) the metric drifts only ~1.25×, and
+non-monotonically (51ms reads higher than 34ms). At 102ms and coarser, rep detection
+collapses to ZERO reps.
+
+**Why this is decisive:** the S23 field log detected reps on EVERY one of ~40 strokes with
+stable 2.6–4.6 values. Coarse sampling cannot produce that pattern — it destroys rep
+detection well before it halves the metric, and the live session was clearly still
+detecting reps normally.
+
+**Supporting checks:** the live path constructs `LiveDrillSession` with a default
+`StrokeDetector2D()`, so `smoothingWindowMs=300`/`peakWindowRadiusMs=300`/
+`minPeakSpeed=1.0` are IDENTICAL live and in export. Live frame timestamps come from
+`imageProxy.imageInfo.timestamp / 1_000_000` (sensor nanoseconds → ms, correct units);
+`STRATEGY_KEEP_ONLY_LATEST` drops frames but the median interval then honestly reflects
+the real time between *analyzed* frames, so dt is not inflated. Live `aspectRatio`
+(CameraX `RATIO_4_3` → xScale ≈ 0.75) is LARGER than the export's (720×1280 → 0.5625);
+since the swing is mostly horizontal and the torso mostly vertical, `stroke_speed` scales
+with xScale, so the live path should read ~33% HIGHER — pushing the unexplained gap the
+wrong direction, not toward it.
+
+**Confirmed cause:** owner (Ivan) confirmed directly that on that S23 session the player
+was swinging slowly. Candidate (a) from the 2026-09-12 downgrade is the answer — the
+2.6–4.6 readings were a CORRECT measurement of low-intensity shadow reps, not an
+under-read. This is a metric-semantics issue, not a pipeline defect.
+
+**Rule that survives:** a `stroke_speed` band is an INTENSITY band, not just a technique
+band. A band derived from one clip of full-intensity drives will false-positive on every
+rep of a lower-intensity session by the same or another player. Any manually authored
+`stroke_speed` value (Exercise Settings editor rows, a seeded drill's bands, or any future
+shipped baseline) must be authored for the intensity regime the player will actually train
+at — it does NOT transfer across intensity the way the in-plane joint-angle metrics do.
+Consistent with the project's "calibrate, don't re-teach" positioning.
+
+**Why this isn't live today:** `PerPhaseReferenceRanges` (the current seeded-drill σ-carrier)
+has no `stroke_speed` entry, and `ShippedBaselines.FOREHAND_ANDRII` has no production call
+sites (L-43) — so this band cannot fire in today's coaching path. Recorded here as a
+resolved diagnosis, and as the rule to apply if `stroke_speed` bands are ever authored or
+shipped again.
+**Refs:** `docs/shipped-baseline-derivation.md`; `ShippedBaselines.kt`;
+`shared/src/jvmTest/kotlin/com/ttcoachai/shared/drill/FrameRateSensitivityHarness.kt`
+(reproducible measurement); `LiveTrainingController.kt` (`logRep`); L-37, L-38 (same
+shipped baseline's other camera/σ caveats); L-43 (no production call sites).
 
 ### L-42 · Kotlin and viewer stroke detectors disagree on which strokes are reps — `RESOLVED` (2026-08-16, task 4b)
 **Was:** Kotlin `StrokeDetector2D`'s wrist-speed peak NMS was gap-based (suppressed
@@ -737,6 +778,8 @@ a live-noise term, or having `BaselineDeriver` incorporate a measured live-noise
 component instead of relying solely on the deadband floor.
 **Refs:** `CueDeadbands.kt`; `DrillFeedbackEngine.evaluateRep`; `BaselineDeriver.kt`;
 `BaselineRuleFactory.kt`; `ShippedBaselines.kt`.
+
+---
 
 ### L-51 · Feedback-settings cadence sliders are unwired from the live training path — `OPEN`
 `fb_pause_between_ms`, `fb_reminder_ms`, `fb_silence_before_praise_ms`, `fb_pause_after_stroke_ms`

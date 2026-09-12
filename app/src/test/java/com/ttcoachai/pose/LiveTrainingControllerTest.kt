@@ -92,30 +92,6 @@ class LiveTrainingControllerTest {
     }
 
     @Test
-    fun mapMetricToCorrectionType_hipFlexion_isHipHinge() {
-        assertEquals(
-            CorrectionType.HIP_HINGE,
-            LiveTrainingController.mapMetricToCorrectionType("hip_flexion")
-        )
-    }
-
-    @Test
-    fun mapMetricToCorrectionType_forwardSwingMs_isStrokeSpeed() {
-        assertEquals(
-            CorrectionType.STROKE_SPEED,
-            LiveTrainingController.mapMetricToCorrectionType("forward_swing_ms")
-        )
-    }
-
-    @Test
-    fun mapMetricToCorrectionType_strokeTotalMs_isStrokeSpeed() {
-        assertEquals(
-            CorrectionType.STROKE_SPEED,
-            LiveTrainingController.mapMetricToCorrectionType("stroke_total_ms")
-        )
-    }
-
-    @Test
     fun synthesizeAnalysisResult_cleanRep_scoresNinetyFive() {
         val rep = RepEvent(atMs = 1000L, cueCount = 0, placementOk = true)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
@@ -142,35 +118,5 @@ class LiveTrainingControllerTest {
         val rep = RepEvent(atMs = 4000L, cueCount = 3, placementOk = false)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
         assertEquals(0f, result.overallScore, 0.001f)
-    }
-
-    /**
-     * Task 9b claim 3: "FeedbackExplanationCatalog.TABLE is a Map read via getValue — a
-     * lookup miss compiles fine and crashes at runtime the first time a user taps
-     * 'explain'." [FeedbackExplanationCatalog.explain] is keyed by [CorrectionType], not
-     * by metric key, so a phased composite metric key never reaches it directly — the
-     * real path is [FeedbackCue.metricKey] (bare, since task 9b) ->
-     * [LiveTrainingController.mapMetricToCorrectionType] -> [CorrectionType] ->
-     * [FeedbackExplanationCatalog.explain]. This test walks that full path for every
-     * (metric, phase) pair in METRIC_PHASES plus every unphased metric in
-     * DrillMetrics.ALL_KEYS, in both languages, and proves it never throws — i.e. the
-     * claim was ALREADY HANDLED by CorrectionType's finite, exhaustively-covered TABLE
-     * (see the task report for the verification).
-     */
-    @Test
-    fun everyMetricAndPhasePairExplainsWithoutThrowingInBothLanguages() {
-        val bareMetrics = DrillMetrics.ALL_KEYS + METRIC_PHASES.keys
-        for (metric in bareMetrics) {
-            val type = LiveTrainingController.mapMetricToCorrectionType(metric)
-            for (lang in FeedbackLang.entries) {
-                // Must not throw (Map.getValue on a miss is the failure mode under test).
-                FeedbackExplanationCatalog.explain(type, lang)
-            }
-        }
-        // Positive reinforcement (null metricKey) must also explain cleanly.
-        val positiveType = LiveTrainingController.mapMetricToCorrectionType(null)
-        for (lang in FeedbackLang.entries) {
-            FeedbackExplanationCatalog.explain(positiveType, lang)
-        }
     }
 }

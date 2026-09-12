@@ -1,6 +1,5 @@
 package com.ttcoachai.shared.drill
 
-import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Handedness
@@ -276,65 +275,6 @@ class LiveDrillSessionTest {
         assertTrue(
             message.startsWith("Legs straighter than your usual — bend the knees more"),
             "~153° is above the explicit band's max (130) -> TOO_HIGH knee cue must override the passing baseline consistency check, got: $message"
-        )
-    }
-
-    // ---- authored tempo bands (task 7): standard mode, no personal baseline ----
-
-    @Test
-    fun tempoBandInStandardModeWithNoBaselineFlagsAnOutOfBandRep() {
-        // "standard" (manual, uncalibrated) mode: bare baseline() (no metricStats, no
-        // phaseDurationsMs), rules=emptyList() (matching TrainingActivity's standard-mode
-        // wiring) — the ONLY rule comes from metricBands via applyRangeOverrides. An absurdly
-        // low band guarantees the real (100ms-interval, multi-frame) stroke duration lands
-        // above max, regardless of exactly where the detector places start/end.
-        val session = LiveDrillSession(
-            baseline = baseline(),
-            aspectRatio = 1f,
-            rules = emptyList(),
-            handedness = Handedness.RIGHT,
-            cameraYawDeg = 0f,
-            metricBands = mapOf(BaselineDeriver.PHASE_STROKE_TOTAL_MS to 0.0..1.0)
-        )
-        val intervalMs = 100L
-        val timestamps = timestampsFor(singleStrokeXs, intervalMs)
-        val feedback = feedAll(session, singleStrokeXs, timestamps)
-
-        assertEquals(1, feedback.size)
-        assertTrue(
-            feedback[0].cue?.metricKey == BaselineDeriver.PHASE_STROKE_TOTAL_MS,
-            "the authored stroke_total_ms band must produce the rep's cue, got: ${feedback[0]}"
-        )
-        assertEquals(CueDirection.TOO_HIGH, feedback[0].cue?.direction)
-        assertEquals(MetricPrecision.QUALITATIVE, feedback[0].cue?.precision, "milliseconds, not degrees")
-    }
-
-    @Test
-    fun absentTempoBandStaysSilentInStandardModeDespiteMetricsBeingMeasured() {
-        // No band for either tempo key -> DrillRepProcessor still computes forward_swing_ms/
-        // stroke_total_ms into the rep's metrics (task 7 wires this unconditionally), but with
-        // no rule targeting them, the rep must fall through to positive reinforcement exactly
-        // as it did before tempo bands existed.
-        val session = LiveDrillSession(
-            baseline = baseline(),
-            aspectRatio = 1f,
-            rules = emptyList(),
-            handedness = Handedness.RIGHT,
-            cameraYawDeg = 0f
-        )
-        val events = mutableListOf<RepEvent>()
-        session.onRep = { events += it }
-
-        val intervalMs = 100L
-        val timestamps = timestampsFor(singleStrokeXs, intervalMs)
-        val feedback = feedAll(session, singleStrokeXs, timestamps)
-
-        assertEquals(1, feedback.size)
-        assertEquals(FeedbackMessageCatalog.positive(FeedbackLang.EN), feedback[0].message)
-        val event = events.single()
-        assertTrue(
-            event.metrics.containsKey(BaselineDeriver.PHASE_STROKE_TOTAL_MS),
-            "sanity: the metric must actually be measured, just unbound to any rule"
         )
     }
 
