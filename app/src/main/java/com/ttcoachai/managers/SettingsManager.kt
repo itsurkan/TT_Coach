@@ -48,7 +48,15 @@ class SettingsManager(context: Context) {
     // Frequency: every N strokes (default: 3)
     fun getFeedbackFrequency(): Int = prefs.getInt("feedback_frequency", 3)
     fun setFeedbackFrequency(value: Int) = prefs.edit().putInt("feedback_frequency", value).apply()
-    
+
+    companion object {
+        /** [feedback_frequency] value meaning "cue after every stroke" (the Annoying cadence mode),
+         *  distinct from the existing 3/5/10 "cues per session" integers. */
+        const val FEEDBACK_FREQUENCY_EVERY_STROKE = 1
+    }
+
+    fun isEveryStrokeCadence(): Boolean = getFeedbackFrequency() == FEEDBACK_FREQUENCY_EVERY_STROKE
+
     // Correction type filtering
     fun isCorrectionTypeEnabled(type: com.ttcoachai.shared.models.CorrectionType): Boolean {
         return prefs.getBoolean("correction_enabled_${type.name}", true)
