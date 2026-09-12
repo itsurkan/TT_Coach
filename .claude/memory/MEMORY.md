@@ -22,3 +22,4 @@
 - [Verify deployed, not checkout](feedback_verify_deployed_not_checkout.md) — when correctness depends on what's published, check the live artifact (build status API + raw content fetch); local branch and deploy branch can diverge either direction
 - [MoveNet vs RTMPose FPS](project_movenet_vs_rtmpose_fps.md) — measured 2026-07-24 on S23: MoveNet Thunder ~18-20fps vs RTMPose ~1.2-1.5fps, both CPU-only; RTMPose accuracy not yet re-verified, keypoint quality check still pending
 - [Docs plans: lean mode](feedback_docs_plans_lean_mode.md) — never full SDD for docs/decks/reports; parallel writers, one final review, state token cost up front (2026-09-12: 2.3M tokens on 3 docs was unjustified)
+- [Work3 = reuse warmed worktrees](feedback_worktree_reuse.md) — Work3 means one of the 3 warmed worktrees (drills/pose/ui), never a new one; align it with `main` before starting work
