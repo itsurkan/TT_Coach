@@ -14,7 +14,13 @@ three pre-warmed worktrees under `TT_Coach/.claude/worktrees/` — `drills` (`wt
 a warmed worktree left behind `main` silently re-introduces already-fixed code and produces conflicting
 merges. See [[project-concurrent-session-git-contamination]].
 
-**How to apply:** first actions in a Work3 session — `git -C <worktree> status --short` (dirty → commit
+**How to apply:** if the session opened in a fresh harness-created worktree
+(`.claude/worktrees/<task-slug>-<hash>`), that is the wrong place — `EnterWorktree` with
+`path: .claude/worktrees/{drills|pose|ui}`, then remove the stray worktree and delete its branch once
+its commits are on `main` (this happened 2026-09-12 and is what prompted the rule). Note: inside an
+`EnterWorktree`-entered worktree the session is git-isolated — cross-worktree git (including merging
+into `main`) is refused until `ExitWorktree` with `keep`.
+Then, first actions in the chosen worktree — `git -C <worktree> status --short` (dirty → commit
 the in-flight work, never discard, see [[feedback-never-revert-uncommitted]]), then
 `git -C <worktree> log --oneline main..HEAD HEAD..main`; if behind, `git merge --ff-only main`
 (else `git merge main`) before touching anything. Pick the warmed worktree whose name matches the task.
