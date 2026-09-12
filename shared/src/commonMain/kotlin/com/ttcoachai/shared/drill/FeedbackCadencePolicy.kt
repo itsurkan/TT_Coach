@@ -1,5 +1,7 @@
 package com.ttcoachai.shared.drill
 
+enum class CadenceMode { INTERVAL, EVERY_STROKE }
+
 /**
  * 3–5 s feedback cadence (the product's definition of "real-time" — context doc §1).
  * At most one corrective cue per [minIntervalMs]; positive reinforcement only after
@@ -7,10 +9,15 @@ package com.ttcoachai.shared.drill
  *
  * Stateful and single-session: create one per drill run, [reset] between runs.
  * Callers must supply monotonically increasing timestamps.
+ *
+ * EVERY_STROKE mode callers must not call `offer`/`offerPositive` — those consume
+ * the INTERVAL clock.
  */
 class FeedbackCadencePolicy(
     private val minIntervalMs: Long = 3000,
-    private val maxIntervalMs: Long = 5000
+    private val maxIntervalMs: Long = 5000,
+    val mode: CadenceMode = CadenceMode.INTERVAL,
+    private val isVoiceBusy: () -> Boolean = { false }
 ) {
 
     init {
@@ -41,4 +48,16 @@ class FeedbackCadencePolicy(
     fun reset() {
         lastEmittedMs = null
     }
+
+    /** EVERY_STROKE only: highest-severity cue, paired with whether the voice channel is
+     *  currently free. Never touches [minIntervalMs]/[maxIntervalMs] or any clock state —
+     *  there is no window to consume in this mode. Returns null iff [cues] is empty. */
+    fun offerEveryStroke(cues: List<FeedbackCue>): Pair<FeedbackCue, Boolean>? {
+        val top = cues.maxByOrNull { it.severity } ?: return null
+        return top to !isVoiceBusy()
+    }
+
+    /** EVERY_STROKE only: true iff the voice channel is free right now. No text-only praise —
+     *  callers must skip praise entirely when this returns false (per spec: no "silent praise"). */
+    fun offerPositiveEveryStroke(): Boolean = !isVoiceBusy()
 }

@@ -64,4 +64,58 @@ class FeedbackCadencePolicyTest {
         policy.reset()
         assertEquals(kneeLow, policy.offer(1L, listOf(kneeLow)))
     }
+
+    // ---- EVERY_STROKE mode: offerEveryStroke ----
+
+    @Test
+    fun everyStrokeCueReturnedWithVoiceFalseWhenBusy() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val result = policy.offerEveryStroke(listOf(kneeLow, elbowHigh))
+        assertEquals(elbowHigh to false, result)
+    }
+
+    @Test
+    fun everyStrokeCueReturnedWithVoiceTrueWhenFree() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val result = policy.offerEveryStroke(listOf(kneeLow, elbowHigh))
+        assertEquals(elbowHigh to true, result)
+    }
+
+    @Test
+    fun everyStrokeTwoConsecutiveFreeCallsBothSpeakNoIntervalSuppression() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val first = policy.offerEveryStroke(listOf(elbowHigh))
+        val second = policy.offerEveryStroke(listOf(kneeLow))
+        assertEquals(elbowHigh to true, first)
+        assertEquals(kneeLow to true, second, "EVERY_STROKE must never throttle back-to-back calls")
+    }
+
+    @Test
+    fun everyStrokeEmptyCuesReturnsNull() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        assertNull(policy.offerEveryStroke(emptyList()))
+    }
+
+    // ---- EVERY_STROKE mode: offerPositiveEveryStroke ----
+
+    @Test
+    fun everyStrokePositiveFalseWhenBusy() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        assertFalse(policy.offerPositiveEveryStroke())
+    }
+
+    @Test
+    fun everyStrokePositiveTrueWhenFree() {
+        val policy = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        assertTrue(policy.offerPositiveEveryStroke())
+    }
+
+    // ---- INTERVAL mode is unaffected by the new constructor param ----
+
+    @Test
+    fun intervalModeIsTheDefaultAndOfferBehaviorIsUnchanged() {
+        val policy = FeedbackCadencePolicy()
+        assertEquals(CadenceMode.INTERVAL, policy.mode)
+        assertEquals(elbowHigh, policy.offer(nowMs = 0L, cues = listOf(kneeLow, elbowHigh)))
+    }
 }
