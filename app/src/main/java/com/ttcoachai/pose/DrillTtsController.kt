@@ -77,6 +77,14 @@ class DrillTtsController(
         )
     }
 
+    /** Shows [feedback]'s on-screen text WITHOUT playing any audio — used when the caller has
+     *  already decided (e.g. [com.ttcoachai.shared.drill.SpokenFeedback.voice] is false) that this
+     *  item must not be spoken, but the text must still appear (spec: text/on-screen feedback is
+     *  never gated by cadence or voice-busy state). */
+    fun showOnly(feedback: SpokenFeedback) {
+        onScreen(feedback.message)
+    }
+
     /** Mutes/unmutes the TTS channel. On-screen text is unaffected. */
     fun setMuted(muted: Boolean) {
         this.muted = muted

@@ -34,6 +34,8 @@ import com.ttcoachai.managers.SettingsManager
 import com.ttcoachai.managers.TrainingStateManager
 import com.ttcoachai.shared.analysis.BaselineRule
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
+import com.ttcoachai.shared.drill.CadenceMode
+import com.ttcoachai.shared.drill.FeedbackCadencePolicy
 import com.ttcoachai.shared.drill.FeedbackLang
 import com.ttcoachai.shared.drill.LiveDrillSession
 import com.ttcoachai.shared.drill.LocomotionFilter
@@ -310,9 +312,14 @@ class LiveTrainingController(
                 Log.d(TAG, "SUPPRESSED metricKey=${item.cue?.metricKey} type=$type reason=type-disabled")
                 continue
             }
-            Log.i(TAG, "SPOKEN metricKey=${item.cue?.metricKey ?: "positive"} type=$type")
+            Log.i(TAG, "SPOKEN metricKey=${item.cue?.metricKey ?: "positive"} type=$type voice=${item.voice}")
 
-            voiceController?.speak(item)
+            if (item.voice) {
+                voiceController?.speak(item)
+            } else {
+                voiceController?.showOnly(item)
+                Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy")
+            }
             stateManager.addFeedback(item.message)
             stateManager.addFeedbackItems(
                 listOf(
@@ -344,6 +351,14 @@ class LiveTrainingController(
                 rules = rules,
                 handedness = handedness(),
                 lang = coachLang(),
+                cadence = if (settingsManager.isEveryStrokeCadence()) {
+                    FeedbackCadencePolicy(
+                        mode = CadenceMode.EVERY_STROKE,
+                        isVoiceBusy = { voiceController?.isBusy() == true }
+                    )
+                } else {
+                    FeedbackCadencePolicy()
+                },
                 cameraYawDeg = 0f,
                 hipTravelMaxTorso = hipTravelMaxTorso,
                 metricBands = metricBands,

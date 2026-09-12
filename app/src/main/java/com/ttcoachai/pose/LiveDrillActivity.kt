@@ -339,7 +339,11 @@ class LiveDrillActivity : AppCompatActivity() {
         val feedback = session.onFrame(keypoints, timestampMs)
         val tts = ttsController ?: return
         for (item in feedback) {
-            tts.speak(item)
+            if (item.voice) {
+                tts.speak(item)
+            } else {
+                tts.showOnly(item)
+            }
         }
     }
 
