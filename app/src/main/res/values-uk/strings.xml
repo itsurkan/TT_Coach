@@ -719,6 +719,8 @@
     <string name="feedback_silence_before_praise">Тиша перед похвалою</string>
     <string name="feedback_pause_after_stroke">Пауза після удару</string>
     <string name="feedback_cues_per_session">Підказок за сесію</string>
+    <string name="feedback_cues_annoying">Настирливий</string>
+    <string name="feedback_cues_annoying_sub">Підказка після кожного удару; пропускається, якщо голос ще говорить</string>
     <string name="feedback_praise_enabled">Похвала увімкнена</string>
     <string name="feedback_praise_on_corrections">При корекціях</string>
     <string name="feedback_praise_on_streak">При серії</string>

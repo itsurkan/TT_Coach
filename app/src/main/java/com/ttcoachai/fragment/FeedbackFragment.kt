@@ -146,11 +146,12 @@ class FeedbackFragment : Fragment() {
         }
 
         // Cues per session (3/5/10)
-        val cuesButtons = listOf(binding.btnCues3, binding.btnCues5, binding.btnCues10)
+        val cuesButtons = listOf(binding.btnCues3, binding.btnCues5, binding.btnCues10, binding.btnCuesAnnoying)
         fun selectCues(count: Int, persist: Boolean) {
             val selected = when (count) {
                 5 -> binding.btnCues5
                 10 -> binding.btnCues10
+                SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE -> binding.btnCuesAnnoying
                 else -> binding.btnCues3
             }
             cuesButtons.forEach { styleSegment(it, it === selected) }
@@ -159,6 +160,9 @@ class FeedbackFragment : Fragment() {
         binding.btnCues3.setOnClickListener { selectCues(3, persist = true) }
         binding.btnCues5.setOnClickListener { selectCues(5, persist = true) }
         binding.btnCues10.setOnClickListener { selectCues(10, persist = true) }
+        binding.btnCuesAnnoying.setOnClickListener {
+            selectCues(SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE, persist = true)
+        }
         selectCues(sm.getFeedbackFrequency(), persist = false)
 
         // ===== Praise =====

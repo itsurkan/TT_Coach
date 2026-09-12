@@ -97,12 +97,14 @@ class TrainingUIController(
         val cuesButtons = listOf(
             binding.drillMenu.btnCues3,
             binding.drillMenu.btnCues5,
-            binding.drillMenu.btnCues10
+            binding.drillMenu.btnCues10,
+            binding.drillMenu.btnCuesAnnoying
         )
         fun selectCues(count: Int, persist: Boolean) {
             val selected = when (count) {
                 5 -> binding.drillMenu.btnCues5
                 10 -> binding.drillMenu.btnCues10
+                SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE -> binding.drillMenu.btnCuesAnnoying
                 else -> binding.drillMenu.btnCues3
             }
             cuesButtons.forEach { styleSegment(it, it === selected) }
@@ -111,6 +113,9 @@ class TrainingUIController(
         binding.drillMenu.btnCues3.setOnClickListener { selectCues(3, persist = true) }
         binding.drillMenu.btnCues5.setOnClickListener { selectCues(5, persist = true) }
         binding.drillMenu.btnCues10.setOnClickListener { selectCues(10, persist = true) }
+        binding.drillMenu.btnCuesAnnoying.setOnClickListener {
+            selectCues(SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE, persist = true)
+        }
         selectCues(settingsManager.getFeedbackFrequency(), persist = false)
 
         // Corrections

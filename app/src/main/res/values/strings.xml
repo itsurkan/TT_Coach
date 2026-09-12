@@ -933,6 +933,8 @@
     <string name="feedback_silence_before_praise">Silence before praise</string>
     <string name="feedback_pause_after_stroke">Pause after stroke</string>
     <string name="feedback_cues_per_session">Cues per session</string>
+    <string name="feedback_cues_annoying">Annoying</string>
+    <string name="feedback_cues_annoying_sub">Cue after every stroke; skipped if the voice is still speaking</string>
     <string name="feedback_praise_enabled">Praise enabled</string>
     <string name="feedback_praise_on_corrections">On corrections</string>
     <string name="feedback_praise_on_streak">On streak</string>
