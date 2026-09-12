@@ -52,7 +52,8 @@ class PresetVoiceController(
     private var utteranceCounter: Long = 0
 
     @Volatile private var manifest: VoiceClipManifest? = null
-    private var clipPlayer: MediaPlayer? = null
+    @Volatile private var clipPlayer: MediaPlayer? = null
+    @Volatile private var ttsSpeaking: Boolean = false
 
     /**
      * Creates the TextToSpeech engine and resolves the locale via [DrillTtsLocale]
@@ -73,6 +74,11 @@ class PresetVoiceController(
                     if (locale != null) {
                         engine.language = locale
                         speechAvailable = true
+                        engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) { ttsSpeaking = true }
+                            override fun onDone(utteranceId: String?) { ttsSpeaking = false }
+                            override fun onError(utteranceId: String?) { ttsSpeaking = false }
+                        })
                     } else {
                         speechAvailable = false
                     }
@@ -214,6 +220,12 @@ class PresetVoiceController(
     fun setMuted(muted: Boolean) {
         this.muted = muted
     }
+
+    /** True while a recorded clip is playing OR TTS is mid-utterance. Read from the UI thread by
+     *  callers building an EVERY_STROKE [com.ttcoachai.shared.drill.FeedbackCadencePolicy]'s
+     *  `isVoiceBusy` lambda; the two backing fields are updated off-thread (MediaPlayer completion
+     *  callbacks, TTS utterance-progress callbacks) hence @Volatile on both. */
+    fun isBusy(): Boolean = clipPlayer != null || ttsSpeaking
 
     /** Stops and releases both the clip player and the TTS engine. Null-safe and idempotent. */
     fun shutdown() {

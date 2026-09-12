@@ -25,6 +25,7 @@ class DrillTtsController(
     @Volatile private var speechAvailable: Boolean = false
     private var muted: Boolean = false
     private var utteranceCounter: Long = 0
+    @Volatile private var ttsSpeaking: Boolean = false
 
     /** Creates the TextToSpeech engine and resolves the locale via [DrillTtsLocale]. Never throws. */
     fun init() {
@@ -39,6 +40,11 @@ class DrillTtsController(
                     if (locale != null) {
                         engine.language = locale
                         speechAvailable = true
+                        engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) { ttsSpeaking = true }
+                            override fun onDone(utteranceId: String?) { ttsSpeaking = false }
+                            override fun onError(utteranceId: String?) { ttsSpeaking = false }
+                        })
                     } else {
                         speechAvailable = false
                     }
@@ -74,6 +80,12 @@ class DrillTtsController(
     fun setMuted(muted: Boolean) {
         this.muted = muted
     }
+
+    /** True while TTS is mid-utterance. Read from the UI thread by callers building an
+     *  EVERY_STROKE [com.ttcoachai.shared.drill.FeedbackCadencePolicy]'s `isVoiceBusy` lambda;
+     *  the backing field is updated off-thread (TTS utterance-progress callbacks) hence
+     *  @Volatile. */
+    fun isBusy(): Boolean = ttsSpeaking
 
     /** Stops and releases the engine. Null-safe and idempotent. */
     fun shutdown() {
