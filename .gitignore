@@ -52,3 +52,10 @@ Videos/**/*_pose3d_lift*.json
 
 # wireless adb endpoint cache for run_on_phone.sh
 .last_wireless_device
+
+# Claude Code worktrees (was only in .git/info/exclude — local-only, not shared)
+.claude/worktrees/
+
+# Python env. In a worktree this is a symlink to the main checkout's .venv:
+#   ln -s ../../../.venv .venv
+.venv
