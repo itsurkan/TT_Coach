@@ -64,6 +64,12 @@ internal object DrillRepProcessor {
      * The positive-reinforcement branch below deliberately still reads the UNFILTERED
      * [RepAnalysis.cues] — a rep that had real corrections which just got muted is not a
      * "clean rep" and must not trigger positive reinforcement in their place.
+     *
+     * In `CadenceMode.EVERY_STROKE`, cues never compete for a time window — every rep's
+     * top-severity cue is offered immediately, gated only on whether the voice channel is
+     * currently free (`cadence.offerEveryStroke`); the returned `SpokenFeedback.voice` flag
+     * tells the caller whether to actually play audio. A skipped cue is never queued or
+     * replayed.
      */
     internal fun emitRepFeedback(
         rep: RepAnalysis,
@@ -73,13 +79,29 @@ internal object DrillRepProcessor {
         cuesForCadence: List<FeedbackCue> = rep.cues
     ): SpokenFeedback? {
         if (!rep.placementOk) return null // silent rep; UI surfaces the placement flag
-        val cue = cadence.offer(atMs, cuesForCadence)
-        return when {
-            cue != null ->
-                SpokenFeedback(atMs, FeedbackMessageCatalog.format(cue, lang), cue)
-            rep.cues.isEmpty() && rep.metrics.isNotEmpty() && cadence.offerPositive(atMs) ->
-                SpokenFeedback(atMs, FeedbackMessageCatalog.positive(lang), null)
-            else -> null
+        return when (cadence.mode) {
+            CadenceMode.EVERY_STROKE -> {
+                val offered = cadence.offerEveryStroke(cuesForCadence)
+                when {
+                    offered != null -> {
+                        val (cue, voice) = offered
+                        SpokenFeedback(atMs, FeedbackMessageCatalog.format(cue, lang), cue, voice = voice)
+                    }
+                    rep.cues.isEmpty() && rep.metrics.isNotEmpty() && cadence.offerPositiveEveryStroke() ->
+                        SpokenFeedback(atMs, FeedbackMessageCatalog.positive(lang), null, voice = true)
+                    else -> null
+                }
+            }
+            CadenceMode.INTERVAL -> {
+                val cue = cadence.offer(atMs, cuesForCadence)
+                when {
+                    cue != null ->
+                        SpokenFeedback(atMs, FeedbackMessageCatalog.format(cue, lang), cue)
+                    rep.cues.isEmpty() && rep.metrics.isNotEmpty() && cadence.offerPositive(atMs) ->
+                        SpokenFeedback(atMs, FeedbackMessageCatalog.positive(lang), null)
+                    else -> null
+                }
+            }
         }
     }
 }

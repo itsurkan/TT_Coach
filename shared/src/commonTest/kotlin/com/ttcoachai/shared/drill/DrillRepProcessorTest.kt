@@ -3,6 +3,7 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.models.Stroke2D
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -109,5 +110,51 @@ class DrillRepProcessorTest {
             "a rep with a real (but muted) correction must not be mistaken for a clean rep " +
                 "and must not trigger positive reinforcement in its place"
         )
+    }
+
+    // ---- EVERY_STROKE mode ----
+
+    @Test
+    fun everyStrokeModeSpeaksTopCueWhenVoiceFree() {
+        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val spoken = DrillRepProcessor.emitRepFeedback(
+            rep(listOf(runnerUpCue, topCue)), atMs = 0L, cadence = cadence, lang = FeedbackLang.EN
+        )
+        assertNotNull(spoken)
+        assertEquals(topCue, spoken.cue)
+        assertTrue(spoken.voice)
+    }
+
+    @Test
+    fun everyStrokeModeStillReturnsTextWhenVoiceBusy() {
+        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val spoken = DrillRepProcessor.emitRepFeedback(
+            rep(listOf(runnerUpCue, topCue)), atMs = 0L, cadence = cadence, lang = FeedbackLang.EN
+        )
+        assertNotNull(spoken)
+        assertEquals(topCue, spoken.cue)
+        assertFalse(spoken.voice, "busy voice must still return the cue for on-screen text, just voice=false")
+    }
+
+    @Test
+    fun everyStrokeModeFiresPositiveOnEveryCleanRepWhenFree() {
+        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { false })
+        val cleanRep = rep(cues = emptyList())
+        val first = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN)
+        val second = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 1L, cadence = cadence, lang = FeedbackLang.EN)
+        assertNotNull(first)
+        assertNotNull(second)
+        assertNull(first.cue)
+        assertNull(second.cue)
+        assertTrue(first.voice)
+        assertTrue(second.voice, "EVERY_STROKE praise must not be throttled between consecutive clean reps")
+    }
+
+    @Test
+    fun everyStrokeModeNoTextOnlyPraiseWhenVoiceBusy() {
+        val cadence = FeedbackCadencePolicy(mode = CadenceMode.EVERY_STROKE, isVoiceBusy = { true })
+        val cleanRep = rep(cues = emptyList())
+        val spoken = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN)
+        assertNull(spoken, "no text-only praise per spec — busy voice means no positive feedback at all this rep")
     }
 }
