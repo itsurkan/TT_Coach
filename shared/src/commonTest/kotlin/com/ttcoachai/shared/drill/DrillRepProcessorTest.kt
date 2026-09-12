@@ -157,4 +157,21 @@ class DrillRepProcessorTest {
         val spoken = DrillRepProcessor.emitRepFeedback(cleanRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN)
         assertNull(spoken, "no text-only praise per spec — busy voice means no positive feedback at all this rep")
     }
+
+    @Test
+    fun everyStrokeModeRepWithMutedCuesDoesNotFalselyTriggerPositiveReinforcement() {
+        val cadence = FeedbackCadencePolicy(modeProvider = { CadenceMode.EVERY_STROKE }, isVoiceBusy = { false })
+        // rep.cues is NOT empty — this rep had a real correction — it was just muted.
+        val mutedRep = rep(cues = listOf(topCue))
+
+        val spoken = DrillRepProcessor.emitRepFeedback(
+            mutedRep, atMs = 0L, cadence = cadence, lang = FeedbackLang.EN,
+            cuesForCadence = emptyList()
+        )
+        assertNull(
+            spoken,
+            "a rep with a real (but muted) correction must not be mistaken for a clean rep " +
+                "and must not trigger positive reinforcement in its place, in EVERY_STROKE mode too"
+        )
+    }
 }
