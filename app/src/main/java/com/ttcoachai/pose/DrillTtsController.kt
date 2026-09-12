@@ -44,6 +44,7 @@ class DrillTtsController(
                             override fun onStart(utteranceId: String?) { ttsSpeaking = true }
                             override fun onDone(utteranceId: String?) { ttsSpeaking = false }
                             override fun onError(utteranceId: String?) { ttsSpeaking = false }
+                            override fun onStop(utteranceId: String?, interrupted: Boolean) { ttsSpeaking = false }
                         })
                     } else {
                         speechAvailable = false
@@ -90,6 +91,9 @@ class DrillTtsController(
     /** Stops and releases the engine. Null-safe and idempotent. */
     fun shutdown() {
         tts?.stop()
+        // onStop() also clears this, but an engine that never delivers onStop must not be able
+        // to strand ttsSpeaking = true and permanently disable isBusy()'s throttle.
+        ttsSpeaking = false
         tts?.shutdown()
         tts = null
         speechAvailable = false

@@ -78,6 +78,7 @@ class PresetVoiceController(
                             override fun onStart(utteranceId: String?) { ttsSpeaking = true }
                             override fun onDone(utteranceId: String?) { ttsSpeaking = false }
                             override fun onError(utteranceId: String?) { ttsSpeaking = false }
+                            override fun onStop(utteranceId: String?, interrupted: Boolean) { ttsSpeaking = false }
                         })
                     } else {
                         speechAvailable = false
@@ -213,6 +214,10 @@ class PresetVoiceController(
             tts?.stop()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to stop in-flight TTS utterance", e)
+        } finally {
+            // onStop() also clears this, but an engine that never delivers onStop must not be
+            // able to strand ttsSpeaking = true and permanently disable isBusy()'s throttle.
+            ttsSpeaking = false
         }
     }
 
@@ -231,6 +236,7 @@ class PresetVoiceController(
     fun shutdown() {
         stopClip()
         tts?.stop()
+        ttsSpeaking = false
         tts?.shutdown()
         tts = null
         speechAvailable = false
