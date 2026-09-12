@@ -317,6 +317,10 @@ class LiveTrainingController(
             if (item.voice) {
                 voiceController?.speak(item)
             } else {
+                // showOnly() is a no-op on this screen: voiceController was constructed above
+                // with an intentionally empty onScreen lambda, so this call puts nothing on
+                // screen. The text this item carries reaches the UI unconditionally via the
+                // stateManager.addFeedback/addFeedbackItems calls below, not through this call.
                 voiceController?.showOnly(item)
                 Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy")
             }
