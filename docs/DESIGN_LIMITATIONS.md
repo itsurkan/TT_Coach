@@ -848,6 +848,21 @@ Review will read the discrepancy as a regression.
 **Refs:** `LiveTrainingController.kt` (`onPoseResult`); `TrainingStateManager` (`addFeedbackItems`,
 `flagLatestRepPose`); L-51 (the sibling cadence-wiring gap this branch surfaced).
 
+### L-54 · BaselineDeriver's 2σ any-key exclusion over-trims small calibration sets — `OPEN`
+`BaselineDeriver.deriveFromMetrics` excludes a rep if ANY of its keys (now 7 metrics + 2 phase durations
+= 9 keys since the 2026-07-23 taxonomy) is more than 2σ from the mean. At n≈10 reps that is not outlier
+removal but routine trimming: under normal variation each key has ~4.6% chance of |z|>2, so ~35% of reps
+fail on at least one key, and the max attainable sample z at n=10 is only 2.85. Measured 2026-09-16 on
+`Videos/video_5` (10 genuine forehand drives, side camera): 2–3 of 10 reps excluded on every pose source /
+frame rate tried, which made the old `LiveCalibrationActivity` floor of 10 KEPT reps unreachable when the
+UI asked for 10 PERFORMED reps ("Insufficient valid reps after outlier exclusion: 7 < 10"). Mitigated
+2026-09-16 by lowering the live screen's kept-rep floor to 6 and asking for 10–15 reps; the exclusion rule
+itself is unchanged, and trimming the tails also biases σ downward, tightening the mean±2σ bands used for
+cueing. Proper fix candidates: robust stats (median/MAD) or a per-rep aggregate (max |z| with a
+key-count-aware threshold) instead of any-key 2σ.
+**Refs:** `BaselineDeriver.kt` (`findOutlierRepIndices`/`isOutlier`), `LiveCalibrationActivity.kt`
+(`MIN_REP_COUNT`), `CalibrationDiagnosticsHarness.kt`, L-25.
+
 ---
 
 ## Resolved
