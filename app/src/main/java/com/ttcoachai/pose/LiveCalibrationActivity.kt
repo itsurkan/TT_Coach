@@ -59,9 +59,15 @@ class LiveCalibrationActivity : AppCompatActivity() {
         private const val TAG = "LiveCalibrationAct"
         private const val CAMERA_PERMISSION_REQUEST_CODE = 43
 
-        /** Matches the legacy CalibrationStateManager.MIN_REPS_TO_PERSIST floor — this is a
-         *  real player-facing flow, not the dev tool's minRepCount=3 convenience. */
-        private const val MIN_REP_COUNT = 10
+        /** Floor on reps KEPT after BaselineDeriver's 2σ any-key outlier exclusion — NOT a
+         *  count of reps performed. That exclusion drops a rep if ANY of its 9 keys (7 metrics
+         *  + 2 phase durations) falls beyond 2σ, which removes roughly a third of perfectly
+         *  normal reps at n≈10 on real footage (measured: 10 performed -> 3 excluded -> 7
+         *  survivors). So "at least 10 performed" (the on-screen instruction) maps to roughly
+         *  6-7 survivors, not 10. The legacy CalibrationStateManager.MIN_REPS_TO_PERSIST = 10
+         *  floor this used to mirror counts reps PERFORMED, not survivors — don't re-align the
+         *  two without accounting for that distinction. */
+        private const val MIN_REP_COUNT = 6
     }
 
     private enum class Screen { INSTRUCTIONS, RECORDING, PROCESSING, RESULT }

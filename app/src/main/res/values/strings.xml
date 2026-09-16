@@ -722,7 +722,7 @@
     <string name="live_calibration_skeleton_hint">Watch the skeleton overlay above. If your knees or feet are cut off or not being tracked, step back or reframe before you start — otherwise the knee-bend cue can never be checked later.</string>
     <string name="live_calibration_start_button">Start Recording</string>
     <string name="live_calibration_recording_headline">Recording</string>
-    <string name="live_calibration_recording_body">Perform your forehand drives at a steady pace, in clear view of the camera. Tap Finish once you\'ve done at least 10 reps.</string>
+    <string name="live_calibration_recording_body">Perform your forehand drives at a steady pace, in clear view of the camera. Tap Finish once you\'ve done at least 10 reps — 15 is better.</string>
     <string name="live_calibration_cancel_button">Cancel</string>
     <string name="live_calibration_finish_button">Finish</string>
     <string name="live_calibration_processing">Analyzing your reps…</string>

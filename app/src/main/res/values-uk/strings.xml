@@ -972,7 +972,7 @@
     <string name="live_calibration_skeleton_hint">Слідкуйте за скелетом на екрані. Якщо коліна чи ступні обрізані кадром або не відстежуються — відійдіть назад або перекадруйте, перш ніж почати: інакше підказку щодо згину коліна пізніше буде неможливо перевірити.</string>
     <string name="live_calibration_start_button">Почати запис</string>
     <string name="live_calibration_recording_headline">Запис</string>
-    <string name="live_calibration_recording_body">Виконуйте форхенд-удари у стабільному темпі, чітко в кадрі камери. Натисніть «Завершити», коли зробите щонайменше 10 повторень.</string>
+    <string name="live_calibration_recording_body">Виконуйте форхенд-удари у стабільному темпі, чітко в кадрі камери. Натисніть «Завершити», коли зробите щонайменше 10 повторень — краще 15.</string>
     <string name="live_calibration_cancel_button">Скасувати</string>
     <string name="live_calibration_finish_button">Завершити</string>
     <string name="live_calibration_processing">Аналізуємо ваші повторення…</string>
