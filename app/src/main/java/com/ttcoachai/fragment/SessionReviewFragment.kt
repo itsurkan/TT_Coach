@@ -108,6 +108,7 @@ class SessionReviewFragment : Fragment() {
                     putExtra("PER_PHASE_TARGETS_JSON", entity?.perPhaseTargetsJson ?: "")
                     putExtra("REFERENCE_TYPE", entity?.referenceType ?: "standard")
                     putExtra("MOVEMENT_PROFILE", entity?.movementProfile)
+                    putExtra("FOCUS_CSV", entity?.focusCsv ?: "")
                 }
                 startActivity(intent)
             }

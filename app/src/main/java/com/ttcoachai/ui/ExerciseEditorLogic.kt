@@ -11,14 +11,17 @@ enum class EditorMode { NEW, CLONE, EDIT }
 const val REFERENCE_STANDARD: String = "standard"
 const val REFERENCE_BASELINE: String = "baseline"
 
-const val FOCUS_ARM: String = "arm"
-const val FOCUS_SHOULDERS: String = "shoulders"
-const val FOCUS_LEGS: String = "legs"
-const val FOCUS_CORE: String = "core"
-const val FOCUS_HIPS: String = "hips"
+// Delegate to com.ttcoachai.shared.drill.DrillFocus so the editor's focus keys and the live
+// training path's metric-gating keys (TrainingActivity -> DrillFocus.filterRules/filterBands)
+// can't drift apart.
+const val FOCUS_ARM: String = com.ttcoachai.shared.drill.DrillFocus.ARM
+const val FOCUS_SHOULDERS: String = com.ttcoachai.shared.drill.DrillFocus.SHOULDERS
+const val FOCUS_LEGS: String = com.ttcoachai.shared.drill.DrillFocus.LEGS
+const val FOCUS_CORE: String = com.ttcoachai.shared.drill.DrillFocus.CORE
+const val FOCUS_HIPS: String = com.ttcoachai.shared.drill.DrillFocus.HIPS
 
 /** Canonical ordering used whenever focus keys are serialized or listed. */
-val FOCUS_ORDER: List<String> = listOf(FOCUS_ARM, FOCUS_SHOULDERS, FOCUS_LEGS, FOCUS_CORE, FOCUS_HIPS)
+val FOCUS_ORDER: List<String> = com.ttcoachai.shared.drill.DrillFocus.ORDER
 
 /** Focus key -> contributed metric name(s), applied in [FOCUS_ORDER] to derive canonical metric order. */
 private val FOCUS_TO_METRICS: Map<String, List<String>> = mapOf(

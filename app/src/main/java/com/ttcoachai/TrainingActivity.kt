@@ -21,6 +21,7 @@ import java.io.File
 import com.ttcoachai.shared.models.ExerciseParameters
 import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
+import com.ttcoachai.shared.drill.DrillFocus
 import com.ttcoachai.shared.drill.LocomotionFilter
 import com.ttcoachai.shared.drill.ShippedBaselines
 import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
@@ -59,6 +60,11 @@ class TrainingActivity : BaseActivity() {
     private var referenceTypeExtra: String? = null
     private var movementProfile: String? = null
 
+    /** Focus chips (arm/shoulders/legs/core/hips) the drill was authored with, read once in
+     *  [onCreate] from the FOCUS_CSV extra. Gates which metrics may cue in [startRtmController]
+     *  via [DrillFocus.filterRules]/[DrillFocus.filterBands] — empty means no restriction. */
+    private var focusKeys: Set<String> = emptySet()
+
     /** Launches [LiveCalibrationActivity] from the "calibration required" dialog (see
      *  [decideCameraModeAndStart]). Must be registered unconditionally before STARTED, so it
      *  lives as a property rather than being created inside the dialog callback. Result code
@@ -87,6 +93,7 @@ class TrainingActivity : BaseActivity() {
         exerciseName = intent.getStringExtra("EXERCISE_NAME")
         referenceTypeExtra = intent.getStringExtra("REFERENCE_TYPE")
         movementProfile = intent.getStringExtra("MOVEMENT_PROFILE")
+        focusKeys = DrillFocus.parseCsv(intent.getStringExtra("FOCUS_CSV").orEmpty())
 
         initializeManagers()
         initializeAnalysis()
@@ -214,10 +221,12 @@ class TrainingActivity : BaseActivity() {
     ): Boolean {
         mediaManager.setup()
         val rules = if (isCalibrationRequired(referenceType)) {
-            BaselineRuleFactory.defaultRules(baseline)
+            DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
         } else {
             emptyList()
         }
+        val filteredBands = DrillFocus.filterBands(drillBands, focusKeys)
+        Log.i(TAG, "startRtmController: focusKeys=$focusKeys metricBands=${filteredBands.keys}")
         val hipTravelMaxTorso = if (movementProfile == "general") {
             ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL
         } else {
@@ -232,7 +241,7 @@ class TrainingActivity : BaseActivity() {
             rules = rules,
             hipTravelMaxTorso = hipTravelMaxTorso,
             onUiUpdate = { uiController.updateStats() },
-            metricBands = drillBands
+            metricBands = filteredBands
         )
         if (!controller.start()) return false
         rtmController = controller
