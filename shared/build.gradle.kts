@@ -56,3 +56,15 @@ android {
         minSdk = 24
     }
 }
+
+// CalibrationDiagnosticsHarness (jvmTest) reads these as system properties; forward them
+// from Gradle project properties (-Pttc.calib.json=... etc.) and make its println output
+// visible without needing --info.
+tasks.withType<Test>().configureEach {
+    listOf("ttc.calib.json", "ttc.calib.minReps", "ttc.calib.yaw").forEach { key ->
+        project.findProperty(key)?.let { systemProperty(key, it.toString()) }
+    }
+    testLogging {
+        showStandardStreams = true
+    }
+}
