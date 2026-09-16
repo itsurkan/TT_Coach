@@ -84,12 +84,37 @@ explicit selection at calibration/analysis entry. Fine for MVP onboarding; revis
 if onboarding friction shows up in beta.
 **Refs:** plan Tasks 1, 11.
 
-### L-25 · Camera-yaw estimator saturates on non-protocol footage — `OPEN`
-`CameraAngleEstimator.estimateSideViewYawDeg` returns 90.0° (the ceiling) on
-andrii_1_rtm — the shoulder-foreshortening model needs validation on
-protocol-compliant side-view footage before auto-estimation can gate real sessions.
-Until then, orchestrator callers pin `cameraYawDeg` overrides in tests.
-**Refs:** `CameraAngleEstimator.kt`; `ForehandDriveEndToEndTest.kt`; commit `ed2c739`.
+### L-25 · Camera-yaw estimator confounds camera placement with body rotation — `OPEN` (mitigated 2026-09-16)
+**Original bug (fixed 2026-09-16):** the estimator aggregated per-frame apparent yaw
+as the MEDIAN over the first 30 frames of the 1 s pre-stroke lookback. On real
+continuous-play footage strokes chain (each stroke's `startFrame == previous
+endFrame`), so that window is the *previous* swing's follow-through/recovery, not a
+static ready stance — the player's own axial rotation was being read as camera yaw.
+Measured on `Videos/video_5/video_5_poses_mediapipe_lite.json` (a genuinely side-on
+camera): per-frame apparent yaw over the active stretch had p5 ≈ 3°, p25 ≈ 8°,
+median ≈ 30°, p75 ≈ 45° — the body sweeps through profile every cycle, so the median
+read 25–47° per rep and 6 of 10 reps failed the 30° gate.
+**Fix:** `CameraAngleEstimator` now aggregates with the 20th percentile
+(`YAW_PERCENTILE`, nearest-rank) rather than the median, over ONE window spanning
+the full 1 s lookback PLUS the stroke itself (previously: median of just the first
+30 pre-stroke frames, with a stroke-window fallback). Rationale: a player's torso
+passes through (near-)profile relative to a side camera at some point in every
+stroke cycle regardless of where the camera stands; the LOW end of the per-frame
+distribution tracks camera placement (a side camera reaches near-profile somewhere
+in the cycle) while the median tracks the player's own rotation. A front-ish camera
+never sees the shoulders overlap, so its low percentile stays high and the 30° gate
+still rejects it. p20 (not the minimum) trades a little bias for robustness to a few
+glitch frames.
+**Still open:** the estimator still cannot separate camera yaw from body rotation —
+it now bounds camera yaw from below-ish (accepts side-ish views, rejects front-ish
+views) rather than measuring the camera's actual angle, and the resulting
+`ViewGeometry.xScale` correction is correspondingly mild. Needs validation on
+protocol-compliant side-view footage before treating the number as a true
+measurement. `andrii_1_poses_mediapipe_lite.json` (not shot to protocol) is still
+expected to read high under the new aggregation — see harness output.
+**Refs:** `CameraAngleEstimator.kt`; `CameraAngleEstimatorTest.kt`;
+`ForehandDriveEndToEndTest.kt`; `CalibrationDiagnosticsHarness.kt`; commit `ed2c739`
+(original); 2026-09-16 fix commit.
 
 ### L-26 · Integer intervalMs truncation inflates speeds at high fps — `ACCEPTED` (revisit in Phase 3)
 `StrokeDetector2D.detect` takes integer ms; at 120 fps (true 8.33 ms) truncation to
