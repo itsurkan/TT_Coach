@@ -29,14 +29,15 @@ class CameraPlacementMonitorSyntheticTest {
 
     @Test fun profileBecomesSideOnAfterMinFrames() {
         val m = CameraPlacementMonitor(1f)
-        assertEquals(PlacementState.UNKNOWN, feed(m, profile, 19))
-        assertEquals(PlacementState.SIDE_ON, feed(m, profile, 5, startTs = 19 * 40))
+        // 40 ms spacing: 37 frames span 1440 ms (< 1500) -> not ready; 3 more cross it.
+        assertEquals(PlacementState.UNKNOWN, feed(m, profile, 37))
+        assertEquals(PlacementState.SIDE_ON, feed(m, profile, 3, startTs = 37 * 40))
         assertNotNull(m.lastP20Deg)
     }
 
     @Test fun frontalBecomesNotSideOn() {
         val m = CameraPlacementMonitor(1f)
-        assertEquals(PlacementState.NOT_SIDE_ON, feed(m, frontal, 30))
+        assertEquals(PlacementState.NOT_SIDE_ON, feed(m, frontal, 40))
     }
 
     @Test fun fewerThanMinValidFramesIsUnknown() {
@@ -59,7 +60,7 @@ class CameraPlacementMonitorSyntheticTest {
         val mid = skeleton(0.0812f)
         val m = CameraPlacementMonitor(1f)
         // first verdict from UNKNOWN with p20 in [15,20] -> SIDE_ON
-        assertEquals(PlacementState.SIDE_ON, feed(m, mid, 30))
+        assertEquals(PlacementState.SIDE_ON, feed(m, mid, 40))
         // (timestamps are contiguous: a gap would drain the window to UNKNOWN and reset hysteresis)
         // stays SIDE_ON at 17.5 (<=20)
         assertEquals(PlacementState.SIDE_ON, feed(m, mid, 100, startTs = 2000))
