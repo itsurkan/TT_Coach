@@ -54,7 +54,13 @@ class LiveDrillSession(
      * zero behavior change. Does NOT affect [RepEvent.cues]/[RepEvent.cueCount]/[onRep] —
      * those stay unfiltered for diagnostics and rep flagging.
      */
-    private val cueFilter: (FeedbackCue) -> Boolean = { true }
+    private val cueFilter: (FeedbackCue) -> Boolean = { true },
+    /**
+     * "Camera is side-on right now" — queried once per rep at emit time. When false the rep is
+     * marked `placementOk=false` (same flag as the per-rep yaw gate, so downstream treats both as
+     * excluded), its cues are emptied and the cadence is not offered. Default: always allowed.
+     */
+    private val placementProvider: () -> Boolean = { true }
 ) {
     private val rules: List<BaselineRule> = BaselineRuleFactory.applyRangeOverrides(rules, metricBands)
 
@@ -126,7 +132,7 @@ class LiveDrillSession(
                 continue
             }
             if (stabilized) {
-                val rep = DrillRepProcessor.computeRep(
+                val computed = DrillRepProcessor.computeRep(
                     frames = frames,
                     stroke = stroke,
                     aspectRatio = aspectRatio,
@@ -137,6 +143,8 @@ class LiveDrillSession(
                     cameraYawOverride = cameraYawDeg,
                     maxCameraYawDeg = maxCameraYawDeg
                 )
+                val rep = if (placementProvider()) computed
+                          else computed.copy(placementOk = false, cues = emptyList())
                 val atMs = frames[stroke.endFrame].timestampMs
                 // Mark processed exactly once, whether or not feedback is spoken, so
                 // cadence.offer fires once per rep — matching the batch analyzer.
