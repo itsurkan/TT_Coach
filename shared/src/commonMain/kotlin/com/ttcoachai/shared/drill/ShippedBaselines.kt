@@ -25,13 +25,28 @@ import com.ttcoachai.shared.models.PersonalBaseline
 object ShippedBaselines {
 
     /**
-     * Protocol-derived shipped default bands (production). Pooled mean ± 2σ over 17 kept reps from
-     * the protocol-shot clips video_3 (9) + video_4 (8), MediaPipe-lite @17ms; user-approved
-     * 2026-11-22. `knee_bend` is a user device-validated override (pooled was 117.6–165.9);
-     * `coil_ratio` is deliberately ABSENT (no band => that metric stays silent). Record:
-     * docs/shipped-baseline-derivation.md.
+     * Protocol-derived shipped default bands (production), v3 (2026-11-22c). Pooled mean ± 2σ over
+     * 15 kept reps from the protocol-shot clips video_3 (7) + video_4 (8), MediaPipe-lite @17ms,
+     * re-derived after the vertical-rise direction vote: the previous chain picked the WRONG
+     * direction on video_3 (kept recovery swings), see docs/shipped-baseline-derivation.md.
+     * USER OVERRIDES (not data): `knee_bend` 130–160 (device-validated; data says 120.4–154.6) and
+     * `shoulder_angle` 18.6–46.6 (kept from v2; data now says 18.6–59.5). `coil_ratio` is
+     * deliberately ABSENT (no band => that metric stays silent).
      */
     val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_ELBOW_ANGLE to 83.50..122.88,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 18.6..46.6, // USER OVERRIDE
+        DrillMetrics.METRIC_KNEE_BEND to 130.0..160.0, // USER OVERRIDE
+        DrillMetrics.METRIC_TORSO_LEAN to 32.39..42.35,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.22..89.98,
+        DrillMetrics.METRIC_STROKE_SPEED to 3.94..5.68,
+    )
+
+    /**
+     * The v2 shipped bands (17 kept reps, pre-vote direction chain). Kept ONLY as the "still the
+     * old default" reference for the `seeded_drills_v3` per-metric reseed of installed rows.
+     */
+    val FOREHAND_PROTOCOL_BANDS_V2: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_ELBOW_ANGLE to 80.8..126.1,
         DrillMetrics.METRIC_SHOULDER_ANGLE to 18.6..46.6,
         DrillMetrics.METRIC_KNEE_BEND to 130.0..160.0,

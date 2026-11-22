@@ -38,6 +38,9 @@ class SettingsManager(context: Context) {
     // v2: protocol-derived bands reseed (video_3 + video_4)
     fun isDrillsSeededV2(): Boolean = prefs.getBoolean("seeded_drills_v2", false)
     fun setDrillsSeededV2(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v2", seeded).apply()
+    // v3: protocol bands re-derived after the vertical-rise direction vote
+    fun isDrillsSeededV3(): Boolean = prefs.getBoolean("seeded_drills_v3", false)
+    fun setDrillsSeededV3(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v3", seeded).apply()
 
     fun getFeedbackVolume(): Int = prefs.getInt("feedback_volume", 80)
     fun setFeedbackVolume(volume: Int) = prefs.edit().putInt("feedback_volume", volume).apply()

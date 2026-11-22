@@ -103,8 +103,19 @@ class TTCoachApplication : Application() {
                     pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
                 )
             }
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseedV3(settingsManager.isDrillsSeededV3())) {
+                // v3: bands still equal to the v2 shipped default move to the re-derived ones; edits stay.
+                fun pairsV3(b: Map<String, ClosedRange<Double>>) =
+                    b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
+                    repo,
+                    pairsV3(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2),
+                    pairsV3(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                )
+            }
             settingsManager.setDrillsSeeded(true)
             settingsManager.setDrillsSeededV2(true)
+            settingsManager.setDrillsSeededV3(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

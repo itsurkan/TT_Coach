@@ -175,4 +175,43 @@ class SeededDrillsPolicyTest {
         assertTrue(SeededDrillsPolicy.shouldReseed(v2FlagSet = false))
         assertFalse(SeededDrillsPolicy.shouldReseed(v2FlagSet = true))
     }
+
+    // --- v3: bands re-derived after the vertical-rise vote ---
+
+    private val v2B = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2)
+
+    private fun reseedV3(json: String): Map<String, Pair<Float, Float>>? =
+        SeededDrillsPolicy.reseedBands(listOf(seedRow(json)), v2B, newB)
+            .singleOrNull()?.let { PerPhaseTargetsCodec.parse(it.perPhaseTargetsJson) }
+
+    @Test
+    fun v3UntouchedV2RowMovesChangedMetricsAndKeepsOverrides() {
+        val r = reseedV3(PerPhaseTargetsCodec.encode(v2B))!!
+        for ((k, v) in newB) assertEquals(v, r.getValue(k))
+        assertEquals(83.50f to 122.88f, r.getValue("elbow_angle"))
+        assertEquals(18.6f to 46.6f, r.getValue("shoulder_angle"))
+        assertEquals(130f to 160f, r.getValue("knee_bend"))
+        assertFalse("coil_ratio" in r)
+    }
+
+    @Test
+    fun v3UserEditedMetricStaysOthersMove() {
+        val r = reseedV3(PerPhaseTargetsCodec.encode(v2B + ("torso_lean" to (28f to 40f))))!!
+        assertEquals(28f to 40f, r.getValue("torso_lean"))
+        assertEquals(newB.getValue("elbow_angle"), r.getValue("elbow_angle"))
+        assertEquals(newB.getValue("stroke_speed"), r.getValue("stroke_speed"))
+    }
+
+    @Test
+    fun v3EditWithinToleranceOfV2IsStillTreatedAsDefault() {
+        val r = reseedV3(PerPhaseTargetsCodec.encode(v2B + ("stroke_speed" to (3.4405f to 6.2695f))))!!
+        assertEquals(newB.getValue("stroke_speed"), r.getValue("stroke_speed"))
+    }
+
+    @Test
+    fun v3AlreadyNewRowIsNotRewrittenAndFlagGate() {
+        assertNull(reseedV3(PerPhaseTargetsCodec.encode(newB - "shoulder_angle" - "knee_bend")))
+        assertTrue(SeededDrillsPolicy.shouldReseedV3(false))
+        assertFalse(SeededDrillsPolicy.shouldReseedV3(true))
+    }
 }
