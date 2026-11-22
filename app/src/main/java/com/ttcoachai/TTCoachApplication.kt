@@ -85,7 +85,6 @@ class TTCoachApplication : Application() {
             val newJson = encode(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeed(flagAlreadySet, existingCount)) {
                 val names = com.ttcoachai.util.SeededDrillsPolicy.SeedNames(
-                    andriiName = getString(R.string.exercise_forehand_andrii_name),
                     generalName = getString(R.string.exercise_forehand_general_name)
                 )
                 com.ttcoachai.util.SeededDrillsPolicy.seedMissing(
@@ -94,9 +93,15 @@ class TTCoachApplication : Application() {
                 )
             }
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseed(v2Set)) {
-                // Old v1 seed JSON = andrii-derived defaults through the same encoder v1 seeding used.
-                val oldJson = encode(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands())
-                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(repo, oldJson, newJson)
+                com.ttcoachai.util.SeededDrillsPolicy.retireAndriiSeed(repo)
+                // Per-metric merge: only bands still equal to the old andrii default are replaced.
+                fun pairs(b: Map<String, ClosedRange<Double>>) =
+                    b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
+                    repo,
+                    pairs(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands()),
+                    pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                )
             }
             settingsManager.setDrillsSeeded(true)
             settingsManager.setDrillsSeededV2(true)

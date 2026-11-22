@@ -33,10 +33,7 @@ class SeededDrillsPolicyTest {
             rows.values.firstOrNull { it.sharedCommunityId == communityId }
     }
 
-    private val names = SeededDrillsPolicy.SeedNames(
-        andriiName = "Forehand Andrii",
-        generalName = "Forehand Drive General"
-    )
+    private val names = SeededDrillsPolicy.SeedNames(generalName = "Forehand Drive General")
 
     @Test
     fun shouldSeedWhenFlagUnsetAndTableEmpty() {
@@ -54,83 +51,124 @@ class SeededDrillsPolicyTest {
     }
 
     @Test
-    fun buildSeedEntitiesReturnsBothRowsWithExpectedIdsAndMovementProfile() {
+    fun freshInstallSeedsOnlyGeneral() {
         val entities = SeededDrillsPolicy.buildSeedEntities(names, nowMs = 1000L, perPhaseTargetsJson = "{}")
-        assertEquals(2, entities.size)
-        val andrii = entities.first { it.drillType == SeededDrillsPolicy.SEED_ANDRII_ID }
-        val general = entities.first { it.drillType == SeededDrillsPolicy.SEED_GENERAL_ID }
-        assertEquals("Forehand Andrii", andrii.name)
-        assertEquals("standard", andrii.referenceType)
-        assertNull(andrii.movementProfile)
+        assertEquals(1, entities.size)
+        val general = entities.single()
+        assertEquals(SeededDrillsPolicy.SEED_GENERAL_ID, general.drillType)
         assertEquals("Forehand Drive General", general.name)
         assertEquals("standard", general.referenceType)
         assertEquals("general", general.movementProfile)
-        assertEquals("{}", andrii.perPhaseTargetsJson)
         assertEquals("{}", general.perPhaseTargetsJson)
     }
 
     @Test
-    fun seedMissingInsertsOnlyAbsentRows() = runBlocking {
+    fun seedMissingDoesNotClobberExistingRow() = runBlocking {
         val dao = FakeCustomDrillDao()
         val repo = CustomDrillRepository(dao)
-        val editedAndrii = CustomDrillEntity(
-            drillType = SeededDrillsPolicy.SEED_ANDRII_ID,
-            name = "My renamed drill",
-            baseTemplate = SeededDrillsPolicy.SEED_ANDRII_ID,
-            createdAtMs = 1L,
-            referenceType = "standard",
-            perPhaseTargetsJson = "custom edits"
-        )
-        dao.upsert(editedAndrii)
+        dao.upsert(CustomDrillEntity(
+            drillType = SeededDrillsPolicy.SEED_GENERAL_ID, name = "My renamed drill",
+            baseTemplate = SeededDrillsPolicy.SEED_GENERAL_ID, createdAtMs = 1L,
+            referenceType = "standard", perPhaseTargetsJson = "custom edits"
+        ))
+        SeededDrillsPolicy.seedMissing(repo, SeededDrillsPolicy.buildSeedEntities(names, 2000L, "{}"))
+        assertEquals("My renamed drill", dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).name)
+        assertEquals("custom edits", dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).perPhaseTargetsJson)
+    }
 
-        val entities = SeededDrillsPolicy.buildSeedEntities(names, nowMs = 2000L, perPhaseTargetsJson = "{}")
-        SeededDrillsPolicy.seedMissing(repo, entities)
+    @Test
+    fun v2MigrationDeletesAndriiMergesGeneralAndLeavesOthers() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        val edited = PerPhaseTargetsCodec.encode(oldB + ("knee_bend" to (130f to 160f)))
+        dao.upsert(seedRow(edited, SeededDrillsPolicy.SEED_ANDRII_ID))
+        dao.upsert(seedRow(PerPhaseTargetsCodec.encode(oldB), SeededDrillsPolicy.SEED_GENERAL_ID))
+        dao.upsert(seedRow(PerPhaseTargetsCodec.encode(oldB), "custom_user_1"))
 
-        // Edited row must survive untouched.
-        assertEquals("My renamed drill", dao.rows.getValue(SeededDrillsPolicy.SEED_ANDRII_ID).name)
-        // Missing row must have been inserted.
-        assertTrue(SeededDrillsPolicy.SEED_GENERAL_ID in dao.rows)
+        SeededDrillsPolicy.retireAndriiSeed(repo)
+        SeededDrillsPolicy.reseedBands(repo, oldB, newB)
+
+        assertNull(dao.rows[SeededDrillsPolicy.SEED_ANDRII_ID])
+        val g = PerPhaseTargetsCodec.parse(dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).perPhaseTargetsJson)
+        assertEquals(newB, g)
+        assertEquals(PerPhaseTargetsCodec.encode(oldB), dao.rows.getValue("custom_user_1").perPhaseTargetsJson)
+    }
+
+    @Test
+    fun retireAndriiIsNoOpWhenAbsent() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        SeededDrillsPolicy.retireAndriiSeed(CustomDrillRepository(dao))
+        assertTrue(dao.rows.isEmpty())
     }
 
     // --- D3: reseed ---
 
-    /** Exactly what v1 TTCoachApplication seeding produced: defaultBands() -> Float pairs -> codec. */
-    private fun oldSeedJson(): String = PerPhaseTargetsCodec.encode(
-        com.ttcoachai.shared.drill.ShippedBaselines.defaultBands()
-            .mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+    private fun pairs(b: Map<String, ClosedRange<Double>>) =
+        b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+
+    private val oldB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands())
+    private val newB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+
+    private fun seedRow(json: String, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) = CustomDrillEntity(
+        drillType = id, name = "n", baseTemplate = id, createdAtMs = 1L,
+        referenceType = "standard", perPhaseTargetsJson = json
     )
 
-    private fun newJson(): String = PerPhaseTargetsCodec.encode(
-        com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands()
-            .mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
-    )
+    private fun reseed(json: String): Map<String, Pair<Float, Float>>? =
+        SeededDrillsPolicy.reseedBands(listOf(seedRow(json)), oldB, newB)
+            .singleOrNull()?.let { PerPhaseTargetsCodec.parse(it.perPhaseTargetsJson) }
 
     @Test
-    fun reseedOverwritesRowsEqualToOldDefaultAndLeavesEditedOnes() = runBlocking {
-        val dao = FakeCustomDrillDao()
-        val repo = CustomDrillRepository(dao)
-        // Seeded by the OLD code path.
-        for (e in SeededDrillsPolicy.buildSeedEntities(names, 1L, oldSeedJson())) dao.upsert(e)
-        // User edits the general row's knee band.
-        val edited = PerPhaseTargetsCodec.encode(mapOf("knee_bend" to (130f to 160f)))
-        dao.upsert(dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).copy(perPhaseTargetsJson = edited))
-
-        SeededDrillsPolicy.reseedBands(repo, oldSeedJson(), newJson())
-
-        assertEquals(newJson(), dao.rows.getValue(SeededDrillsPolicy.SEED_ANDRII_ID).perPhaseTargetsJson)
-        assertEquals(edited, dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).perPhaseTargetsJson)
+    fun untouchedOldRowGetsAllSixNewBandsAndCoilRemoved() {
+        val r = reseed(PerPhaseTargetsCodec.encode(oldB))!!
+        assertEquals(newB.keys, r.keys)
+        assertEquals(6, r.size)
+        assertFalse("coil_ratio" in r)
+        for ((k, v) in newB) assertEquals(v, r.getValue(k))
     }
 
     @Test
-    fun reseedSkipsMissingRowsAndNewJsonOmitsCoilRatio() = runBlocking {
+    fun onlyKneeEditedKeepsKneeAndReplacesRest() {
+        val r = reseed(PerPhaseTargetsCodec.encode(oldB + ("knee_bend" to (131f to 159f))))!!
+        assertEquals(131f to 159f, r.getValue("knee_bend"))
+        for (k in newB.keys - "knee_bend") assertEquals(newB.getValue(k), r.getValue(k))
+        assertFalse("coil_ratio" in r)
+    }
+
+    @Test
+    fun fullyEditedRowIsUnchanged() {
+        val edited = oldB.mapValues { (_, v) -> v.first + 1f to v.second + 1f }
+        assertNull(reseed(PerPhaseTargetsCodec.encode(edited)))
+    }
+
+    @Test
+    fun reserialisedOldRowStillRecognised() {
+        // reversed key order + slightly different float rounding
+        val json = org.json.JSONObject().also { o ->
+            for ((k, v) in oldB.entries.reversed()) {
+                o.put(k, org.json.JSONArray().put(v.first.toDouble() + 0.0004).put(v.second.toDouble() - 0.0004))
+            }
+        }.toString()
+        val r = reseed(json)!!
+        for ((k, v) in newB) assertEquals(v, r.getValue(k))
+    }
+
+    @Test
+    fun blankedMetricStaysBlank() {
+        val r = reseed(PerPhaseTargetsCodec.encode(oldB - "torso_lean"))!!
+        assertFalse("torso_lean" in r)
+        assertEquals(newB.getValue("elbow_angle"), r.getValue("elbow_angle"))
+    }
+
+    @Test
+    fun missingRowsAreNeverResurrected() = runBlocking {
         val dao = FakeCustomDrillDao()
-        SeededDrillsPolicy.reseedBands(CustomDrillRepository(dao), oldSeedJson(), newJson())
+        SeededDrillsPolicy.reseedBands(CustomDrillRepository(dao), oldB, newB)
         assertTrue(dao.rows.isEmpty())
-        val parsed = PerPhaseTargetsCodec.parse(newJson())
-        assertFalse("coil_ratio" in parsed)
-        assertEquals(6, parsed.size)
-        assertTrue("coil_ratio" in PerPhaseTargetsCodec.parse(oldSeedJson()))
+        assertFalse("coil_ratio" in PerPhaseTargetsCodec.parse(newJson()))
     }
+
+    private fun newJson(): String = PerPhaseTargetsCodec.encode(newB)
 
     @Test
     fun shouldReseedOnlyWhenV2FlagUnset() {

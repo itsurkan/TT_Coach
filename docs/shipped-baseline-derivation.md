@@ -161,7 +161,7 @@ final (17ms) numbers above.
 
 ## Production default bands — protocol-derived (2026-11-22)
 
-`ShippedBaselines.FOREHAND_PROTOCOL_BANDS` / `protocolDefaultBands()` replaced the Andrii-derived `defaultBands()` as the production seed and standard-mode fallback (`FOREHAND_ANDRII` / `defaultBands()` remain for tests/harness only). Seeded drills are reseeded once (flag `seeded_drills_v2`) only where the stored JSON still equals the old default exactly.
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS` / `protocolDefaultBands()` replaced the Andrii-derived `defaultBands()` as the production seed and standard-mode fallback (The Andrii seeded drill (`custom_seed_forehand_andrii`) was retired the same day (its camera placement is wrong, so it is not a reference): fresh installs seed only `custom_seed_forehand_general`, and the v2 migration deletes the Andrii row regardless of edits. `FOREHAND_ANDRII` / `defaultBands()` remain for tests/harness only). Seeded drills are reseeded once (flag `seeded_drills_v2`) with a per-metric merge: a stored band is replaced only if it still equals the old default band for that metric (numeric compare, tolerance 1e-3); `coil_ratio` is removed in that case; user-edited or blanked metrics are left untouched.
 
 - Clips (shot to the camera-placement protocol): `Videos/video_3` (9 kept reps) + `Videos/video_4` (8 kept reps); pooled n = 17. All reps |yaw| 2–7° (yaw not pinned).
 - Export: `scripts/poses/export_poses_mediapipe.py <video> --model lite --interval 17` -> `Videos/video_N/video_N_poses_mediapipe_lite_i17.json`.

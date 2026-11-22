@@ -106,7 +106,8 @@ class SessionReviewFragment : Fragment() {
                     putExtra("EXERCISE_ID", session.exerciseId)
                     putExtra("EXERCISE_NAME", session.exerciseName)
                     putExtra("PER_PHASE_TARGETS_JSON", entity?.perPhaseTargetsJson ?: "")
-                    putExtra("REFERENCE_TYPE", entity?.referenceType ?: "standard")
+                    // null when the row is gone => TrainingActivity treats the extra as absent => standard + protocolDefaultBands()
+                    putExtra("REFERENCE_TYPE", entity?.referenceType)
                     putExtra("MOVEMENT_PROFILE", entity?.movementProfile)
                     putExtra("FOCUS_CSV", entity?.focusCsv ?: "")
                 }

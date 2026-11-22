@@ -15,7 +15,7 @@ object SeededDrillsPolicy {
     const val SEED_ANDRII_ID = "custom_seed_forehand_andrii"
     const val SEED_GENERAL_ID = "custom_seed_forehand_general"
 
-    data class SeedNames(val andriiName: String, val generalName: String)
+    data class SeedNames(val generalName: String)
 
     /**
      * Seeding runs when EITHER the "has ever seeded" flag is unset (first-ever launch) OR
@@ -29,9 +29,9 @@ object SeededDrillsPolicy {
         !flagAlreadySet || existingDrillCount == 0
 
     /**
-     * Both seed rows: `referenceType = "standard"` (no calibration gate — the whole point of
-     * this spec) and the SAME [perPhaseTargetsJson] (encoded `ShippedBaselines.defaultBands()`,
-     * per Task B/C) — General differs ONLY by [SEED_GENERAL_ID]'s `movementProfile = "general"`
+     * The single seed row (the Andrii seed was retired 2026-11-22 — [SEED_ANDRII_ID] survives only
+     * so the v2 migration can delete it): `referenceType = "standard"` (no calibration gate — the whole point of
+     * this spec) and the SAME [perPhaseTargetsJson] (encoded `ShippedBaselines.protocolDefaultBands()`) — General differs ONLY by [SEED_GENERAL_ID]'s `movementProfile = "general"`
      * (Task G/H reads this to widen the locomotion gate). `baseTemplate` is self-referential
      * (own drillType), matching how every other NEW-mode custom drill is created
      * (ExerciseEditorActivity.onPrimaryClicked, EditorMode.NEW branch).
@@ -41,14 +41,6 @@ object SeededDrillsPolicy {
         nowMs: Long,
         perPhaseTargetsJson: String
     ): List<CustomDrillEntity> = listOf(
-        CustomDrillEntity(
-            drillType = SEED_ANDRII_ID,
-            name = names.andriiName,
-            baseTemplate = SEED_ANDRII_ID,
-            createdAtMs = nowMs,
-            referenceType = "standard",
-            perPhaseTargetsJson = perPhaseTargetsJson,
-        ),
         CustomDrillEntity(
             drillType = SEED_GENERAL_ID,
             name = names.generalName,
@@ -76,20 +68,51 @@ object SeededDrillsPolicy {
     /** One-time band reseed (flag `seeded_drills_v2`): runs when the v2 flag is unset. */
     fun shouldReseed(v2FlagSet: Boolean): Boolean = !v2FlagSet
 
+    private const val BAND_TOLERANCE = 1e-3f
+
     /**
-     * Pure: for each seeded id present in [existing], returns a copy with [newJson] ONLY when its
-     * stored `perPhaseTargetsJson` still equals [oldDefaultJson] exactly (never user-edited).
+     * Pure per-metric merge. For each seeded row in [existing]: a stored band equal (within
+     * [BAND_TOLERANCE], parsed numbers not strings) to [oldDefaults] for that key is replaced by
+     * [newDefaults]' band, or removed when the key is absent from [newDefaults] (silent metric);
+     * user-edited bands and keys absent from the stored row (possibly blanked) are left alone.
+     * Returns only rows that actually changed.
      */
     fun reseedBands(
         existing: List<CustomDrillEntity>,
-        oldDefaultJson: String,
-        newJson: String
+        oldDefaults: Map<String, Pair<Float, Float>>,
+        newDefaults: Map<String, Pair<Float, Float>>
     ): List<CustomDrillEntity> = existing
-        .filter { (it.drillType == SEED_ANDRII_ID || it.drillType == SEED_GENERAL_ID) && it.perPhaseTargetsJson == oldDefaultJson }
-        .map { it.copy(perPhaseTargetsJson = newJson) }
+        .filter { it.drillType == SEED_GENERAL_ID }
+        .mapNotNull { row ->
+            val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
+            val merged = LinkedHashMap<String, Pair<Float, Float>>()
+            var changed = false
+            for ((key, band) in stored) {
+                val old = oldDefaults[key]
+                if (old != null &&
+                    kotlin.math.abs(old.first - band.first) <= BAND_TOLERANCE &&
+                    kotlin.math.abs(old.second - band.second) <= BAND_TOLERANCE
+                ) {
+                    changed = true
+                    newDefaults[key]?.let { merged[key] = it }
+                } else {
+                    merged[key] = band
+                }
+            }
+            if (changed) row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(merged)) else null
+        }
 
-    suspend fun reseedBands(repo: CustomDrillRepository, oldDefaultJson: String, newJson: String) {
-        val rows = listOfNotNull(repo.get(SEED_ANDRII_ID), repo.get(SEED_GENERAL_ID))
-        for (updated in reseedBands(rows, oldDefaultJson, newJson)) repo.save(updated)
+    suspend fun reseedBands(
+        repo: CustomDrillRepository,
+        oldDefaults: Map<String, Pair<Float, Float>>,
+        newDefaults: Map<String, Pair<Float, Float>>
+    ) {
+        val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
+        for (updated in reseedBands(rows, oldDefaults, newDefaults)) repo.save(updated)
+    }
+
+    /** v2 migration: deletes ONLY the retired Andrii seed row (even if user-edited). No-op if absent. */
+    suspend fun retireAndriiSeed(repo: CustomDrillRepository) {
+        if (repo.get(SEED_ANDRII_ID) != null) repo.delete(SEED_ANDRII_ID)
     }
 }
