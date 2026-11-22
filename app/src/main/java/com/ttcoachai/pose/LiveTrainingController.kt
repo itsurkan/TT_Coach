@@ -35,6 +35,10 @@ import com.ttcoachai.managers.TrainingStateManager
 import com.ttcoachai.shared.analysis.BaselineRule
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.CadenceMode
+import com.ttcoachai.shared.drill.CameraPlacementMonitor
+import com.ttcoachai.shared.drill.GateState
+import com.ttcoachai.shared.drill.PlacementGate
+import com.ttcoachai.shared.drill.PlacementState
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
 import com.ttcoachai.shared.drill.FeedbackLang
 import com.ttcoachai.shared.drill.LiveDrillSession
@@ -85,6 +89,17 @@ class LiveTrainingController(
      */
     private val metricBands: Map<String, ClosedRange<Double>> = emptyMap(),
 ) {
+    /** Callbacks for the activity UI. Always invoked on the UI thread. */
+    interface PlacementListener {
+        /** Fired when the rolling camera-placement verdict changes (also before the gate opens
+         *  and after STARTED, for the mid-session banner). */
+        fun onPlacementChanged(state: PlacementState)
+
+        /** Fired exactly once, when the start gate opens (side-on held, or [bypass]). The
+         *  activity starts the session timer / TrainingStateManager here. */
+        fun onGateStarted()
+    }
+
     companion object {
         private const val TAG = "LiveTrainingCtrl"
 
@@ -148,6 +163,46 @@ class LiveTrainingController(
     @Volatile private var aspectRatio: Float = 3f / 4f
 
     private var sessionCreated = false
+
+    /** Set by the activity before/after [start]; all callbacks run on the UI thread. */
+    var placementListener: PlacementListener? = null
+
+    // Placement monitor + start gate. Both are touched ONLY on the UI thread (frames are hopped
+    // via runOnUiThread in the processor callback; [bypass] is a UI-thread entry point), so they
+    // need no locking.
+    private var placementMonitor: CameraPlacementMonitor? = null
+    private var monitorAspectRatio: Float = 0f
+    private val placementGate = PlacementGate()
+    private var lastNotifiedPlacement: PlacementState? = null
+    private var gateStartNotified = false
+
+    /** True once the start gate has opened (never goes back to false). */
+    val isGateStarted: Boolean get() = placementGate.state == GateState.STARTED
+
+    /** Latest placement verdict (UNKNOWN before the first verdict). */
+    val placementState: PlacementState get() = placementMonitor?.state ?: PlacementState.UNKNOWN
+
+    /** "Start anyway": opens the gate immediately. UI thread only. */
+    fun bypass() {
+        placementGate.bypass()
+        notifyGateStartedOnce()
+    }
+
+    private fun notifyGateStartedOnce() {
+        if (gateStartNotified) return
+        gateStartNotified = true
+        placementListener?.onGateStarted()
+    }
+
+    /** Monitor sized to the SAME aspectRatio the session gets; recreated if the frame ratio changes. */
+    private fun ensureMonitor(): CameraPlacementMonitor {
+        val current = placementMonitor
+        if (current != null && monitorAspectRatio == aspectRatio) return current
+        val fresh = CameraPlacementMonitor(aspectRatio)
+        placementMonitor = fresh
+        monitorAspectRatio = aspectRatio
+        return fresh
+    }
 
     private var poseRecorder: PoseSessionRecorder? = null
     private var poseRecordingStarted = false
@@ -289,6 +344,19 @@ class LiveTrainingController(
     private fun onPoseResult(keypoints: List<com.ttcoachai.shared.models.Keypoint2D>, timestampMs: Long) {
         overlayView?.setKeypoints(keypoints)
 
+        // Pre-gate and mid-session: every frame feeds the placement monitor; nothing below
+        // (session, pose recorder, stats) sees frames until the start gate opens.
+        val placement = ensureMonitor().onFrame(keypoints, timestampMs)
+        if (placement != lastNotifiedPlacement) {
+            lastNotifiedPlacement = placement
+            placementListener?.onPlacementChanged(placement)
+        }
+        if (!isGateStarted) {
+            placementGate.update(placement, timestampMs)
+            if (isGateStarted) notifyGateStartedOnce()
+        }
+        if (!isGateStarted) return
+
         if (!stateManager.isTrainingActive) return
 
         poseRecorder?.let { recorder ->
@@ -364,6 +432,9 @@ class LiveTrainingController(
                     },
                     isVoiceBusy = { voiceController?.isBusy() == true }
                 ),
+                // Mid-session guard: UNKNOWN (brief dropout) stays allowed; only a firm
+                // NOT_SIDE_ON mutes cues/marks the rep excluded.
+                placementProvider = { ensureMonitor().state != PlacementState.NOT_SIDE_ON },
                 // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
                 hipTravelMaxTorso = hipTravelMaxTorso,
                 metricBands = metricBands,
@@ -491,6 +562,8 @@ class LiveTrainingController(
         voiceController = null
         session = null
         sessionCreated = false
+        placementListener = null
+        placementMonitor = null
         previewView?.let { container.removeView(it) }
         overlayView?.let { container.removeView(it) }
         previewView = null

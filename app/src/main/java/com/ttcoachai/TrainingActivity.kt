@@ -189,7 +189,7 @@ class TrainingActivity : BaseActivity() {
 
             val started = baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)
             if (started) {
-                binding.root.postDelayed({ startTraining() }, 500)
+                // Training starts when the controller's placement gate opens (onGateStarted).
             } else {
                 showCalibrationRequiredDialog()
             }
@@ -243,6 +243,15 @@ class TrainingActivity : BaseActivity() {
             onUiUpdate = { uiController.updateStats() },
             metricBands = filteredBands
         )
+        controller.placementListener = object : LiveTrainingController.PlacementListener {
+            override fun onPlacementChanged(state: com.ttcoachai.shared.drill.PlacementState) {
+                // C3 wires the overlay banner here.
+            }
+
+            override fun onGateStarted() {
+                if (!isFinishing && !isDestroyed) startTraining()
+            }
+        }
         if (!controller.start()) return false
         rtmController = controller
         uiController.setCorrectionChipsForPath(true)
@@ -283,7 +292,7 @@ class TrainingActivity : BaseActivity() {
         }
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)) {
-            binding.root.postDelayed({ startTraining() }, 500)
+            // Training starts when the controller's placement gate opens (onGateStarted).
         } else {
             finish()
         }
@@ -316,6 +325,9 @@ class TrainingActivity : BaseActivity() {
     }
 
     private fun resumeTraining() {
+        // Before the placement gate opens there is no session to resume (the end-session sheet's
+        // "Keep training" and the pause FAB would otherwise start the timer past the gate).
+        if (rtmController?.isGateStarted == false) return
         stateManager.resumeTraining()
         uiController.updateUIForTrainingState(true)
     }
