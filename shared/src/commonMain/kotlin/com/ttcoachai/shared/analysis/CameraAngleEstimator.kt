@@ -108,7 +108,7 @@ object CameraAngleEstimator {
         return percentile(perFrame, YAW_PERCENTILE)
     }
 
-    private fun frameYawDeg(kp: List<Keypoint2D>, aspectRatio: Float, minScore: Float): Float? {
+    internal fun frameYawDeg(kp: List<Keypoint2D>, aspectRatio: Float, minScore: Float): Float? {
         val ls = kp.getOrNull(Coco17.LEFT_SHOULDER)?.takeIf { it.score >= minScore } ?: return null
         val rs = kp.getOrNull(Coco17.RIGHT_SHOULDER)?.takeIf { it.score >= minScore } ?: return null
         val lh = kp.getOrNull(Coco17.LEFT_HIP)?.takeIf { it.score >= minScore } ?: return null
@@ -126,7 +126,7 @@ object CameraAngleEstimator {
     }
 
     /** Nearest-rank percentile: index = ceil(p × n) − 1, clamped into range. */
-    private fun percentile(values: List<Float>, p: Float): Float {
+    internal fun percentile(values: List<Float>, p: Float): Float {
         val sorted = values.sorted()
         val rank = kotlin.math.ceil(p * sorted.size).toInt().coerceIn(1, sorted.size)
         return sorted[rank - 1]
