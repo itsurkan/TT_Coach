@@ -159,7 +159,8 @@ class LiveDrillSession(
                         startKeypoints = frames[stroke.startFrame].keypoints,
                         endKeypoints = frames[stroke.endFrame].keypoints,
                         metrics = rep.metrics,
-                        cues = rep.cues
+                        cues = rep.cues,
+                        generatedCues = rep.cues.filter(cueFilter)
                     )
                 )
                 val spoken = DrillRepProcessor.emitRepFeedback(
@@ -233,5 +234,7 @@ public data class RepEvent(
     val startKeypoints: List<Keypoint2D> = emptyList(),
     val endKeypoints: List<Keypoint2D> = emptyList(),
     val metrics: Map<String, Double> = emptyMap(),
-    val cues: List<FeedbackCue> = emptyList()
+    val cues: List<FeedbackCue> = emptyList(),
+    /** [cues] after the caller's chip filter, before cadence — the input to [classify]. */
+    val generatedCues: List<FeedbackCue> = emptyList()
 )
