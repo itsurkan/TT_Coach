@@ -1,6 +1,6 @@
 # TT_Coach_AI Development Guidelines
 
-Last updated: 2026-07-25 (Phase 3 live backend swap). Read the "Current direction" section first — it overrides older context below.
+Last updated: 2026-11-22 (market re-check under Phase 4). Read the "Current direction" section first — it overrides older context below.
 
 ## Current direction — 2D PIVOT (2026-06-10, branch `2d`)
 
@@ -29,6 +29,25 @@ The project pivoted from MediaPipe-3D + ball-tracking to a **2D in-plane joint-a
   `isPremium` exists but unused). Prompt must mirror the trust rule (precise degrees only for the
   5 in-plane metrics). Flow when picked up: brainstorming → spec → plan → subagent execution,
   sliced billing → backend proxy → report → chat → UI (Session Review `6b`).
+  **Market re-check 2026-11-22 (desk research, sources = app-store listings/marketing, unverified):**
+  (1) TT-specific competitors multiplied: PingPi (iOS, 2026, video→coaching report + 3D motion, Plus tier),
+  PongPath (iPad, "AI Training Monitor" in-session feedback, AI calls gated by rewarded ads), SportArc (iOS,
+  3D comparison, auto-cut, match review), Racquet AI (Android, uploaded match video, FH/BH counts), janova
+  (stroke-type detection), SpinCoach (web), TTFit (ex-world #13 Anders Lind). All post-session/upload, mostly
+  iOS. Unclaimed by them: live in-drill voice cues + personal baseline (calibrate-don't-re-teach) + Android →
+  that is the differentiation; the "first TT AI coach" framing is gone. (2) Pickle Sensei (pickleball, Oct 2026):
+  one swing → one fix, fixed side-on camera, video never leaves phone — converges on our protocol; messaging
+  note: say explicitly we upload pose keypoints only, never video. (3) On-device LLMs change Phase 4 econ:
+  SwingVision already uses Apple Foundation Models (offline, $0/request) for technique feedback; Android ML Kit
+  GenAI Prompt API (Gemini Nano) still alpha, best on Pixel 10/select flagships. Option to evaluate when Phase 4
+  is picked up: hybrid — on-device post-session summary (no backend proxy, zero COGS) + cloud "Ask the coach"
+  chat for premium. Real-time cloud-LLM rejection still stands (only hackathon prototypes; Gemini Live has no
+  coaching); those prototypes also confirm "structured metrics, not raw landmarks". (4) Pricing pressure:
+  Spherely $7.99/mo / $59.99/yr, Court Rally $3.99/mo, PongPath free+ads → planned $11.99–12.99/mo sits above
+  TT-specific peers; revisit `pitch/unit_economics.py` with lower price + on-device COGS. (5) Pose models: no new
+  MediaPipe pose model (BlazePose still current); litert-community `RTMPose-s-LiteRT` runs fully GPU-resident on
+  Pixel 8a — candidate spike to return to RTMPose accuracy on-device (our ONNX CPU RTMPose was 1.2–1.5 fps on
+  S23) and re-align live with the desktop RTMPose golden pipeline. Not started.
 
 **Canonical docs (read in this order when orienting):**
 1. [docs/superpowers/specs/2026-06-10-2d-pivot-design.md](docs/superpowers/specs/2026-06-10-2d-pivot-design.md) — pivot decisions + phase plan
