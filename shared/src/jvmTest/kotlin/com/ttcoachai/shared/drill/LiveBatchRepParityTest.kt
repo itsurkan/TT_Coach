@@ -28,16 +28,6 @@ class LiveBatchRepParityTest {
         val followErrs: List<Double>, val latencyMs: List<Long>, val liveCount: Int, val batchCount: Int
     )
 
-    private fun mirror(seq: PoseSequence2D): PoseSequence2D {
-        fun swap(i: Int) = if (i == 0) 0 else if (i % 2 == 1) i + 1 else i - 1
-        return seq.copy(frames = seq.frames.map { f ->
-            if (f.keypoints.isEmpty()) f else f.copy(keypoints = List(f.keypoints.size) { i ->
-                val k = f.keypoints[swap(i)]
-                Keypoint2D(1f - k.x, k.y, k.score)
-            })
-        })
-    }
-
     private fun compare(seq: PoseSequence2D, hand: Handedness): Parity {
         val aspect = seq.aspectRatio
         val bands = ShippedBaselines.protocolDefaultBands()
@@ -113,7 +103,7 @@ class LiveBatchRepParityTest {
     @Test fun leftHandedMirrorOfS1GivesSameRepCount() {
         val s1 = TestFixturesV2.smokeBS1Mp()
         val right = compare(s1, Handedness.RIGHT)
-        val left = compare(mirror(s1), Handedness.LEFT)
+        val left = compare(mirrorPose(s1), Handedness.LEFT)
         assertEquals(right.liveCount, left.liveCount, "mirrored left-handed live rep count")
         assertEquals(right.batchCount, left.batchCount, "mirrored left-handed batch rep count")
     }
