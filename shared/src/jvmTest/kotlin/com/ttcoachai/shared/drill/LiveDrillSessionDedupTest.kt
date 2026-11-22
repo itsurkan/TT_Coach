@@ -43,7 +43,7 @@ class LiveDrillSessionDedupTest {
         assertTrue(abs(reps.size - batch) <= 2, "live ${reps.size} vs batch $batch differ by more than 2")
     }
 
-    @Test fun run1SideHasNoDuplicateReps() = check(TestFixturesV2.smokeRun1SideMp(), compareBatch = false)
+    @Test fun run1SideHasNoDuplicateReps() = check(TestFixturesV2.smokeRun1SideMp())
 
     @Test fun run2SideThen45HasNoDuplicateReps() = check(TestFixturesV2.smokeRun2Side45Mp())
 }

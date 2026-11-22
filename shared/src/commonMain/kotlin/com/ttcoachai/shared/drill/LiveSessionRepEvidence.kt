@@ -18,7 +18,11 @@ import kotlin.math.abs
  * it) and feeds the SAME vote ([ForwardStrokeFilter.decideFacing]) and the SAME banding medians
  * ([RepFilter.referenceOf]) with session-wide data.
  *
- * Direction policy: see [facing] — until each dx group has [MIN_SESSION_GROUP] stroke-like
+ * Direction policy (2026-11-22c): the PRIMARY signal is the whole-session vertical-rise vote
+ * ([ForwardStrokeFilter.strokeRise]) with hysteresis; the speed-dominance lock below is the
+ * FALLBACK for sessions whose vertical vote is undecided (flat technique). See [facing].
+ *
+ * Fallback direction policy: see [facing] — until each dx group has [MIN_SESSION_GROUP] stroke-like
  * strokes the caller keeps today's per-window vote; after that the session tally decides, the
  * decision is locked, and only strong contrary evidence flips it. An ambiguous session falls back
  * to the per-stroke head read — exactly what the batch does for an ambiguous full clip.
@@ -27,28 +31,36 @@ import kotlin.math.abs
  */
 class LiveSessionRepEvidence {
 
-    private class DirectionObs(var peakMs: Long, val positive: Boolean, var peakSpeed: Float)
+    /** [vote] = the stroke's vertical-rise vote for the facing sign (+1/−1), null = abstained. */
+    private class DirectionObs(var peakMs: Long, val positive: Boolean, var peakSpeed: Float, val vote: Float?)
     private class ForwardObs(val peakMs: Long, val peakSpeed: Float)
 
     private val direction = ArrayList<DirectionObs>()
     private val forward = ArrayList<ForwardObs>()
     private var lock: Float? = null
+    private var verticalDecision: Float? = null
 
     fun reset() {
         direction.clear()
         forward.clear()
         lock = null
+        verticalDecision = null
     }
 
-    /** Records a settled stroke's direction evidence: [dx] = [ForwardStrokeFilter.strokeDx]. */
-    fun recordDirection(peakMs: Long, dx: Float, peakSpeed: Float) {
+    /**
+     * Records a settled stroke's direction evidence: [dx] = [ForwardStrokeFilter.strokeDx],
+     * [rise] = [ForwardStrokeFilter.strokeRise] (null = unmeasurable → the stroke abstains from the
+     * vertical vote but still feeds the speed-dominance fallback).
+     */
+    fun recordDirection(peakMs: Long, dx: Float, peakSpeed: Float, rise: Float? = null) {
         if (dx == 0f) return
+        val obs = DirectionObs(peakMs, dx > 0f, peakSpeed, ForwardStrokeFilter.verticalVote(dx, rise))
         val near = direction.firstOrNull { abs(it.peakMs - peakMs) <= DEDUP_PEAK_MS }
         if (near != null) {
             // Re-detection of the same stroke: latest observation wins (more settled).
-            direction[direction.indexOf(near)] = DirectionObs(peakMs, dx > 0f, peakSpeed)
+            direction[direction.indexOf(near)] = obs
         } else {
-            direction.add(DirectionObs(peakMs, dx > 0f, peakSpeed))
+            direction.add(obs)
         }
     }
 
@@ -71,6 +83,13 @@ class LiveSessionRepEvidence {
         val voters = direction.filter {
             it.peakSpeed >= medAll / RepFilter.SPEED_BAND && it.peakSpeed <= medAll * RepFilter.SPEED_BAND
         }
+        // 1) PRIMARY: whole-session vertical-rise vote, with hysteresis (see [updateVerticalDecision]).
+        updateVerticalDecision(voters)
+        verticalDecision?.let { d ->
+            val drives = voters.filter { it.vote == d }.map { it.peakSpeed }
+            return ForwardStrokeFilter.SessionFacing(d, vertical = true, driveSpeed = if (drives.isEmpty()) null else SignalMath.median(drives))
+        }
+        // 2) Fallback (flat technique / too few decisive strokes): the speed-dominance chain, unchanged.
         val pos = voters.filter { it.positive }.map { it.peakSpeed }
         val neg = voters.filter { !it.positive }.map { it.peakSpeed }
         val enough = pos.size >= MIN_SESSION_GROUP && neg.size >= MIN_SESSION_GROUP
@@ -85,6 +104,26 @@ class LiveSessionRepEvidence {
             lock != null -> ForwardStrokeFilter.SessionFacing(lock)
             enough -> ForwardStrokeFilter.SessionFacing(null)
             else -> null
+        }
+    }
+
+    /**
+     * Whole-session tally of the voters' vertical votes → [verticalDecision]. HYSTERESIS: a first
+     * decision needs [ForwardStrokeFilter.VOTE_MAJORITY] (75 %) of >= [ForwardStrokeFilter.MIN_DECISIVE_VOTES]
+     * decisive votes; once decided it is HELD until the OTHER side reaches [FLIP_SHARE] (60 %) of the
+     * whole-session tally. Between those the decision neither flips nor drops to undecided, so it
+     * does not wobble on a 5:4 stretch — yet a wrong early decision (the old speed lock's L-60 flaw)
+     * recovers after ~6 genuine strokes, since the signal is ~95 % per stroke and the tally is cumulative.
+     */
+    private fun updateVerticalDecision(voters: List<DirectionObs>) {
+        val pos = voters.count { it.vote != null && it.vote > 0f }
+        val neg = voters.count { it.vote != null && it.vote < 0f }
+        val current = verticalDecision
+        if (current == null) {
+            verticalDecision = ForwardStrokeFilter.decideByVotes(pos, neg)
+        } else {
+            val flipped = ForwardStrokeFilter.decideByVotes(pos, neg, share = FLIP_SHARE)
+            if (flipped != null && flipped != current) verticalDecision = flipped
         }
     }
 
@@ -114,6 +153,9 @@ class LiveSessionRepEvidence {
     companion object {
         /** Two observations whose peaks are closer than this are the same stroke (< half the 500 ms min peak gap). */
         const val DEDUP_PEAK_MS = 250L
+
+        /** Share of the whole-session vertical tally the OTHER side needs to flip a held vertical decision. */
+        const val FLIP_SHARE = 0.6f
 
         /** Strong-contrary-evidence ratio needed to flip a lock. */
         const val FLIP_RATIO = 1.5f

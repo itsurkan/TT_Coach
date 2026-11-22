@@ -36,7 +36,7 @@ class MovementRepPipeline(
         val detected = detector.detect(sequence.frames, handedness, sequence.aspectRatio, sequence.frameIntervalMs)
 
         val directed = if (definition.repValidation.directionGate) {
-            ForwardStrokeFilter.filter(detected, sequence.frames, handedness)
+            ForwardStrokeFilter.filter(detected, sequence.frames, handedness, xScale = sequence.aspectRatio)
         } else {
             detected
         }

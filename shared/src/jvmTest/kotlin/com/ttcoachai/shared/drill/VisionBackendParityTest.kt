@@ -48,7 +48,11 @@ class VisionBackendParityTest {
             drillType = "forehand_drive",
             createdAtMs = 1L,
             handedness = Handedness.RIGHT,
-            minRepCount = 3,
+            // 2, not 3: since the vertical-rise direction vote, video_2_rtm drops two junk strokes the
+            // old speed chain kept/counted: 3.58 s (dx -0.01, rise -0.35: clearly falling, vetoed) and
+            // 5.98 s (dx -0.00, rise -0.13, speed 1.3 vs drives ~9.9: fails the abstainer intensity rule).
+            // The purpose here is metric parity between backends; the tolerances below are unchanged.
+            minRepCount = 2,
             cameraYawDeg = 0f  // Pin yaw; fixture doesn't follow the placement protocol
         )
         println("$label: reps=${result.repCount}, excluded=${result.excludedRepIndices.size}, quality=${result.qualityScore}")
@@ -127,7 +131,8 @@ class VisionBackendParityTest {
         // Every baseline must be plausible.
         baselines.forEach { (source, baseline) ->
             assertTrue(baseline.qualityScore > 0.0, "$source quality must be >0.0")
-            assertTrue(baseline.repCount >= 3, "$source must keep >=3 reps after exclusion")
+            // floor follows calibrate()'s minRepCount = 2 (see the comment there: video_2_rtm now keeps 2 genuine reps)
+            assertTrue(baseline.repCount >= 2, "$source must keep >=2 reps after exclusion")
         }
     }
 }

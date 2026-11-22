@@ -161,9 +161,12 @@ class LiveDrillSession(
             if (!settled(s) || clippedAtLeftEdge(s)) continue
             val dx = ForwardStrokeFilter.strokeDx(s, frames, handedness, AngleCalculations2D.DEFAULT_MIN_SCORE)
                 ?: continue
-            evidence.recordDirection(frames[s.peakFrame].timestampMs, dx, s.peakSpeed)
+            val rise = ForwardStrokeFilter.strokeRise(s, frames, handedness, AngleCalculations2D.DEFAULT_MIN_SCORE, aspectRatio)
+            evidence.recordDirection(frames[s.peakFrame].timestampMs, dx, s.peakSpeed, rise)
         }
-        val directed = ForwardStrokeFilter.filter(detected, frames, handedness, sessionFacing = evidence.facing())
+        val directed = ForwardStrokeFilter.filter(
+            detected, frames, handedness, sessionFacing = evidence.facing(), xScale = aspectRatio
+        )
         for (s in directed) {
             if (!settled(s) || clippedAtLeftEdge(s)) continue
             evidence.recordForward(frames[s.peakFrame].timestampMs, s.peakSpeed)
