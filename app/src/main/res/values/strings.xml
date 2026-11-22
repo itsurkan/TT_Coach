@@ -1160,4 +1160,9 @@
     <string name="stat_duration">Duration</string>
     <string name="summary_continue">Continue</string>
     <string name="summary_finish">Finish</string>
+    <string name="placement_prompt_title">Stand side-on to the camera</string>
+    <string name="placement_prompt_hint">Put the phone at hip height, perpendicular to your stroke line.</string>
+    <string name="placement_start_anyway">Start anyway</string>
+    <string name="placement_banner_turn">Turn side-on to the camera</string>
+    <string name="placement_spoken_turn">Turn side-on to the camera</string>
 </resources>

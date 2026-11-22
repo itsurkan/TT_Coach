@@ -245,15 +245,27 @@ class TrainingActivity : BaseActivity() {
         )
         controller.placementListener = object : LiveTrainingController.PlacementListener {
             override fun onPlacementChanged(state: com.ttcoachai.shared.drill.PlacementState) {
-                // C3 wires the overlay banner here.
+                // Banner only mid-session (after the gate opened); pre-gate the prompt panel covers it.
+                if (isFinishing || isDestroyed) return
+                uiController.setPlacementBannerVisible(
+                    controller.isGateStarted &&
+                        state == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
+                )
             }
 
             override fun onGateStarted() {
-                if (!isFinishing && !isDestroyed) startTraining()
+                if (isFinishing || isDestroyed) return
+                uiController.setPlacementPromptVisible(false)
+                uiController.setPlacementBannerVisible(
+                    controller.placementState == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
+                )
+                startTraining()
             }
         }
+        uiController.setOnPlacementStartAnyway { controller.bypass() }
         if (!controller.start()) return false
         rtmController = controller
+        uiController.setPlacementPromptVisible(true)
         uiController.setCorrectionChipsForPath(true)
         return true
     }
@@ -339,6 +351,13 @@ class TrainingActivity : BaseActivity() {
         if (discard) {
             rtmController?.abortRecording()
             android.widget.Toast.makeText(this, R.string.session_discarded, android.widget.Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        if (rtmController?.isGateStarted == false) {
+            // Ended while still waiting for the placement gate: nothing was recorded, quit quietly.
+            rtmController?.abortRecording()
             finish()
             return
         }

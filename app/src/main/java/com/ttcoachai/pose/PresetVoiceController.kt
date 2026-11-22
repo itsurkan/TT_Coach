@@ -126,6 +126,13 @@ class PresetVoiceController(
         speakTts(phrase ?: feedback.message)
     }
 
+    /** Speaks free [text] (no preset/clip lookup) via the TTS channel in this controller's
+     *  language. Honors mute; barges in like [speak]. No on-screen callback. */
+    fun speakText(text: String) {
+        if (muted) return
+        speakTts(text)
+    }
+
     /** Shows [feedback]'s on-screen text WITHOUT playing any audio — used when the caller has
      *  already decided (e.g. [com.ttcoachai.shared.drill.SpokenFeedback.voice] is false) that this
      *  item must not be spoken, but the text must still appear (spec: text/on-screen feedback is

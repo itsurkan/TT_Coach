@@ -40,6 +40,7 @@ import com.ttcoachai.shared.drill.GateState
 import com.ttcoachai.shared.drill.PlacementGate
 import com.ttcoachai.shared.drill.PlacementState
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
+import com.ttcoachai.R
 import com.ttcoachai.shared.drill.FeedbackLang
 import com.ttcoachai.shared.drill.LiveDrillSession
 import com.ttcoachai.shared.drill.LocomotionFilter
@@ -167,6 +168,9 @@ class LiveTrainingController(
     /** Set by the activity before/after [start]; all callbacks run on the UI thread. */
     var placementListener: PlacementListener? = null
 
+    private val turnPrompt = com.ttcoachai.shared.drill.ThrottledPrompt(8000)
+    @Volatile private var released = false
+
     // Placement monitor + start gate. Both are touched ONLY on the UI thread (frames are hopped
     // via runOnUiThread in the processor callback; [bypass] is a UI-thread entry point), so they
     // need no locking.
@@ -268,6 +272,24 @@ class LiveTrainingController(
         return true
     }
 
+    /** Spoken "turn side-on" prompt: only after the gate STARTED (the pre-gate panel is enough),
+     *  while the verdict stays NOT_SIDE_ON, throttled to 8 s. Skipped (throttle NOT consumed)
+     *  while the voice channel is busy with a cue. UI thread only. */
+    private fun maybeSpeakTurnPrompt(placement: PlacementState, timestampMs: Long) {
+        if (placement != PlacementState.NOT_SIDE_ON) {
+            turnPrompt.reset()
+            return
+        }
+        if (!isGateStarted) return
+        val voice = voiceController ?: return
+        if (voice.isBusy()) return
+        if (!turnPrompt.shouldFire(timestampMs)) return
+        val code = if (coachLang() == FeedbackLang.UA) "uk" else "en"
+        val cfg = android.content.res.Configuration(activity.resources.configuration)
+        cfg.setLocale(java.util.Locale(code))
+        voice.speakText(activity.createConfigurationContext(cfg).getString(R.string.placement_spoken_turn))
+    }
+
     private fun coachLang(): FeedbackLang {
         val coachCode = settingsManager.getCoachLanguage()
         val code = if (coachCode.isNotBlank()) coachCode else LocaleHelper.getSavedLanguage(activity)
@@ -342,6 +364,8 @@ class LiveTrainingController(
     // MARK: - Frame dispatch (UI thread — runOnUiThread hop happens in the processor callback above)
 
     private fun onPoseResult(keypoints: List<com.ttcoachai.shared.models.Keypoint2D>, timestampMs: Long) {
+        // A runOnUiThread frame queued before release() can land after it: ignore it.
+        if (released) return
         overlayView?.setKeypoints(keypoints)
 
         // Pre-gate and mid-session: every frame feeds the placement monitor; nothing below
@@ -355,6 +379,7 @@ class LiveTrainingController(
             placementGate.update(placement, timestampMs)
             if (isGateStarted) notifyGateStartedOnce()
         }
+        maybeSpeakTurnPrompt(placement, timestampMs)
         if (!isGateStarted) return
 
         if (!stateManager.isTrainingActive) return
@@ -549,6 +574,7 @@ class LiveTrainingController(
      *  queued task run to completion before the executor terminates, without blocking the
      *  calling thread on it. */
     fun release() {
+        released = true
         stop()
         val executor = analysisExecutor
         if (executor != null) {

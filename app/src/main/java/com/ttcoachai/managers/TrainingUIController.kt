@@ -48,6 +48,20 @@ class TrainingUIController(
         )
     }
 
+    /** Camera-placement prompt card over the live preview (shown until the start gate opens). */
+    fun setPlacementPromptVisible(visible: Boolean) {
+        binding.placementPromptPanel.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    /** Compact mid-session "turn side-on" banner. */
+    fun setPlacementBannerVisible(visible: Boolean) {
+        binding.placementBanner.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    fun setOnPlacementStartAnyway(onClick: () -> Unit) {
+        binding.btnPlacementStartAnyway.setOnClickListener { onClick() }
+    }
+
     /** Toggles chip VISIBILITY only for the given live path — never mutates the stored
      *  `settingsManager.isCorrectionTypeEnabled` state for a hidden chip's type. */
     fun setCorrectionChipsForPath(livePath: Boolean) {

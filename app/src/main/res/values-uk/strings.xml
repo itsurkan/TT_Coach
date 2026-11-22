@@ -996,4 +996,9 @@
     <string name="settings_calibration_section_title">Калібрування</string>
     <string name="settings_recalibrate_title">Перекалібрувати форхенд</string>
     <string name="settings_recalibrate_desc">Перезапишіть еталонну техніку, яка використовується для підказок під час тренування.</string>
+    <string name="placement_prompt_title">Станьте боком до камери</string>
+    <string name="placement_prompt_hint">Поставте телефон на рівні стегон, перпендикулярно до лінії удару.</string>
+    <string name="placement_start_anyway">Почати все одно</string>
+    <string name="placement_banner_turn">Стань боком до камери</string>
+    <string name="placement_spoken_turn">Стань боком до камери</string>
 </resources>
