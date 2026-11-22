@@ -82,7 +82,7 @@ class LiveDrillSession(
      * End timestamp of the last emitted stroke — the dedup watermark. Interval-based, not
      * peak-keyed: after [trim] clips a stroke's start at the buffer edge the detector can
      * re-find a SHIFTED peak for the same stroke (same end), which a peak-timestamp set
-     * misses. never emitted twice. A stroke is a re-detection iff its PEAK is <= this watermark
+     * misses. Each stroke is emitted once. A stroke is a re-detection iff its PEAK is <= this watermark
      * (valley-clamped starts of adjacent strokes may legitimately touch/overlap it).
      */
     private var lastEmittedEndMs = Long.MIN_VALUE

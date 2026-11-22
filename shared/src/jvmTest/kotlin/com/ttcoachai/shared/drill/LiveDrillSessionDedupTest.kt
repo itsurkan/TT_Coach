@@ -14,19 +14,7 @@ import kotlin.test.assertTrue
  */
 class LiveDrillSessionDedupTest {
 
-    private fun replay(seq: PoseSequence2D): List<RepEvent> {
-        val session = LiveDrillSession(
-            baseline = ShippedBaselines.FOREHAND_ANDRII,
-            aspectRatio = seq.videoWidth.toFloat() / seq.videoHeight,
-            rules = emptyList(),
-            cameraYawDeg = 0f,
-            metricBands = ShippedBaselines.defaultBands()
-        )
-        val reps = mutableListOf<RepEvent>()
-        session.onRep = { reps += it }
-        for (f in seq.frames) session.onFrame(f.keypoints, f.timestampMs)
-        return reps
-    }
+    private fun replay(seq: PoseSequence2D): List<RepEvent> = replayLive(seq, cameraYawDeg = 0f)
 
     private fun check(seq: PoseSequence2D) {
         val reps = replay(seq)
@@ -47,7 +35,7 @@ class LiveDrillSessionDedupTest {
         assertTrue(abs(reps.size - batch) <= 2, "live ${reps.size} vs batch $batch differ by more than 2")
     }
 
-    @Test fun run1SideHasNoDuplicateOrOverlappingReps() = check(TestFixturesV2.smokeRun1SideMp())
+    @Test fun run1SideHasNoDuplicateReps() = check(TestFixturesV2.smokeRun1SideMp())
 
-    @Test fun run2SideThen45HasNoDuplicateOrOverlappingReps() = check(TestFixturesV2.smokeRun2Side45Mp())
+    @Test fun run2SideThen45HasNoDuplicateReps() = check(TestFixturesV2.smokeRun2Side45Mp())
 }
