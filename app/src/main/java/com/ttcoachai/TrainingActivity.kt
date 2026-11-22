@@ -182,7 +182,7 @@ class TrainingActivity : BaseActivity() {
                 if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
                 loaded
             } else {
-                ShippedBaselines.FOREHAND_ANDRII
+                com.ttcoachai.shared.drill.BandBaselineSynthesizer.fromBands(drillBands)
             }
 
             if (isFinishing || isDestroyed) return@launch
@@ -300,7 +300,7 @@ class TrainingActivity : BaseActivity() {
         val baseline: PersonalBaseline? = if (isCalibrationRequired(referenceType)) {
             loadRtmBaseline()
         } else {
-            ShippedBaselines.FOREHAND_ANDRII
+            com.ttcoachai.shared.drill.BandBaselineSynthesizer.fromBands(drillBands)
         }
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)) {
