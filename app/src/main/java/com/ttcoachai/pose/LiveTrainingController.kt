@@ -252,7 +252,7 @@ class LiveTrainingController(
         }
 
         val lang = coachLang()
-        val handedness = handedness()
+        handedness = settingsManager.playingHandedness()
 
         val voice = PresetVoiceController(activity, settingsManager.getVoiceStyleId(), lang) { text ->
             // On-screen text channel — feedback is already bridged into stateManager's
@@ -299,11 +299,8 @@ class LiveTrainingController(
         return if (code == "uk") FeedbackLang.UA else FeedbackLang.EN
     }
 
-    // TODO: SettingsManager has no shared-Handedness getter — isPlayingHandRight() exists
-    // but is a different value space (bool "hand" vs shared Handedness) used elsewhere for
-    // feedback-zone tuning, not confirmed to mean the same thing here. Hardcoding RIGHT,
-    // same caveat as LiveDrillActivity, until a pre-drill handedness picker exists.
-    private fun handedness(): Handedness = Handedness.RIGHT
+    // Read once at start() from the single playing-hand setting (SettingsManager.playingHandedness).
+    private var handedness: Handedness = Handedness.RIGHT
 
     // MARK: - CameraX (copied technique from LiveDrillActivity.bindCameraUseCases)
 
@@ -449,7 +446,7 @@ class LiveTrainingController(
                 baseline = baseline,
                 aspectRatio = aspectRatio,
                 rules = rules,
-                handedness = handedness(),
+                handedness = handedness,
                 lang = coachLang(),
                 // Mode is read live via modeProvider (never captured), so a mid-drill flip of
                 // the Annoying segment in the pause menu takes effect on the next rep — same
@@ -520,7 +517,7 @@ class LiveTrainingController(
         }
         Log.i(
             TAG,
-            "BASELINE handedness=${handedness()} repCount=${baseline.repCount} " +
+            "BASELINE handedness=$handedness repCount=${baseline.repCount} " +
                 "qualityScore=${round1(baseline.qualityScore)} metricStats={$stats} metricBands={$bands}"
         )
     }

@@ -19,6 +19,7 @@ import com.ttcoachai.repository.PersonalBaselineRepository
 import com.ttcoachai.work.PoseUploadQueue
 import java.io.File
 import com.ttcoachai.shared.models.ExerciseParameters
+import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.DrillFocus
@@ -203,6 +204,9 @@ class TrainingActivity : BaseActivity() {
             PersonalBaselineRepository(AppDatabase.getDatabase(this@TrainingActivity).personalBaselineDao())
                 .getActiveBaseline("forehand_drive_rtm")
                 .first()
+                // A baseline calibrated for the other hand is meaningless for this player: treat as
+                // "no baseline" so the calibration-required flow re-gates. Legacy rows = right.
+                ?.takeIf { Handedness.baselineMatches(it.drillerHandedness, SettingsManager(this@TrainingActivity).playingHandedness()) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

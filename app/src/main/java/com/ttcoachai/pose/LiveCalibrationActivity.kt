@@ -45,7 +45,7 @@ import com.ttcoachai.repository.PersonalBaselineRepository
 import com.ttcoachai.shared.analysis.FrameInterval
 import com.ttcoachai.shared.drill.CalibrationOutcome
 import com.ttcoachai.shared.drill.DrillCalibrator
-import com.ttcoachai.shared.models.Handedness
+import com.ttcoachai.managers.SettingsManager
 import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PoseFrame2D
 import com.ttcoachai.shared.models.PoseSequence2D
@@ -79,9 +79,9 @@ class LiveCalibrationActivity : AppCompatActivity() {
         PersonalBaselineRepository(AppDatabase.getDatabase(this).personalBaselineDao())
     }
 
-    // Same hardcoded default as LiveDrillActivity/LiveTrainingController — no shared-
-    // Handedness picker exists yet in Settings (see those classes' TODOs on this exact gap).
-    private val handedness = Handedness.RIGHT
+    // Single source: the Settings playing-hand picker (SettingsManager.playingHandedness),
+    // read once at calibration start. Saved into the baseline so TrainingActivity can gate on it.
+    private val handedness by lazy { SettingsManager(this).playingHandedness() }
 
     private var screen = Screen.INSTRUCTIONS
 

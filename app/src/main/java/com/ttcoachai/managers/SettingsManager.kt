@@ -206,6 +206,10 @@ class SettingsManager(context: Context) {
     fun isPlayingHandRight(): Boolean = prefs.getBoolean("fb_playing_hand_right", true)
     fun setPlayingHandRight(value: Boolean) = prefs.edit().putBoolean("fb_playing_hand_right", value).apply()
 
+    /** The single source of the player's [Handedness] for every live/analysis path. Read once per session/calibration start. */
+    fun playingHandedness(): com.ttcoachai.shared.models.Handedness =
+        com.ttcoachai.shared.models.Handedness.fromPlayingHandRight(isPlayingHandRight())
+
     fun getFbZoneWidth(): Float = prefs.getFloat("fb_zone_width", 1.4f)
     fun setFbZoneWidth(value: Float) = prefs.edit().putFloat("fb_zone_width", value).apply()
 

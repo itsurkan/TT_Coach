@@ -43,7 +43,7 @@ import com.ttcoachai.shared.drill.CalibrationOutcome
 import com.ttcoachai.shared.drill.DrillCalibrator
 import com.ttcoachai.shared.drill.FeedbackLang
 import com.ttcoachai.shared.drill.LiveDrillSession
-import com.ttcoachai.shared.models.Handedness
+import com.ttcoachai.managers.SettingsManager
 import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PoseFrame2D
 import com.ttcoachai.shared.models.PoseSequence2D
@@ -79,11 +79,8 @@ class LiveDrillActivity : AppCompatActivity() {
         PersonalBaselineRepository(AppDatabase.getDatabase(this).personalBaselineDao())
     }
 
-    // Defaults per brief: no trivial SettingsManager mapping to shared Handedness/FeedbackLang
-    // exists (SettingsManager.isPlayingHandRight()/getCoachLanguage() use different value
-    // spaces), so this compile-pass wiring hardcodes them.
-    // TODO pre-drill picker: surface handedness + language selection before starting a session.
-    private val handedness = Handedness.RIGHT
+    // Handedness: single source (Settings playing hand). Language stays hardcoded on this debug screen.
+    private val handedness by lazy { SettingsManager(this).playingHandedness() }
     private val lang = FeedbackLang.EN
 
     private var mode = Mode.CALIBRATE
