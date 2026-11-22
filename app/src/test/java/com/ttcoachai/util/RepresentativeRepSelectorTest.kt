@@ -16,7 +16,7 @@ class RepresentativeRepSelectorTest {
         start: List<Keypoint2D> = pose,
         end: List<Keypoint2D> = pose,
         flaggedTypes: Set<CorrectionType> = emptySet(),
-    ) = RepPoseCapture(atMs = atMs, start = start, end = end, flaggedTypes = flaggedTypes)
+    ) = RepPoseCapture(atMs = atMs, start = start, end = end, flaggedTypes = flaggedTypes, generatedTypes = flaggedTypes)
 
     @Test
     fun emptyCaptures_returnsNull() {

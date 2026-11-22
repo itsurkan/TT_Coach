@@ -29,7 +29,12 @@ data class RepPoseCapture(
     val atMs: Long,
     val start: List<Keypoint2D>,
     val end: List<Keypoint2D>,
-    val flaggedTypes: Set<CorrectionType> = emptySet()
+    /** Types of cues actually EMITTED (spoken/shown) for this rep — "Coached N time(s)". */
+    val flaggedTypes: Set<CorrectionType> = emptySet(),
+    /** Types of every cue GENERATED for this rep (post chip-filter, pre-cadence) — what the
+     *  carousel label and recent-reps strip read, so a rep isn't "clean" just because cadence
+     *  stayed silent. Persisted; legacy rows fall back to [flaggedTypes]. */
+    val generatedTypes: Set<CorrectionType> = emptySet()
 )
 
 class TrainingStateManager internal constructor(private val context: Context) {
@@ -42,6 +47,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
     private val repPoseHistory = mutableListOf<RepPoseCapture>()
     private val feedbackTypeCounts = LinkedHashMap<CorrectionType, Int>()
     private val analysisResults = mutableListOf<AnalysisResult>()
+    private var excludedReps = 0
     private var currentFeedbackItems = listOf<FeedbackItem>()
     var consecutiveGoodStrokes = 0
         private set
@@ -168,6 +174,17 @@ class TrainingStateManager internal constructor(private val context: Context) {
         repPoseHistory[repPoseHistory.lastIndex] = last.copy(flaggedTypes = last.flaggedTypes + type)
     }
 
+    /** Records the GENERATED cue types on the most recent rep capture (see [RepPoseCapture.generatedTypes]). */
+    fun recordGeneratedTypes(types: Set<CorrectionType>) = synchronized(lock) {
+        val last = repPoseHistory.lastOrNull() ?: return@synchronized
+        repPoseHistory[repPoseHistory.lastIndex] = last.copy(generatedTypes = types)
+    }
+
+    /** Tallies a rep that was EXCLUDED (camera not side-on): not scored, no capture. */
+    fun addExcludedRep() = synchronized(lock) { excludedReps++ }
+
+    fun getExcludedReps(): Int = synchronized(lock) { excludedReps }
+
     fun getRepPoses(): List<RepPoseCapture> = synchronized(lock) { repPoseHistory.toList() }
 
     /**
@@ -249,6 +266,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
         analysisResults.clear()
         feedbackTypeCounts.clear()
         consecutiveGoodStrokes = 0
+        excludedReps = 0
         startTime = 0
         endTime = 0
         pausedTime = 0

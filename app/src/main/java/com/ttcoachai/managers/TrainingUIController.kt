@@ -216,7 +216,9 @@ class TrainingUIController(
         binding.drillMenu.tvDrillProgress.text = activity.getString(R.string.hits_progress_format, successfulHits, targetHits)
         
         feedbackAdapter.updateFeedback(stateManager.getFeedbackCounts())
-        binding.drillMenu.tvFlagged.text = activity.getString(R.string.live_flagged_count, stateManager.getFlaggedTotal())
+        val excluded = stateManager.getExcludedReps()
+        binding.drillMenu.tvFlagged.text = activity.getString(R.string.live_flagged_count, stateManager.getFlaggedTotal()) +
+            if (excluded > 0) " · " + activity.getString(R.string.live_excluded_count, excluded) else ""
     }
 
     private fun currentLang(): FeedbackLang =

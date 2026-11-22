@@ -39,7 +39,7 @@ object RepCarouselDataSource {
         inMemoryCaptures.filter(::isUsable).takeIf { it.isNotEmpty() }?.let { return it }
         if (legacyStart.isNotEmpty() && legacyEnd.isNotEmpty()) {
             val flaggedTypes = if (topFocusType != null) setOf(topFocusType) else emptySet()
-            return listOf(RepPoseCapture(atMs = 0L, start = legacyStart, end = legacyEnd, flaggedTypes = flaggedTypes))
+            return listOf(RepPoseCapture(atMs = 0L, start = legacyStart, end = legacyEnd, flaggedTypes = flaggedTypes, generatedTypes = flaggedTypes))
         }
         return emptyList()
     }

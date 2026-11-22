@@ -124,7 +124,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             repMarks = poseCaptures.map { capture ->
                 when {
                     capture.start.isEmpty() || capture.end.isEmpty() -> RepStripView.RepMark.NO_DATA
-                    type in capture.flaggedTypes -> RepStripView.RepMark.FLAGGED
+                    type in capture.generatedTypes -> RepStripView.RepMark.FLAGGED
                     else -> RepStripView.RepMark.CLEAN
                 }
             }
@@ -202,7 +202,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             if (capture.start.isEmpty() || capture.end.isEmpty()) return
             startFrame = Coco17ToLandmark3D.map(capture.start)
             endFrame = Coco17ToLandmark3D.map(capture.end)
-            flagged = correctionType in capture.flaggedTypes
+            flagged = correctionType in capture.generatedTypes
             verdict = null
         } else {
             val frames = repLandmarks.getOrNull(index)

@@ -91,32 +91,52 @@ class LiveTrainingControllerTest {
         )
     }
 
+    private fun cue(key: String) = com.ttcoachai.shared.drill.FeedbackCue(
+        key, com.ttcoachai.shared.drill.CueDirection.TOO_HIGH, 5.0, 2.0,
+        com.ttcoachai.shared.drill.MetricPrecisionPolicy.precisionFor(key)
+    )
+
+    private fun rep(placementOk: Boolean = true, generated: List<com.ttcoachai.shared.drill.FeedbackCue> = emptyList()) =
+        RepEvent(
+            atMs = 1000L, startMs = 500L, peakMs = 750L, cueCount = generated.size,
+            placementOk = placementOk, generatedCues = generated
+        )
+
     @Test
-    fun synthesizeAnalysisResult_cleanRep_scoresNinetyFive() {
-        val rep = RepEvent(atMs = 1000L, startMs = 500L, peakMs = 750L, cueCount = 0, placementOk = true)
-        val result = LiveTrainingController.synthesizeAnalysisResult(rep)
-        assertEquals(95f, result.overallScore, 0.001f)
+    fun synthesizeAnalysisResult_cleanRep_scoresHundred() {
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep())!!
+        assertEquals(100f, result.overallScore, 0.001f)
         assertEquals(1000L, result.timestamp)
     }
 
     @Test
-    fun synthesizeAnalysisResult_repWithCues_scoresSixtyFive() {
-        val rep = RepEvent(atMs = 2000L, startMs = 1500L, peakMs = 1750L, cueCount = 2, placementOk = true)
-        val result = LiveTrainingController.synthesizeAnalysisResult(rep)
-        assertEquals(65f, result.overallScore, 0.001f)
+    fun synthesizeAnalysisResult_qualitativeOnlyCue_staysClean() {
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("stroke_speed"))))!!
+        assertEquals(100f, result.overallScore, 0.001f)
     }
 
     @Test
-    fun synthesizeAnalysisResult_placementFailed_scoresZero() {
-        val rep = RepEvent(atMs = 3000L, startMs = 2500L, peakMs = 2750L, cueCount = 0, placementOk = false)
-        val result = LiveTrainingController.synthesizeAnalysisResult(rep)
+    fun synthesizeAnalysisResult_preciseCue_scoresZero() {
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("elbow_angle"))))!!
         assertEquals(0f, result.overallScore, 0.001f)
     }
 
     @Test
-    fun synthesizeAnalysisResult_placementFailedWithCues_stillScoresZero() {
-        val rep = RepEvent(atMs = 4000L, startMs = 3500L, peakMs = 3750L, cueCount = 3, placementOk = false)
-        val result = LiveTrainingController.synthesizeAnalysisResult(rep)
-        assertEquals(0f, result.overallScore, 0.001f)
+    fun synthesizeAnalysisResult_excluded_isNotScored() {
+        assertEquals(null, LiveTrainingController.synthesizeAnalysisResult(rep(placementOk = false)))
+        assertEquals(
+            null,
+            LiveTrainingController.synthesizeAnalysisResult(rep(false, listOf(cue("elbow_angle"))))
+        )
+    }
+
+    @Test
+    fun accuracy_threeClean_oneFlagged_twoExcluded_is75() {
+        val reps = List(3) { rep() } + rep(generated = listOf(cue("knee_bend"))) +
+            List(2) { rep(placementOk = false) }
+        val scored = reps.mapNotNull { LiveTrainingController.synthesizeAnalysisResult(it) }
+        assertEquals(4, scored.size)
+        assertEquals(75.0, com.ttcoachai.shared.session.SessionStatsCalculator.averageScore(scored), 0.001)
+        assertEquals(3, com.ttcoachai.shared.session.SessionStatsCalculator.goodStrokesCount(scored))
     }
 }

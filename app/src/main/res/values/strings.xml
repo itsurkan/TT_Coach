@@ -1107,7 +1107,8 @@
     <string name="live_ai_coach">AI coach</string>
     <string name="live_coach_message">Frame your whole body and keep rallying — I\'ll flag technique as you go.</string>
     <string name="live_realtime_feedback">Real-time feedback</string>
-    <string name="live_flagged_count">%1$d flagged</string>
+    <string name="live_flagged_count">%1$d coached</string>
+    <string name="live_excluded_count">%1$d reps ignored — camera not side-on</string>
     <string name="live_stroke_snapshot_title">Stroke snapshot</string>
     <string name="live_fb_wrist_angle">Wrist angle</string>
     <string name="live_fb_body_rotation">Rotation</string>
@@ -1123,7 +1124,7 @@
     <string name="feedback_explanation_what_it_checks">What it checks</string>
     <string name="feedback_explanation_why_it_matters">Why it matters</string>
     <string name="feedback_explanation_how_to_fix">How to fix</string>
-    <string name="feedback_explanation_flagged_count">Flagged %1$d time(s) this session</string>
+    <string name="feedback_explanation_flagged_count">Coached %1$d time(s) this session</string>
     <string name="feedback_explanation_recent_observations">Recent observations</string>
     <string name="feedback_snapshot_caption_rep">Rep %1$d</string>
     <string name="feedback_snapshot_rep_flagged">flagged</string>

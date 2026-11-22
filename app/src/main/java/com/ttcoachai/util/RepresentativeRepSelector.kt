@@ -20,7 +20,7 @@ object RepresentativeRepSelector {
     fun select(captures: List<RepPoseCapture>, topFocusType: CorrectionType?): RepPoseCapture? {
         val usable = captures.filter { it.start.isNotEmpty() && it.end.isNotEmpty() }
         if (topFocusType != null) {
-            usable.lastOrNull { topFocusType in it.flaggedTypes }?.let { return it }
+            usable.lastOrNull { topFocusType in it.generatedTypes }?.let { return it }
         }
         return usable.lastOrNull()
     }

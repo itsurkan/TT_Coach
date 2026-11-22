@@ -109,9 +109,9 @@ class RepCarouselView @JvmOverloads constructor(
         pages = captures.mapIndexedNotNull { index, capture ->
             if (capture.start.isEmpty() || capture.end.isEmpty()) return@mapIndexedNotNull null
             val flagged = if (highlight != null) {
-                highlight in capture.flaggedTypes
+                highlight in capture.generatedTypes
             } else {
-                capture.flaggedTypes.isNotEmpty()
+                capture.generatedTypes.isNotEmpty()
             }
             Page(
                 ordinal = index + 1,

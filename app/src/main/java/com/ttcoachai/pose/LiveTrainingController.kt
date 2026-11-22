@@ -37,6 +37,8 @@ import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.CadenceMode
 import com.ttcoachai.shared.drill.CameraPlacementMonitor
 import com.ttcoachai.shared.drill.GateState
+import com.ttcoachai.shared.drill.RepState
+import com.ttcoachai.shared.drill.classify
 import com.ttcoachai.shared.drill.PlacementGate
 import com.ttcoachai.shared.drill.PlacementState
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
@@ -126,20 +128,19 @@ class LiveTrainingController(
 
         /**
          * Synthesizes a minimal [AnalysisResult] for one completed rep so
-         * [TrainingStateManager]-backed stats (stroke count, good-stroke count, average
-         * score, session save) keep working without a full legacy-style per-rep analysis.
-         * Score convention (see [SessionStatsCalculator] / existing >=80 "good" /
-         * >=70 "successful" thresholds): 95f for a clean rep (no cues, placement OK),
-         * 65f when there were cues to correct (still a counted stroke, but below the
-         * "good"/80 and "successful"/70 thresholds), 0f when placement itself failed
-         * (rep still counts toward total strokes so the count reflects real swings, but
-         * never toward good/successful).
+         * [TrainingStateManager]-backed stats keep working. The score is the rep's
+         * [classify] verdict (single definition for accuracy/clean-error/chart):
+         * 100f CLEAN, 0f FLAGGED, and `null` for EXCLUDED (camera not side-on) — an
+         * excluded rep is NOT scored, so it never enters any accuracy denominator
+         * (callers count it via [TrainingStateManager.addExcludedRep]). Seam choice:
+         * [AnalysisResult] is a legacy shared model used by frozen code, so no "excluded"
+         * field is added; exclusion is expressed by absence from the scored list.
          */
-        internal fun synthesizeAnalysisResult(rep: RepEvent): AnalysisResult {
-            val score = when {
-                !rep.placementOk -> 0f
-                rep.cueCount == 0 -> 95f
-                else -> 65f
+        internal fun synthesizeAnalysisResult(rep: RepEvent): AnalysisResult? {
+            val score = when (classify(rep.placementOk, rep.generatedCues)) {
+                RepState.EXCLUDED -> return null
+                RepState.CLEAN -> 100f
+                RepState.FLAGGED -> 0f
             }
             return AnalysisResult(timestamp = rep.atMs, overallScore = score)
         }
@@ -479,8 +480,17 @@ class LiveTrainingController(
             // extra thread marshalling needed here.
             current.onRep = { rep ->
                 logRep(rep)
-                stateManager.addAnalysisResult(synthesizeAnalysisResult(rep))
-                stateManager.addRepPoses(rep.atMs, rep.startKeypoints, rep.endKeypoints)
+                val scored = synthesizeAnalysisResult(rep)
+                if (scored == null) {
+                    // EXCLUDED: not scored, no carousel/strip capture; tallied separately.
+                    stateManager.addExcludedRep()
+                } else {
+                    stateManager.addAnalysisResult(scored)
+                    stateManager.addRepPoses(rep.atMs, rep.startKeypoints, rep.endKeypoints)
+                    stateManager.recordGeneratedTypes(
+                        rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet()
+                    )
+                }
                 onUiUpdate()
             }
             session = current

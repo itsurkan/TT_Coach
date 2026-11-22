@@ -120,9 +120,12 @@ object SessionAnalyticsConverters {
         for (capture in captures.takeLast(10)) {
             val flaggedTypes = JSONArray()
             for (type in capture.flaggedTypes) flaggedTypes.put(type.name)
+            val generatedTypes = JSONArray()
+            for (type in capture.generatedTypes) generatedTypes.put(type.name)
             array.put(
                 JSONObject()
                     .put("atMs", capture.atMs)
+                    .put("generatedTypes", generatedTypes)
                     .put("start", pointsToJsonArray(capture.start))
                     .put("end", pointsToJsonArray(capture.end))
                     .put("flaggedTypes", flaggedTypes)
@@ -149,11 +152,22 @@ object SessionAnalyticsConverters {
                             ?.let { flaggedTypes.add(it) }
                     }
                 }
+                val generatedArray = obj.optJSONArray("generatedTypes")
+                // Rows saved before the verdict unification have no generatedTypes: fall back to flagged.
+                val generatedTypes = if (generatedArray == null) flaggedTypes else {
+                    val set = mutableSetOf<CorrectionType>()
+                    for (j in 0 until generatedArray.length()) {
+                        runCatching { CorrectionType.valueOf(generatedArray.getString(j)) }
+                            .getOrNull()?.let { set.add(it) }
+                    }
+                    set
+                }
                 RepPoseCapture(
                     atMs = obj.optLong("atMs", 0L),
                     start = jsonArrayToPoints(obj.getJSONArray("start")),
                     end = jsonArrayToPoints(obj.getJSONArray("end")),
-                    flaggedTypes = flaggedTypes
+                    flaggedTypes = flaggedTypes,
+                    generatedTypes = generatedTypes
                 )
             }
         } catch (e: Exception) {
