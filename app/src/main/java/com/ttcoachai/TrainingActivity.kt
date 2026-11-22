@@ -249,7 +249,7 @@ class TrainingActivity : BaseActivity() {
                 // Banner only mid-session (after the gate opened); pre-gate the prompt panel covers it.
                 if (isFinishing || isDestroyed) return
                 uiController.setPlacementBannerVisible(
-                    controller.isGateStarted &&
+                    controller.isGateStarted && stateManager.isTrainingActive &&
                         state == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
                 )
             }
@@ -257,10 +257,14 @@ class TrainingActivity : BaseActivity() {
             override fun onGateStarted() {
                 if (isFinishing || isDestroyed) return
                 uiController.setPlacementPromptVisible(false)
-                uiController.setPlacementBannerVisible(
-                    controller.placementState == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
-                )
+                // Gate opened behind the end-session sheet (back pressed while WAITING): don't
+                // start behind the modal; "Keep training" starts the session (resumeTraining).
+                if (supportFragmentManager.findFragmentByTag(com.ttcoachai.ui.dialogs.EndSessionSheet.TAG) != null) {
+                    pendingGateStart = true
+                    return
+                }
                 startTraining()
+                updatePlacementBanner()
             }
         }
         uiController.setOnPlacementStartAnyway { controller.bypass() }
@@ -327,6 +331,17 @@ class TrainingActivity : BaseActivity() {
         })
     }
 
+    /** Gate opened while the end-session sheet was showing; start on "Keep training". */
+    private var pendingGateStart = false
+
+    private fun updatePlacementBanner() {
+        val c = rtmController ?: return
+        uiController.setPlacementBannerVisible(
+            c.isGateStarted && stateManager.isTrainingActive &&
+                c.placementState == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
+        )
+    }
+
     private fun startTraining() {
         // The manager is a process-wide singleton: wipe the previous session's counts/captures.
         stateManager.reset()
@@ -337,14 +352,22 @@ class TrainingActivity : BaseActivity() {
     private fun pauseTraining() {
         stateManager.pauseTraining()
         uiController.updateUIForTrainingState(false)
+        uiController.setPlacementBannerVisible(false)
     }
 
     private fun resumeTraining() {
         // Before the placement gate opens there is no session to resume (the end-session sheet's
         // "Keep training" and the pause FAB would otherwise start the timer past the gate).
         if (rtmController?.isGateStarted == false) return
+        if (pendingGateStart) {
+            pendingGateStart = false
+            startTraining()
+            updatePlacementBanner()
+            return
+        }
         stateManager.resumeTraining()
         uiController.updateUIForTrainingState(true)
+        updatePlacementBanner()
     }
 
     private fun stopTraining(discard: Boolean = false) {

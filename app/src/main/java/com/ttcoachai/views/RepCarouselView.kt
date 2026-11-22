@@ -99,9 +99,9 @@ class RepCarouselView @JvmOverloads constructor(
     /**
      * Replaces the displayed reps. See the class doc for the filtering/numbering/opening-page
      * contract. [highlight] is the [CorrectionType] to highlight on every skeleton and to test
-     * each capture's `flaggedTypes` against for the caption's flagged/clean status; when null,
+     * each capture's `generatedTypes` against for the caption's flagged/clean status; when null,
      * [CorrectionType.GENERAL] is used for the highlight color and a capture counts as "flagged"
-     * when it has ANY flagged type — mirrors `SessionReviewFragment.bindStrokeSnapshot`'s
+     * per `RepPoseCapture.isFlagged` (verdict, else any generated type) — mirrors `SessionReviewFragment.bindStrokeSnapshot`'s
      * `topFocusType ?: CorrectionType.GENERAL` fallback.
      */
     fun setReps(captures: List<RepPoseCapture>, highlight: CorrectionType?) {

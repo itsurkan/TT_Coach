@@ -278,7 +278,8 @@ class LiveTrainingController(
      *  while the verdict stays NOT_SIDE_ON, throttled to 8 s. Skipped (throttle NOT consumed)
      *  while the voice channel is busy with a cue. UI thread only. */
     private fun maybeSpeakTurnPrompt(placement: PlacementState, timestampMs: Long) {
-        if (placement != PlacementState.NOT_SIDE_ON) {
+        // Not while paused / end-session sheet open / after stop: no session is being coached.
+        if (placement != PlacementState.NOT_SIDE_ON || !stateManager.isTrainingActive) {
             turnPrompt.reset()
             return
         }
