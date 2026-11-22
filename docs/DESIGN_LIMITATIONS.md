@@ -892,13 +892,16 @@ run2 30 vs 32). Residual +2 on run1 not investigated.
 **Refs:** `LiveDrillSession.kt`; commits `0547235`, `1ce657e`.
 
 ### L-56 · Camera-placement monitor thresholds are measured on one subject, one turn — `OPEN` (PROVISIONAL)
-`CameraPlacementMonitor`: window 2500 ms, minFrames 20, p20 apparent yaw, enter NOT_SIDE_ON at >20°, return to
+`CameraPlacementMonitor`: window 2500 ms, readiness = at least 8 valid-yaw frames AND a valid-frame span >= 1500 ms (was minFrames 20, which needed >= 8 fps and left slow variants UNKNOWN forever), p20 apparent yaw, enter NOT_SIDE_ON at >20°, return to
 SIDE_ON at <15°. `PlacementGate` starts the session after 1500 ms continuous SIDE_ON (or "Start anyway"),
 never returns to waiting; mid-session NOT_SIDE_ON marks reps `placementOk=false`, suppresses cues, shows a
 banner plus a spoken "turn side-on" prompt throttled to 8 s (skipped while voice is busy). Pre-gate frames feed
 only overlay+monitor; recording starts at the gate. All numbers tuned on the single 2026-11-22 smoke
 subject/turn (`Videos/smoke_2026-11-22/`, git-ignored) — re-validate on more players, cameras, distances, and
-slow/partial turns (p20 shares L-25's yaw/body-rotation confound).
+slow/partial turns (p20 shares L-25's yaw/body-rotation confound). The relaxed readiness rule is
+unit-tested on a synthetic ~4 fps feed only: slow variants (MEDIAPIPE_FULL_CPU) still need a device check, and
+verdicts from ~8 sparse frames after a detection dropout are noisier (run1 smoke: a 3% burst of spurious
+NOT_SIDE_ON after a dropout, recovers).
 **Refs:** `CameraPlacementMonitor.kt`, `PlacementGate`; commits `848513e`, `37fc971`, `70c3671`, `2739c02`.
 
 ### L-57 · Session-review stat definitions (EXCLUDED / CLEAN / FLAGGED) — `ACCEPTED` (definition record)
@@ -906,7 +909,8 @@ Rep state: **EXCLUDED** = `placementOk=false`; **CLEAN** = no generated cue on a
 `MetricPrecisionPolicy` (`stroke_speed`/`coil_ratio` cues never make an error); **FLAGGED** = otherwise.
 Accuracy = clean/(clean+flagged)×100; per-rep score 100/0. Excluded reps are not scored and not counted in
 `totalHits`; a live-only "N reps ignored — camera not side-on" summary shows them (not persisted). The verdict
-is persisted per `RepPoseCapture`. The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
+is persisted per `RepPoseCapture`. Known, deferred: a session where every rep was excluded saves as
+0 strokes / 0% accuracy (not "not judged"). The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
 finding of inconsistent Review numbers.
 **Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
 

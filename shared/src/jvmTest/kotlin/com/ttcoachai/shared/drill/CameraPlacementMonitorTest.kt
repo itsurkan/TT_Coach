@@ -38,6 +38,51 @@ class CameraPlacementMonitorTest {
             "flip ts=${flip?.ts} (turn+${flip?.let { it.ts - turnTs }} ms)")
         assertTrue(before.count { it.state == PlacementState.SIDE_ON } >= before.size * 0.95)
         assertTrue(flip != null && flip.ts - turnTs <= 3000, "flip within 3s of turn: ${flip?.ts}")
-        assertTrue(t.filter { it.ts >= flip!!.ts }.all { it.state == PlacementState.NOT_SIDE_ON }, "stays NOT_SIDE_ON")
+        // Trailing no-person frames can shrink the valid-frame span below readiness -> UNKNOWN
+        // (a lost verdict, fine); what must never happen is a return to SIDE_ON.
+        val bad = t.filter { it.ts >= flip!!.ts && it.state == PlacementState.SIDE_ON }
+        println("run2 SIDE_ON after flip: ${bad.size}")
+        assertTrue(bad.isEmpty(), "never returns to SIDE_ON")
+    }
+
+    private fun feed(frames: List<com.ttcoachai.shared.models.PoseFrame2D>, seq: PoseSequence2D): PlacementState {
+        val m = CameraPlacementMonitor(seq.videoWidth.toFloat() / seq.videoHeight)
+        var last = PlacementState.UNKNOWN
+        frames.forEach { last = m.onFrame(it.keypoints, it.timestampMs) }
+        return last
+    }
+
+    /** Person-detected frames resampled to >= [everyMs] spacing, then the longest stretch whose
+     *  consecutive samples are <= 600 ms apart (a steady ~4 fps feed), at most [count] frames. */
+    private fun thin(seq: PoseSequence2D, everyMs: Long, count: Int): List<com.ttcoachai.shared.models.PoseFrame2D> {
+        val sampled = ArrayList<com.ttcoachai.shared.models.PoseFrame2D>()
+        for (f in seq.frames.filter { it.keypoints.isNotEmpty() }) {
+            if (sampled.isEmpty() || f.timestampMs - sampled.last().timestampMs >= everyMs) sampled.add(f)
+        }
+        val runs = ArrayList<MutableList<com.ttcoachai.shared.models.PoseFrame2D>>()
+        for (f in sampled) {
+            val cur = runs.lastOrNull()
+            if (cur != null && f.timestampMs - cur.last().timestampMs <= 600) cur.add(f) else runs.add(mutableListOf(f))
+        }
+        return runs.maxByOrNull { it.size }!!.take(count)
+    }
+
+    @Test fun slowFourFpsSideOnReachesSideOn() {
+        val seq = TestFixturesV2.smokeRun1SideMp()
+        assertEquals(PlacementState.SIDE_ON, feed(thin(seq, 250, 40), seq))
+    }
+
+    @Test fun fewerThanEightValidFramesStaysUnknown() {
+        val seq = TestFixturesV2.smokeRun1SideMp()
+        assertEquals(PlacementState.UNKNOWN, feed(thin(seq, 300, 7), seq))
+    }
+
+    @Test fun denseButShortSpanStaysUnknown() {
+        val seq = TestFixturesV2.smokeRun1SideMp()
+        val valid = seq.frames.filter { it.keypoints.isNotEmpty() }
+        val i = (0..valid.size - 12).first { valid[it + 11].timestampMs - valid[it].timestampMs < 1500 }
+        val frames = valid.subList(i, i + 12)
+        assertTrue(frames.last().timestampMs - frames.first().timestampMs < 1500)
+        assertEquals(PlacementState.UNKNOWN, feed(frames, seq))
     }
 }

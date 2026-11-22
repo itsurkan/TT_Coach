@@ -9,13 +9,14 @@ enum class PlacementState { UNKNOWN, SIDE_ON, NOT_SIDE_ON }
 /**
  * Rolling camera-placement verdict: p20 of per-frame yaw over the last [windowMs]
  * (same estimator as [CameraAngleEstimator]), with hysteresis so borderline
- * placements do not flicker. Needs [minFrames] valid (non-null yaw) frames in the
- * window before it issues any verdict.
+ * placements do not flicker. Readiness: at least [minFrames] valid (non-null yaw) frames
+ * whose timestamps span at least [minSpanMs] within the window (works on slow, ~4 fps backends).
  */
 class CameraPlacementMonitor(
     private val aspectRatio: Float,
     private val windowMs: Long = 2500,
-    private val minFrames: Int = 20,
+    private val minFrames: Int = 8,
+    private val minSpanMs: Long = 1500,
     private val enterNotSideOnDeg: Float = 20f,
     private val returnSideOnDeg: Float = 15f
 ) {
@@ -38,7 +39,7 @@ class CameraPlacementMonitor(
             tsRing.removeFirst()
             yawRing.removeFirst()
         }
-        if (yawRing.size < minFrames) {
+        if (yawRing.size < minFrames || tsRing.last() - tsRing.first() < minSpanMs) {
             lastP20Deg = null
             state = PlacementState.UNKNOWN
             return state
