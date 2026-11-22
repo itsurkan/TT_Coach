@@ -53,16 +53,29 @@ object ForwardStrokeFilter {
      */
     const val PEAK_APPROACH_WINDOW_MS = 100L
 
+    /**
+     * A facing decided OUTSIDE the call (e.g. [LiveSessionRepEvidence], accumulated over a whole
+     * live session instead of one rolling window). [facing] = +1/−1 to use that direction, or
+     * null to say "the session evidence is ambiguous" → per-stroke head-facing fallback, exactly
+     * as the batch does for a clip whose speed groups do not dominate.
+     */
+    class SessionFacing(val facing: Float?)
+
+    /**
+     * @param sessionFacing when non-null it REPLACES the vote over [strokes] (live path); null
+     * keeps the full-clip behaviour used by calibration/analysis, unchanged.
+     */
     fun filter(
         strokes: List<Stroke2D>,
         frames: List<PoseFrame2D>,
         handedness: Handedness,
-        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE
+        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE,
+        sessionFacing: SessionFacing? = null
     ): List<Stroke2D> {
         val verified = strokes.mapNotNull { stroke ->
-            wristDx(stroke, frames, handedness, minScore)?.let { dx -> stroke to dx }
+            strokeDx(stroke, frames, handedness, minScore)?.let { dx -> stroke to dx }
         }
-        val facing = speedDominantFacing(verified)
+        val facing = if (sessionFacing != null) sessionFacing.facing else speedDominantFacing(verified)
         return if (facing != null) {
             verified.filter { (_, dx) -> dx * facing > 0f }.map { it.first }
         } else {
@@ -85,7 +98,7 @@ object ForwardStrokeFilter {
      * backward (L-28 — video_4 dropped 7 of 12 drives). The drive accelerates
      * into the peak, so the approach direction IS the stroke direction.
      */
-    private fun wristDx(
+    internal fun strokeDx(
         stroke: Stroke2D,
         frames: List<PoseFrame2D>,
         handedness: Handedness,
@@ -110,15 +123,30 @@ object ForwardStrokeFilter {
      * null when either group has fewer than [MIN_GROUP_SIZE] strokes (covers the
      * empty/single-direction case) or neither dominates.
      */
-    private fun speedDominantFacing(verified: List<Pair<Stroke2D, Float>>): Float? {
-        val posSpeeds = verified.filter { it.second > 0f }.map { it.first.peakSpeed }
-        val negSpeeds = verified.filter { it.second < 0f }.map { it.first.peakSpeed }
-        if (posSpeeds.size < MIN_GROUP_SIZE || negSpeeds.size < MIN_GROUP_SIZE) return null
+    private fun speedDominantFacing(verified: List<Pair<Stroke2D, Float>>): Float? =
+        decideFacing(
+            verified.filter { it.second > 0f }.map { it.first.peakSpeed },
+            verified.filter { it.second < 0f }.map { it.first.peakSpeed }
+        )
+
+    /**
+     * THE speed-dominance vote (single formula, shared by the batch filter and the live
+     * session accumulator): +1/−1 when the +dx / −dx group's median peak speed beats the other
+     * by [ratio]; null when either group has fewer than [minGroup] strokes or neither dominates.
+     * Handedness-agnostic: it only compares the two dx-sign groups.
+     */
+    internal fun decideFacing(
+        posSpeeds: List<Float>,
+        negSpeeds: List<Float>,
+        ratio: Float = SPEED_DOMINANCE_RATIO,
+        minGroup: Int = MIN_GROUP_SIZE
+    ): Float? {
+        if (posSpeeds.size < minGroup || negSpeeds.size < minGroup) return null
         val posMed = SignalMath.median(posSpeeds)
         val negMed = SignalMath.median(negSpeeds)
         return when {
-            posMed >= negMed * SPEED_DOMINANCE_RATIO -> 1f
-            negMed >= posMed * SPEED_DOMINANCE_RATIO -> -1f
+            posMed >= negMed * ratio -> 1f
+            negMed >= posMed * ratio -> -1f
             else -> null
         }
     }

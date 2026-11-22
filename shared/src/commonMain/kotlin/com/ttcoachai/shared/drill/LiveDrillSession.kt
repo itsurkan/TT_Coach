@@ -1,12 +1,15 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.BaselineRule
+import com.ttcoachai.shared.analysis.AngleCalculations2D
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
+import com.ttcoachai.shared.analysis.FrameInterval
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.models.PoseFrame2D
+import com.ttcoachai.shared.models.Stroke2D
 import com.ttcoachai.shared.models.ViewGeometry
 
 /**
@@ -85,22 +88,54 @@ class LiveDrillSession(
     private val frames = mutableListOf<PoseFrame2D>()
 
     /**
-     * End timestamp of the last emitted stroke — the dedup watermark. Interval-based, not
+     * End timestamp of the last EMITTED stroke — the dedup watermark. Interval-based, not
      * peak-keyed: after [trim] clips a stroke's start at the buffer edge the detector can
      * re-find a SHIFTED peak for the same stroke (same end), which a peak-timestamp set
-     * misses. Each stroke is emitted once. A stroke is a re-detection iff its PEAK is <= this watermark
-     * (valley-clamped starts of adjacent strokes may legitimately touch/overlap it).
+     * misses. Each stroke is emitted once. A stroke is a re-detection iff its PEAK is <= this
+     * watermark (valley-clamped starts of adjacent strokes may legitimately touch/overlap it).
      */
-    private var lastEmittedEndMs = Long.MIN_VALUE
+    private var emittedUntilMs = Long.MIN_VALUE
+
+    /**
+     * Max end timestamp of EVERY settled detected stroke, emitted or not. Rejected strokes are
+     * re-judged as evidence grows (a stroke dropped by the head-facing fallback early in a session
+     * is legitimately accepted once the vote can decide), so this is NOT a general watermark; it
+     * only vetoes a LEFT-CLIPPED detection (see [clippedAtLeftEdge]) lying inside it: after [trim] clips a
+     * REJECTED recovery swing, the detector re-finds a shifted sub-peak of it that can pass the
+     * filters it failed before (2026-11-22b: the 7.00 swing, dx<0, re-appeared as 7.27 with dx>0
+     * once the buffer started at 6.8 s and was emitted 3.5 s late).
+     */
+    private var seenUntilMs = Long.MIN_VALUE
+
+    /** True once [trim] has dropped at least one frame (see [clippedAtLeftEdge]). */
+    private var trimmedAny = false
+
+
+    /** Whole-session direction/banding memory (see [LiveSessionRepEvidence]). */
+    private val evidence = LiveSessionRepEvidence()
 
     private var latest: List<Keypoint2D>? = null
+
+    companion object {
+        /**
+         * A rep is emitted only once its end boundary is observed AND this much footage after the
+         * end is buffered, so the end valley (valley-clamp against the next stroke) and the
+         * follow-through frame sampled there are settled — before the margin, follow-through was
+         * read up to 1.1 s early (2026-11-22b).
+         */
+        const val EMIT_MARGIN_MS = 300L
+
+        /** A stroke starting within this of the (trimmed) buffer start counts as clipped by the trim. */
+        const val CLIP_EDGE_MS = 150L
+    }
 
     /** Most recent frame's keypoints, for the overlay. Null before any frame. */
     fun latestSkeleton(): List<Keypoint2D>? = latest
 
     fun reset() {
         frames.clear()
-        lastEmittedEndMs = Long.MIN_VALUE
+        emittedUntilMs = Long.MIN_VALUE
+        evidence.reset()
         cadence.reset()
         latest = null
     }
@@ -111,21 +146,37 @@ class LiveDrillSession(
 
         if (frames.size < 2) return emptyList()
 
-        val intervalMs = medianIntervalMs()
+        val intervalMs = FrameInterval.median(frames)
 
         val detected = detector.detect(frames, handedness, aspectRatio, intervalMs)
+
+        // Session-level decisions: settle direction evidence from every stroke whose end is
+        // observed, THEN filter — a rolling 4 s window alone flips the speed-dominance vote.
+        val latestTs = frames.last().timestampMs
+        fun settled(s: Stroke2D) =
+            s.endFrame < frames.lastIndex && latestTs >= frames[s.endFrame].timestampMs + EMIT_MARGIN_MS
+        for (s in detected) {
+            if (!settled(s) || clippedAtLeftEdge(s)) continue
+            val dx = ForwardStrokeFilter.strokeDx(s, frames, handedness, AngleCalculations2D.DEFAULT_MIN_SCORE)
+                ?: continue
+            evidence.recordDirection(frames[s.peakFrame].timestampMs, dx, s.peakSpeed)
+        }
+        val directed = ForwardStrokeFilter.filter(detected, frames, handedness, sessionFacing = evidence.facing())
+        for (s in directed) {
+            if (!settled(s) || clippedAtLeftEdge(s)) continue
+            evidence.recordForward(frames[s.peakFrame].timestampMs, s.peakSpeed)
+        }
         val strokes = LocomotionFilter.filterStationary(
-            RepFilter.filter(ForwardStrokeFilter.filter(detected, frames, handedness)),
-            frames, aspectRatio, hipTravelMaxTorso
+            RepFilter.filter(directed, evidence.bandReference()), frames, aspectRatio, hipTravelMaxTorso
         )
 
         val feedback = mutableListOf<SpokenFeedback>()
         var minNeededIndex = frames.size // nothing pending by default
         for (stroke in strokes) {
-            val stabilized = stroke.endFrame < frames.lastIndex
+            val stabilized = settled(stroke)
             val startTs = frames[stroke.startFrame].timestampMs
             val peakTs = frames[stroke.peakFrame].timestampMs
-            if (stabilized && peakTs <= lastEmittedEndMs) {
+            if (stabilized && (peakTs <= emittedUntilMs || (clippedAtLeftEdge(stroke) && peakTs <= seenUntilMs))) {
                 // Peak lies inside an already-emitted stroke: a re-detection (shifted peak /
                 // trim-clipped start). A genuinely new stroke peaks after the previous end even
                 // when its valley-clamped start overlaps that end.
@@ -148,7 +199,7 @@ class LiveDrillSession(
                 val atMs = frames[stroke.endFrame].timestampMs
                 // Mark processed exactly once, whether or not feedback is spoken, so
                 // cadence.offer fires once per rep — matching the batch analyzer.
-                lastEmittedEndMs = atMs
+                emittedUntilMs = maxOf(emittedUntilMs, atMs)
                 onRep?.invoke(
                     RepEvent(
                         atMs = atMs,
@@ -173,23 +224,21 @@ class LiveDrillSession(
             }
         }
 
+        for (s in detected) if (settled(s)) seenUntilMs = maxOf(seenUntilMs, frames[s.endFrame].timestampMs)
+
         trim(minNeededIndex)
 
         return feedback
     }
 
-    /** Median of consecutive timestamp deltas across the buffer — robust to jitter
-     *  and dropped frames (L-26/L-02). Clamped to at least 1ms. */
-    private fun medianIntervalMs(): Long {
-        val deltas = ArrayList<Long>(frames.size - 1)
-        for (i in 1 until frames.size) {
-            deltas.add(frames[i].timestampMs - frames[i - 1].timestampMs)
-        }
-        val sorted = deltas.sorted()
-        val mid = sorted.size / 2
-        val median = if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
-        return median.coerceAtLeast(1L)
-    }
+    /**
+     * The stroke starts within [CLIP_EDGE_MS] of the buffer's first frame AFTER a left trim has
+     * happened: its start (and so its peak, direction and speed) is an artefact of where [trim]
+     * cut, not a property of the movement. Never true before the first trim, so the first strokes
+     * of a session are unaffected.
+     */
+    private fun clippedAtLeftEdge(s: Stroke2D): Boolean =
+        trimmedAny && frames[s.startFrame].timestampMs - frames[0].timestampMs < CLIP_EDGE_MS
 
     /** Drops frames older than [bufferMs] relative to the latest timestamp, but never
      *  past [minNeededIndex] (the earliest frame any un-emitted/not-yet-stabilized
@@ -205,6 +254,7 @@ class LiveDrillSession(
             dropCount++
         }
         if (dropCount == 0) return
+        trimmedAny = true
         repeat(dropCount) { frames.removeAt(0) }
         for (i in frames.indices) {
             frames[i] = frames[i].copy(frameIndex = i)
