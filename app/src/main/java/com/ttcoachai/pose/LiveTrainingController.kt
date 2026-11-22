@@ -364,7 +364,7 @@ class LiveTrainingController(
                     },
                     isVoiceBusy = { voiceController?.isBusy() == true }
                 ),
-                cameraYawDeg = 0f,
+                // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
                 hipTravelMaxTorso = hipTravelMaxTorso,
                 metricBands = metricBands,
                 // Mute disabled correction-type chips BEFORE cadence selection (read live,

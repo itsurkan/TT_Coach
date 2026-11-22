@@ -297,8 +297,8 @@ class LiveDrillActivity : AppCompatActivity() {
                 drillType = DRILL_TYPE,
                 createdAtMs = System.currentTimeMillis(),
                 handedness = handedness,
-                minRepCount = 3,
-                cameraYawDeg = 0f
+                // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
+                minRepCount = 3
             )
 
             when (outcome) {
@@ -366,8 +366,8 @@ class LiveDrillActivity : AppCompatActivity() {
                 baseline = baseline,
                 aspectRatio = aspectRatio,
                 handedness = handedness,
-                lang = lang,
-                cameraYawDeg = 0f
+                // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
+                lang = lang
             )
 
             ttsController?.shutdown()
