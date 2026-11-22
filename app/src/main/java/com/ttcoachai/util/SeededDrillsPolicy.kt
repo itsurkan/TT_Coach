@@ -71,6 +71,9 @@ object SeededDrillsPolicy {
     /** One-time band reseed (flag `seeded_drills_v3`): v2 shipped bands -> v3, same per-metric merge. */
     fun shouldReseedV3(v3FlagSet: Boolean): Boolean = !v3FlagSet
 
+    /** One-time band reseed (flag `seeded_drills_v4`): v3 knee 130-160 -> 120-155 only. */
+    fun shouldReseedV4(v4FlagSet: Boolean): Boolean = !v4FlagSet
+
     private const val BAND_TOLERANCE = 1e-3f
 
     /**

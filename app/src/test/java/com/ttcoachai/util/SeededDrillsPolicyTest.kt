@@ -190,7 +190,8 @@ class SeededDrillsPolicyTest {
         for ((k, v) in newB) assertEquals(v, r.getValue(k))
         assertEquals(83.50f to 122.88f, r.getValue("elbow_angle"))
         assertEquals(18.6f to 46.6f, r.getValue("shoulder_angle"))
-        assertEquals(130f to 160f, r.getValue("knee_bend"))
+        // v4: protocolDefaultBands knee override is now 120-155 (was 130-160); a v2 row merged via the current defaults lands there
+        assertEquals(120f to 155f, r.getValue("knee_bend"))
         assertFalse("coil_ratio" in r)
     }
 
@@ -213,5 +214,36 @@ class SeededDrillsPolicyTest {
         assertNull(reseedV3(PerPhaseTargetsCodec.encode(newB - "shoulder_angle" - "knee_bend")))
         assertTrue(SeededDrillsPolicy.shouldReseedV3(false))
         assertFalse(SeededDrillsPolicy.shouldReseedV3(true))
+    }
+
+    // --- v4: knee_bend 130-160 -> 120-155 only ---
+
+    private val v3B = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V3)
+    private val v3Knee = v3B.filterKeys { it == "knee_bend" }
+    private val newKnee = newB.filterKeys { it == "knee_bend" }
+
+    private fun reseedV4(json: String): Map<String, Pair<Float, Float>>? =
+        SeededDrillsPolicy.reseedBands(listOf(seedRow(json)), v3Knee, newKnee)
+            .singleOrNull()?.let { PerPhaseTargetsCodec.parse(it.perPhaseTargetsJson) }
+
+    @Test
+    fun v4UneditedKneeMovesAndNothingElseChanges() {
+        val r = reseedV4(PerPhaseTargetsCodec.encode(v3B))!!
+        assertEquals(120f to 155f, r.getValue("knee_bend"))
+        for ((k, v) in v3B) if (k != "knee_bend") assertEquals(v, r.getValue(k))
+        assertEquals(v3B.keys, r.keys)
+    }
+
+    @Test
+    fun v4UserEditedKneeStays() {
+        assertNull(reseedV4(PerPhaseTargetsCodec.encode(v3B + ("knee_bend" to (125f to 158f)))))
+    }
+
+    @Test
+    fun v4FreshInstallGetsKneeDirectlyAndFlagGate() {
+        assertEquals(120f to 155f, newB.getValue("knee_bend"))
+        assertNull(reseedV4(PerPhaseTargetsCodec.encode(newB)))
+        assertTrue(SeededDrillsPolicy.shouldReseedV4(false))
+        assertFalse(SeededDrillsPolicy.shouldReseedV4(true))
     }
 }

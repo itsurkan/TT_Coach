@@ -41,6 +41,8 @@ class SettingsManager(context: Context) {
     // v3: protocol bands re-derived after the vertical-rise direction vote
     fun isDrillsSeededV3(): Boolean = prefs.getBoolean("seeded_drills_v3", false)
     fun setDrillsSeededV3(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v3", seeded).apply()
+    fun isDrillsSeededV4(): Boolean = prefs.getBoolean("seeded_drills_v4", false)
+    fun setDrillsSeededV4(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v4", seeded).apply()
 
     fun getFeedbackVolume(): Int = prefs.getInt("feedback_volume", 80)
     fun setFeedbackVolume(volume: Int) = prefs.edit().putInt("feedback_volume", volume).apply()

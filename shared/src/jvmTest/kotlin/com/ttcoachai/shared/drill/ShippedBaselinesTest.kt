@@ -58,7 +58,8 @@ class ShippedBaselinesTest {
         val b = ShippedBaselines.protocolDefaultBands()
         assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO, b.keys)
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
-        assertEquals(130.0..160.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        // v4 user override 120-155 (was 130-160: a normal 124-127 deg squat was cued "straighten up"); data says 120.4-154.6
+        assertEquals(120.0..155.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
         // pooled means must sit inside their bands
         val means = mapOf(
             DrillMetrics.METRIC_ELBOW_ANGLE to 103.45, DrillMetrics.METRIC_SHOULDER_ANGLE to 32.58,

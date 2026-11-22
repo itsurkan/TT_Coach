@@ -195,3 +195,7 @@ final (17ms) numbers above.
 Installed rows migrate once (flag `seeded_drills_v3`, same per-metric merge as v2: a metric still equal to its v2 value within 1e-3 moves to the v3 value; edited or blanked metrics stay). v2 values are kept as `ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2` for that comparison. Known open item: one extra start-of-clip stroke (video_4 RTM fixture, 2.52 s) now passes the direction filter; see DESIGN_LIMITATIONS L-62.
 
 Direction-filter guards added after this derivation (same bands result): per-stroke veto of falling dx-forward strokes and an intensity rule (an abstaining stroke must reach 0.8 x the median decisive-drive speed); they drop video_4 RTM 2.52 s (confirmed not a stroke) and change batch counts S2 11 -> 9, run1 19 -> 18, video_2 3 -> 2; S2/run1 have no video so those drops are unverified by eye. See DESIGN_LIMITATIONS L-62.
+
+## v4: knee_bend override 130–160 -> 120–155 (2026-11-22d)
+
+User decision. A normal squat at 124–127° was cued "straighten up" under the old 130–160 override, while the re-derived data says 120.36–154.59 (mean 137.48, σ 8.56). The knee band is now 120–155: still a USER OVERRIDE (rounded, not the raw mean±2σ), but data-aligned. No other metric changes. Installed rows migrate once (flag `seeded_drills_v4`): the general row's `knee_bend` moves to 120–155 only if it still equals 130–160 within 1e-3; an edited band stays. The v3 set is kept as `ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V3` for that comparison; fresh installs seed v4 directly.
