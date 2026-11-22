@@ -8,7 +8,6 @@ import com.ttcoachai.shared.models.Stroke2D
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -75,22 +74,9 @@ class DerivedMetricsTest {
     )
 
     @Test
-    fun followThroughSampledAtEndFrameNotPeak() {
-        val frames = buildFrames()
-        val result = DerivedMetrics.merge(frames, stroke(), Handedness.RIGHT, xScale, intervalMs)
-
-        val followThrough = result[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]
-        assertTrue(followThrough != null, "expected follow_through_angle_2d to be present")
-        assertEquals(150.0, followThrough!!, 0.5)
-
-        // Sanity: prove the peak window really is a different angle, so the assertion above is
-        // meaningful (if the implementation regressed to sampling peakFrame, this would catch it).
-        val peakWindowAngle = MovementMetrics.extractAtPeak(
-            frames, stroke().peakFrame, Handedness.RIGHT, xScale, intervalMs,
-            listOf(CoreMetricSpecs.FOLLOW_THROUGH)
-        )[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]
-        assertEquals(90.0, peakWindowAngle!!, 0.5)
-        assertFalse(kotlin.math.abs(followThrough - peakWindowAngle) < 1.0)
+    fun mergeDoesNotProduceFollowThrough() {
+        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale, intervalMs)
+        assertFalse(result.containsKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
     }
 
     @Test
@@ -114,30 +100,8 @@ class DerivedMetricsTest {
     }
 
     @Test
-    fun happyPathReturnsExactlyThreeKeys() {
-        val frames = buildFrames()
-        val result = DerivedMetrics.merge(frames, stroke(), Handedness.RIGHT, xScale, intervalMs)
-
-        assertEquals(
-            setOf(
-                DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D,
-                DrillMetrics.METRIC_STROKE_SPEED,
-                DrillMetrics.METRIC_COIL_RATIO
-            ),
-            result.keys
-        )
-    }
-
-    @Test
-    fun followThroughOmittedWhenEndWindowArmScoreGated() {
-        // End-window arm keypoints below DEFAULT_MIN_SCORE (0.3) -> elbowAngle returns null for
-        // every frame in the endFrame window -> follow_through_angle_2d key omitted. Shoulder
-        // width is untouched, so coil_ratio and stroke_speed remain present.
-        val frames = buildFrames(endArmScore = 0.1f)
-        val result = DerivedMetrics.merge(frames, stroke(), Handedness.RIGHT, xScale, intervalMs)
-
-        assertNull(result[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D])
-        assertTrue(result.containsKey(DrillMetrics.METRIC_STROKE_SPEED))
-        assertTrue(result.containsKey(DrillMetrics.METRIC_COIL_RATIO))
+    fun happyPathReturnsExactlyTwoKeys() {
+        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale, intervalMs)
+        assertEquals(setOf(DrillMetrics.METRIC_STROKE_SPEED, DrillMetrics.METRIC_COIL_RATIO), result.keys)
     }
 }

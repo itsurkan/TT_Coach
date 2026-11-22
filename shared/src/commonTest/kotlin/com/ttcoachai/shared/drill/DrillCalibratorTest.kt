@@ -69,7 +69,7 @@ class DrillCalibratorTest {
         assertEquals("forehand_drive", baseline.drillType)
         assertEquals("right", baseline.drillerHandedness)
         assertTrue(baseline.repCount >= 3)
-        assertTrue(DrillMetrics.METRIC_ELBOW_ANGLE in baseline.metricStats)
+        assertTrue(DrillMetrics.METRIC_ELBOW_WINDUP in baseline.metricStats)
         assertTrue(com.ttcoachai.shared.analysis.BaselineDeriver.PHASE_STROKE_TOTAL_MS in baseline.phaseDurationsMs)
     }
 

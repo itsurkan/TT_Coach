@@ -35,18 +35,26 @@ object DrillMetrics {
     const val METRIC_FOLLOW_THROUGH_ANGLE_2D = "follow_through_angle_2d"
     const val METRIC_STROKE_SPEED = "stroke_speed"
     const val METRIC_COIL_RATIO = "coil_ratio"
+    /** Elbow angle at the wind-up key frame; cues only below its lower bound ([CueSidePolicy]). */
+    const val METRIC_ELBOW_WINDUP = "elbow_windup"
+    /** elbow(wind-up) - elbow(finish), signed (negative = elbow opened); cues only below its lower bound. */
+    const val METRIC_ELBOW_WORK = "elbow_work"
 
-    /** The four metrics extracted at the stroke's wrist-speed peak (see [CoreMetricSpecs.ALL]). */
+    /** The four legacy peak-extracted metrics (see [CoreMetricSpecs.ALL]); legacy/viewer only, NOT coaching keys. */
     val PEAK_KEYS = listOf(
         METRIC_ELBOW_ANGLE, METRIC_SHOULDER_ANGLE, METRIC_KNEE_BEND, METRIC_TORSO_LEAN
     )
 
-    /** The three derived metrics computed from the peak metrics + stroke window (later tasks own the computation). */
-    val DERIVED_KEYS = listOf(
-        METRIC_FOLLOW_THROUGH_ANGLE_2D, METRIC_STROKE_SPEED, METRIC_COIL_RATIO
+    /** Metrics sampled at per-metric key frames (wind-up / finish) by [KeyFrameMetrics]. */
+    val KEYFRAME_KEYS = listOf(
+        METRIC_KNEE_BEND, METRIC_TORSO_LEAN, METRIC_SHOULDER_ANGLE,
+        METRIC_ELBOW_WINDUP, METRIC_ELBOW_WORK, METRIC_FOLLOW_THROUGH_ANGLE_2D
     )
 
-    val ALL_KEYS = PEAK_KEYS + DERIVED_KEYS
+    /** The two derived metrics computed by [DerivedMetrics]. */
+    val DERIVED_KEYS = listOf(METRIC_STROKE_SPEED, METRIC_COIL_RATIO)
+
+    val ALL_KEYS = KEYFRAME_KEYS + DERIVED_KEYS
 
     /** Half-width of the peak-metric smoothing window, in ms (±2 frames at 30 fps). */
     const val DEFAULT_PEAK_RADIUS_MS = 70L

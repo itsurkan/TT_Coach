@@ -73,4 +73,10 @@ class MetricPrecisionPolicyTest {
             "Unknown metrics must default to QUALITATIVE"
         )
     }
+
+    @Test
+    fun newElbowKeysArePrecise() {
+        assertEquals(MetricPrecision.PRECISE_DEGREES, MetricPrecisionPolicy.precisionFor(DrillMetrics.METRIC_ELBOW_WINDUP))
+        assertEquals(MetricPrecision.PRECISE_DEGREES, MetricPrecisionPolicy.precisionFor(DrillMetrics.METRIC_ELBOW_WORK))
+    }
 }

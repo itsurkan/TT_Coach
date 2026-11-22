@@ -29,7 +29,8 @@ object DrillFocus {
     /** Focus key -> the [DrillMetrics] metric keys it unlocks. */
     val METRICS_BY_FOCUS: Map<String, List<String>> = mapOf(
         ARM to listOf(
-            DrillMetrics.METRIC_ELBOW_ANGLE,
+            DrillMetrics.METRIC_ELBOW_WINDUP,
+            DrillMetrics.METRIC_ELBOW_WORK,
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D,
             DrillMetrics.METRIC_STROKE_SPEED
         ),

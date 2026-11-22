@@ -69,9 +69,11 @@ object DrillFeedbackEngine {
                 rule is BaselineRule.RangeRule -> abs(delta) / DEFAULT_RANGE_SEVERITY_SCALE_DEGREES
                 else -> 0.0
             }
+            val direction = if (delta > 0) CueDirection.TOO_HIGH else CueDirection.TOO_LOW
+            if (!CueSidePolicy.allows(rule.metricKey, direction)) continue
             cues += FeedbackCue(
                 metricKey = rule.metricKey,
-                direction = if (delta > 0) CueDirection.TOO_HIGH else CueDirection.TOO_LOW,
+                direction = direction,
                 deltaFromMean = delta,
                 severity = severity,
                 precision = precisionFor(rule.metricKey)

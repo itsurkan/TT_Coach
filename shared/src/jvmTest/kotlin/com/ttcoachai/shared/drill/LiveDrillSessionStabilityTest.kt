@@ -45,10 +45,10 @@ class LiveDrillSessionStabilityTest {
      *  (an unshifted own-baseline stays mostly quiet). */
     private fun shiftedBaseline(): com.ttcoachai.shared.models.PersonalBaseline {
         val real = calibrated()
-        val elbow = real.metricStats[DrillMetrics.METRIC_ELBOW_ANGLE]
+        val elbow = real.metricStats[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]
             ?: error("fixture must yield elbow angles — check score gating thresholds")
         return real.copy(
-            metricStats = real.metricStats + (DrillMetrics.METRIC_ELBOW_ANGLE to
+            metricStats = real.metricStats + (DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to
                 MetricStats(elbow.mean + 30.0, elbow.std, elbow.min + 30.0, elbow.max + 30.0, elbow.sampleCount))
         )
     }

@@ -53,6 +53,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("shorten the follow-through a touch", "finish a little higher"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("ease off the speed a touch", "swing with a bit more pace"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("ease off the rotation a touch", "rotate through the ball a bit more"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
         ),
         praise = listOf(
             "that's the shape!", "yes — that follow-through", "clean — do that again",
@@ -71,6 +73,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("трохи коротший фініш", "завершуй трохи вище"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("трохи скинь швидкість", "додай швидкості удару"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("трохи менше крутись", "розкручуйся у мʼяч трохи більше"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
         ),
         praise = listOf(
             "оце форма!", "так — оце завершення", "чисто — ще раз так",
@@ -91,6 +95,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("shorten the follow-through", "finish higher"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("ease off the speed", "swing faster"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("reduce the rotation", "rotate more through the ball"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
         ),
         praise = listOf("that's the shape", "clean — repeat that", "correct")
     )
@@ -106,6 +112,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("коротший завершальний рух", "завершуй вище"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("зменш швидкість", "бий швидше"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("менше обертання тулуба", "більше розкручуйся у мʼяч"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
         ),
         praise = listOf("оце форма", "чисто — повтори", "правильно")
     )
@@ -123,6 +131,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("shorten follow-through", "finish higher"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("slow down", "swing faster"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("less rotation", "rotate more"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
         ),
         praise = listOf("clean", "yes", "good")
     )
@@ -138,6 +148,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to CuePhrases("коротший фініш", "вище фініш"),
             DrillMetrics.METRIC_STROKE_SPEED to CuePhrases("повільніше", "швидше"),
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("менше обертання", "більше розкрутки"),
+            DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
+            DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
         ),
         praise = listOf("чисто", "так", "добре")
     )

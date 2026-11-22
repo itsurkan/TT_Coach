@@ -68,4 +68,12 @@ class CoreMetricSpecsTest {
         assertFalse(SanityBounds.isSane(DrillMetrics.METRIC_ELBOW_ANGLE, 171.0))
         assertTrue(SanityBounds.isSane("unknown_metric", 12345.0))
     }
+
+    @Test
+    fun elbowWindupSpecBoundsAndSanity() {
+        assertEquals(20.0..170.0, CoreMetricSpecs.ELBOW_WINDUP.sanityBounds)
+        assertEquals(DrillMetrics.METRIC_ELBOW_WINDUP, CoreMetricSpecs.ELBOW_WINDUP.key)
+        assertEquals(false, SanityBounds.isSane(DrillMetrics.METRIC_ELBOW_WINDUP, 10.0))
+        assertEquals(true, SanityBounds.isSane(DrillMetrics.METRIC_ELBOW_WORK, -40.0))
+    }
 }

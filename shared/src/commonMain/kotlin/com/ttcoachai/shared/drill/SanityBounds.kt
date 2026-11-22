@@ -12,9 +12,9 @@ package com.ttcoachai.shared.drill
 object SanityBounds {
 
     private val bounds: Map<String, ClosedFloatingPointRange<Double>> =
-        CoreMetricSpecs.ALL.mapNotNull { spec -> spec.sanityBounds?.let { spec.key to it } }.toMap()
+        (CoreMetricSpecs.ALL + CoreMetricSpecs.ELBOW_WINDUP + CoreMetricSpecs.FOLLOW_THROUGH).mapNotNull { spec -> spec.sanityBounds?.let { spec.key to it } }.toMap()
 
-    /** Metrics without a registered band pass through (bounds are opt-in). */
+    /** `elbow_work` (signed difference) deliberately has no bound. Metrics without a registered band pass through (bounds are opt-in). */
     fun isSane(metricKey: String, value: Double): Boolean =
         bounds[metricKey]?.contains(value) ?: true
 }

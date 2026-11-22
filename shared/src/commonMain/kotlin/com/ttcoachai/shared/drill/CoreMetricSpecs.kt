@@ -61,4 +61,17 @@ object CoreMetricSpecs {
             AngleCalculations2D.elbowAngle(kp, handedness, xScale, minScore)
         }
     )
+
+    /**
+     * Elbow angle sampled at the WIND-UP key frame (see [KeyFrameMetrics]); same extractor and
+     * sanity bounds as [DrillMetrics.METRIC_ELBOW_ANGLE]. Not in [ALL].
+     */
+    val ELBOW_WINDUP: MetricSpec = MetricSpec(
+        key = DrillMetrics.METRIC_ELBOW_WINDUP,
+        precision = MetricPrecision.PRECISE_DEGREES,
+        sanityBounds = 20.0..170.0,
+        extractor = { kp, handedness, xScale, minScore ->
+            AngleCalculations2D.elbowAngle(kp, handedness, xScale, minScore)
+        }
+    )
 }

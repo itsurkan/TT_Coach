@@ -45,6 +45,19 @@ object ShippedBaselines {
     )
 
     /**
+     * The v5 shipped bands (pre key-frame sampling: peak-sampled elbow/shoulder/knee/torso). Kept ONLY as the
+     * "still the old default" reference for the later key-frame reseed migration.
+     */
+    val FOREHAND_PROTOCOL_BANDS_V5: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_ELBOW_ANGLE to 83.50..122.88,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 18.6..46.6, // USER OVERRIDE
+        DrillMetrics.METRIC_KNEE_BEND to 120.0..155.0, // USER OVERRIDE
+        DrillMetrics.METRIC_TORSO_LEAN to 32.39..42.35,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.22..89.98,
+        DrillMetrics.METRIC_STROKE_SPEED to 3.94..5.68,
+    )
+
+    /**
      * The v2 shipped bands (17 kept reps, pre-vote direction chain). Kept ONLY as the "still the
      * old default" reference for the `seeded_drills_v3` per-metric reseed of installed rows.
      */

@@ -19,6 +19,8 @@ object MetricPrecisionPolicy {
         DrillMetrics.METRIC_KNEE_BEND,
         DrillMetrics.METRIC_TORSO_LEAN,
         DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D,
+        DrillMetrics.METRIC_ELBOW_WINDUP,
+        DrillMetrics.METRIC_ELBOW_WORK,
     )
 
     /** Unknown metrics default to QUALITATIVE — never overclaim precision. */

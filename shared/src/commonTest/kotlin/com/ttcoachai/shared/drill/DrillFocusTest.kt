@@ -29,11 +29,12 @@ class DrillFocusTest {
     }
 
     @Test
-    fun armOnlyKeepsElbowFollowThroughAndSpeed() {
+    fun armOnlyKeepsElbowWindupWorkFollowThroughAndSpeed() {
         val filtered = DrillFocus.filterBands(allBands, setOf(DrillFocus.ARM))
         assertEquals(
             setOf(
-                DrillMetrics.METRIC_ELBOW_ANGLE,
+                DrillMetrics.METRIC_ELBOW_WINDUP,
+                DrillMetrics.METRIC_ELBOW_WORK,
                 DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D,
                 DrillMetrics.METRIC_STROKE_SPEED
             ),

@@ -14,8 +14,10 @@ import kotlin.test.assertFalse
 class DrillMetricsKeysTest {
 
     @Test
-    fun allKeysIsPeakKeysPlusDerivedKeys() {
-        assertEquals(DrillMetrics.PEAK_KEYS + DrillMetrics.DERIVED_KEYS, DrillMetrics.ALL_KEYS)
+    fun allKeysIsKeyframeKeysPlusDerivedKeys() {
+        assertEquals(DrillMetrics.KEYFRAME_KEYS + DrillMetrics.DERIVED_KEYS, DrillMetrics.ALL_KEYS)
+        assertEquals(8, DrillMetrics.ALL_KEYS.size)
+        assertFalse(DrillMetrics.METRIC_ELBOW_ANGLE in DrillMetrics.ALL_KEYS)
     }
 
     @Test
@@ -24,10 +26,9 @@ class DrillMetricsKeysTest {
     }
 
     @Test
-    fun derivedKeysAreTheThreeNewMetrics() {
+    fun derivedKeysAreSpeedAndCoil() {
         assertEquals(
             listOf(
-                DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D,
                 DrillMetrics.METRIC_STROKE_SPEED,
                 DrillMetrics.METRIC_COIL_RATIO
             ),

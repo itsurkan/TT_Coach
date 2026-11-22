@@ -105,9 +105,7 @@ class MovementAnalyzer(
             // to plain aspect (this rep's metrics become diagnostics only; no cues).
             val view = if (yaw != null && placementOk) ViewGeometry(sequence.aspectRatio, yaw)
                        else ViewGeometry(sequence.aspectRatio)
-            val metrics = MovementMetrics.extractAtPeak(
-                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.frameIntervalMs, definition.metrics
-            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
+            val metrics = StrokeMetrics.compute(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
             val cues = if (placementOk) {
                 DrillFeedbackEngine.evaluateRep(metrics, baseline, rules, definition::precisionFor)
             } else {

@@ -75,9 +75,7 @@ object MovementCalibrator {
 
         val repMetrics = placed.map { (stroke, yaw) ->
             val view = ViewGeometry(sequence.aspectRatio, yaw)
-            MovementMetrics.extractAtPeak(
-                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.frameIntervalMs, definition.metrics
-            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
+            StrokeMetrics.compute(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
         }
         val repPhases = placed.map { (stroke, _) ->
             mapOf(

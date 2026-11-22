@@ -7,9 +7,14 @@ import kotlin.test.assertTrue
 
 class ShippedBaselinesTest {
 
+    /** ALL_KEYS the Andrii baseline carries (it has no elbow_windup/elbow_work; restored in Task 4). */
+    private val ANDRII_KEYS = DrillMetrics.ALL_KEYS -
+        DrillMetrics.METRIC_ELBOW_WINDUP - DrillMetrics.METRIC_ELBOW_WORK
+
     @Test
-    fun baselineHasAllSevenMetricKeys() {
-        for (key in DrillMetrics.ALL_KEYS) {
+    fun baselineHasAllAndriiMetricKeys() {
+        // Andrii baseline predates elbow_windup/elbow_work (restored in Task 4)
+        for (key in ANDRII_KEYS) {
             assertTrue(
                 key in ShippedBaselines.FOREHAND_ANDRII.metricStats,
                 "FOREHAND_ANDRII.metricStats must contain $key"
@@ -27,7 +32,7 @@ class ShippedBaselinesTest {
     @Test
     fun defaultBandsCoversAllSevenKeysWithMinLessThanMax() {
         val bands = ShippedBaselines.defaultBands()
-        assertEquals(DrillMetrics.ALL_KEYS.toSet(), bands.keys)
+        assertEquals(ANDRII_KEYS.toSet(), bands.keys)
         for ((key, band) in bands) {
             assertTrue(band.start < band.endInclusive, "$key band must have min < max")
         }
@@ -36,7 +41,7 @@ class ShippedBaselinesTest {
     @Test
     fun defaultBandsMatchMeanPlusMinusTwoSigmaIndependently() {
         val bands = ShippedBaselines.defaultBands()
-        for (key in DrillMetrics.ALL_KEYS) {
+        for (key in ANDRII_KEYS) {
             val stats = ShippedBaselines.FOREHAND_ANDRII.metricStats.getValue(key)
             val spread = BaselineRuleFactory.DEFAULT_CONSISTENCY_K_SIGMA * stats.std
             val expectedLow = stats.mean - spread
@@ -56,7 +61,12 @@ class ShippedBaselinesTest {
     @Test
     fun protocolBandsAreSaneAndOmitCoilRatio() {
         val b = ShippedBaselines.protocolDefaultBands()
-        assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO, b.keys)
+        // restored in Task 4: expected = ALL_KEYS - coil (protocol bands still the old peak-sampled set until then)
+        assertEquals(
+            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO -
+                DrillMetrics.METRIC_ELBOW_WINDUP - DrillMetrics.METRIC_ELBOW_WORK + DrillMetrics.METRIC_ELBOW_ANGLE,
+            b.keys
+        )
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
         // v4 user override 120-155 (was 130-160: a normal 124-127 deg squat was cued "straighten up"); data says 120.4-154.6
         assertEquals(120.0..155.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))

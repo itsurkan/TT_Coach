@@ -59,16 +59,19 @@ class ForehandDriveEndToEndTest {
         // exactly the rep set calibration derived from (kept + outlier-excluded).
         assertEquals(baseline.repCount + baseline.excludedRepIndices.size, report.reps.size)
         // Only reps excluded as outliers during derivation may trigger cues — plus at
-        // most ONE borderline rep: outlier exclusion uses INITIAL stats (σ inflated by
+        // most TWO borderline reps: outlier exclusion uses INITIAL stats (σ inflated by
         // the outlier itself) while cue evaluation uses FINAL post-exclusion stats
         // (tighter σ), so a rep just inside the initial band can flag against the final
         // band (initial-vs-final asymmetry, mirrors the 003 BaselineDeriver path).
-        // Observed on this fixture: rep 8 (elbow 99.5° vs final mean 49.4°, 2σ=37.2°).
+        // Observed on this fixture (pre key-frame sampling): rep 8 (elbow 99.5° vs final mean 49.4°, 2σ=37.2°).
+        // Key-frame sampling (2026-11-23) moved the metric values; now TWO borderline reps appear
+        // (rep 1: shoulder 25.2° vs final 13.6±5.3; rep 8: torso 15.9° vs 11.8±2.0) — same asymmetry,
+        // tolerance widened from 1 to 2 deliberately.
         val flagged = report.reps.withIndex().filter { it.value.cues.isNotEmpty() }.map { it.index }
         val flaggedNonOutliers = flagged.filterNot { it in baseline.excludedRepIndices }
         assertTrue(
-            flaggedNonOutliers.size <= 1,
-            "at most one non-outlier rep may be flagged by its own baseline (initial-vs-final " +
+            flaggedNonOutliers.size <= 2,
+            "at most two non-outlier reps may be flagged by its own baseline (initial-vs-final " +
                 "stats asymmetry); flagged=$flagged, excluded=${baseline.excludedRepIndices}"
         )
     }
@@ -77,12 +80,12 @@ class ForehandDriveEndToEndTest {
     fun shiftedBaselineProducesCorrectDirectionalCueInBothLanguages() {
         val seq = TestFixturesV2.loadAndriiRtm()
         val real = calibrated()
-        val elbow = real.metricStats[DrillMetrics.METRIC_ELBOW_ANGLE]
+        val elbow = real.metricStats[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]
             ?: error("fixture must yield elbow angles — check score gating thresholds")
 
         // Pretend the player's usual elbow is 30° straighter → every rep reads TOO_LOW.
         val shifted = real.copy(
-            metricStats = real.metricStats + (DrillMetrics.METRIC_ELBOW_ANGLE to
+            metricStats = real.metricStats + (DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to
                 MetricStats(elbow.mean + 30.0, elbow.std, elbow.min + 30.0, elbow.max + 30.0, elbow.sampleCount))
         )
 
@@ -95,10 +98,10 @@ class ForehandDriveEndToEndTest {
             val elbowCues = report.reps.withIndex()
                 .filter { it.index !in real.excludedRepIndices }
                 .flatMap { it.value.cues }
-                .filter { it.metricKey == DrillMetrics.METRIC_ELBOW_ANGLE }
+                .filter { it.metricKey == DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D }
             assertTrue(elbowCues.isNotEmpty(), "shifted baseline must flag elbow on real reps")
             assertTrue(elbowCues.all { it.direction == CueDirection.TOO_LOW }, "direction must match the shift")
-            val spokenElbow = report.feedback.filter { it.cue?.metricKey == DrillMetrics.METRIC_ELBOW_ANGLE }
+            val spokenElbow = report.feedback.filter { it.cue?.metricKey == DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D }
             assertTrue(spokenElbow.isNotEmpty(), "elbow cue must reach the voice channel")
             assertTrue(spokenElbow.all { "°" in it.message }, "in-plane cue must carry degrees ($lang)")
         }
@@ -108,9 +111,9 @@ class ForehandDriveEndToEndTest {
     fun spokenFeedbackRespectsCadenceOnRealTimeline() {
         val seq = TestFixturesV2.loadAndriiRtm()
         val real = calibrated()
-        val elbow = real.metricStats[DrillMetrics.METRIC_ELBOW_ANGLE]!!
+        val elbow = real.metricStats[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]!!
         val shifted = real.copy(
-            metricStats = real.metricStats + (DrillMetrics.METRIC_ELBOW_ANGLE to
+            metricStats = real.metricStats + (DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to
                 MetricStats(elbow.mean + 30.0, elbow.std, elbow.min + 30.0, elbow.max + 30.0, elbow.sampleCount))
         )
         val report = ForehandDriveDrillAnalyzer(baseline = shifted, cameraYawDeg = 0f).analyze(seq)
