@@ -14,6 +14,7 @@ import com.ttcoachai.TTCoachApplication
 import com.ttcoachai.databinding.FragmentDashboardBinding
 import com.ttcoachai.helpers.DashboardData
 import com.ttcoachai.helpers.DashboardDataLoader
+import com.ttcoachai.managers.SettingsManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -103,7 +104,7 @@ class DashboardFragment : Fragment() {
 
     private fun loadDashboardData() {
         val app = requireActivity().application as TTCoachApplication
-        val settings = com.ttcoachai.managers.SettingsManager(requireContext())
+        val settings = SettingsManager(requireContext())
         val dataLoader = DashboardDataLoader(app.cloudSyncManager) { settings.getWeeklySessionsGoal() }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -111,14 +112,14 @@ class DashboardFragment : Fragment() {
             if (_binding == null) return@launch
 
             if (dashboardData == null) {
-                applyDefaultData()
+                applyDefaultData(settings.getWeeklySessionsGoal().coerceAtLeast(1))
             } else {
                 applyDashboardData(dashboardData)
             }
         }
     }
 
-    private fun applyDefaultData() {
+    private fun applyDefaultData(goal: Int) {
         binding.tvGreetingName.text = getString(R.string.greeting_name_fallback)
         applyAvatar(getString(R.string.greeting_name_fallback), null)
 
@@ -132,7 +133,7 @@ class DashboardFragment : Fragment() {
         // This week: empty bars, no streak, zero goal.
         applyWeekBars(List(7) { 0f }, todayDowIndex(-1))
         binding.pillStreak.visibility = View.GONE
-        binding.tvWeeklySessions.text = getString(R.string.format_weekly_sessions, 0, com.ttcoachai.managers.SettingsManager(requireContext()).getWeeklySessionsGoal().coerceAtLeast(1))
+        binding.tvWeeklySessions.text = getString(R.string.format_weekly_sessions, 0, goal)
         binding.progressWeekly.progress = 0
     }
 

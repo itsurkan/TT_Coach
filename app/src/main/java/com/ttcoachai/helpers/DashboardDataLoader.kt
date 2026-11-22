@@ -13,7 +13,7 @@ import java.util.TimeZone
  */
 class DashboardDataLoader(
     private val cloudSyncManager: CloudSyncManager,
-    private val weeklyGoalProvider: () -> Int = { 7 }
+    private val weeklyGoalProvider: () -> Int
 ) {
 
     /**
@@ -146,20 +146,34 @@ class WeekWindow private constructor(
 
     fun countInWeek(sessions: List<TrainingSession>): Int = sessions.count { contains(it.startTime) }
 
-    /** 7 bars (Mon..Sun) scaled by busiest day; a session with 0 strokes still weighs 1. */
+    /**
+     * 7 bars (Mon..Sun) scaled by busiest day's real stroke count. Presentation floor:
+     * a day with >=1 session renders at least [MIN_VISIBLE_BAR]; no-session days stay 0.
+     */
     fun bars(sessions: List<TrainingSession>): List<Float> {
         val perDay = IntArray(7)
+        val hasSession = BooleanArray(7)
         sessions.forEach { s ->
             if (contains(s.startTime)) {
                 val c = Calendar.getInstance(tz).apply { timeInMillis = s.startTime }
-                perDay[mondayIndex(c.get(Calendar.DAY_OF_WEEK))] += s.strokeCount.coerceAtLeast(1)
+                val idx = mondayIndex(c.get(Calendar.DAY_OF_WEEK))
+                perDay[idx] += s.strokeCount
+                hasSession[idx] = true
             }
         }
         val max = perDay.maxOrNull() ?: 0
-        return if (max <= 0) List(7) { 0f } else perDay.map { it.toFloat() / max }
+        return List(7) { i ->
+            when {
+                !hasSession[i] -> 0f
+                max <= 0 -> MIN_VISIBLE_BAR
+                else -> (perDay[i].toFloat() / max).coerceAtLeast(MIN_VISIBLE_BAR)
+            }
+        }
     }
 
     companion object {
+        const val MIN_VISIBLE_BAR = 0.1f
+
         fun of(nowMs: Long, tz: TimeZone = TimeZone.getDefault()): WeekWindow {
             val cal = Calendar.getInstance(tz).apply { timeInMillis = nowMs }
             val todayDow = mondayIndex(cal.get(Calendar.DAY_OF_WEEK))

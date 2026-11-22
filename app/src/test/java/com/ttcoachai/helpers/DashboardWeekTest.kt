@@ -45,9 +45,22 @@ class DashboardWeekTest {
     }
 
     @Test
-    fun weekWindow_zeroStrokeSessionStillShowsBar() {
+    fun zeroStrokeDay_showsMinimumNotFull() {
         val bars = WeekWindow.of(now, tz).bars(listOf(s(at(2026, 11, 18, 9), 0)))
+        assertEquals(WeekWindow.MIN_VISIBLE_BAR, bars[2], 0.001f)
+    }
+
+    @Test
+    fun zeroStrokeDayNextTo100StrokeDay_showsMinimum() {
+        val bars = WeekWindow.of(now, tz).bars(listOf(s(at(2026, 11, 17, 9), 0), s(at(2026, 11, 18, 9), 100)))
+        assertEquals(WeekWindow.MIN_VISIBLE_BAR, bars[1], 0.001f)
         assertEquals(1f, bars[2], 0.001f)
+    }
+
+    @Test
+    fun noSessionDay_isZero() {
+        val bars = WeekWindow.of(now, tz).bars(listOf(s(at(2026, 11, 18, 9), 100)))
+        assertEquals(0f, bars[0], 0.001f)
     }
 
     @Test
