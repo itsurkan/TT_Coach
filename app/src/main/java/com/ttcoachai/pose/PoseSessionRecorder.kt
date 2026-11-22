@@ -36,10 +36,9 @@ import java.util.zip.GZIPOutputStream
  * (both do a non-atomic check-then-set on `finished`). Only [onFrame] is safe to call from
  * another thread (the camera/pose thread) while the lifecycle methods run elsewhere.
  */
-class PoseSessionRecorder(private val outputDir: File) {
+class PoseSessionRecorder(private val outputDir: File, private val modelName: String) {
 
     companion object {
-        private const val MODEL_NAME = "rtmpose-m"
         private const val CACHE_DIR_NAME = "pose_uploads"
 
         /** Hard cap: recording stops accepting frames past this many, but whatever was
@@ -137,7 +136,7 @@ class PoseSessionRecorder(private val outputDir: File) {
                         gz.write(
                             PoseJsonV2Writer.header(
                                 topology = Topology.COCO17,
-                                model = MODEL_NAME,
+                                model = modelName,
                                 videoName = "",
                                 intervalMs = intervalMs,
                                 totalFrames = totalFrames,

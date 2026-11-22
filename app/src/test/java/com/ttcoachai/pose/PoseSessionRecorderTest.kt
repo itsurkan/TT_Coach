@@ -13,8 +13,20 @@ import java.util.zip.GZIPInputStream
 
 class PoseSessionRecorderTest {
 
+    private val MODEL = "mediapipe-pose-lite-gpu"
+
     @get:Rule
     val tempFolder = TemporaryFolder()
+
+    @Test
+    fun headerStampsTheModelNamePassedIn() = runBlocking {
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), "mediapipe-pose-full-cpu")
+        recorder.start(videoWidth = 640, videoHeight = 480)
+        recorder.onFrame(coco17Frame(), timestampMs = 0L)
+        val finalFile = recorder.finish()
+        requireNotNull(finalFile)
+        assertEquals("mediapipe-pose-full-cpu", PoseJsonV2Parser.parse(gunzip(finalFile)).model)
+    }
 
     private fun coco17Frame(seed: Float = 0.5f): List<Keypoint2D> =
         (0 until 17).map { Keypoint2D(x = seed, y = seed, score = 0.9f) }
@@ -24,7 +36,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun framesWrittenThenFinishProducesValidFile() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         for (i in 0 until 5) {
             recorder.onFrame(coco17Frame(), timestampMs = i * 20L)
@@ -41,7 +53,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun capStopsAcceptingFramesButFinishStillWorks() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         for (i in 0 until PoseSessionRecorder.MAX_FRAMES + 5) {
             recorder.onFrame(coco17Frame(), timestampMs = i * 20L)
@@ -55,7 +67,7 @@ class PoseSessionRecorderTest {
     @Test
     fun abortDeletesTempFileAndLeavesNothingBehind() = runBlocking {
         val dir = tempFolder.newFolder()
-        val recorder = PoseSessionRecorder(dir)
+        val recorder = PoseSessionRecorder(dir, MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         recorder.abort()
@@ -64,7 +76,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun onFrameAfterFinishDoesNotThrowAndDoesNotAlterOutput() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         for (i in 0 until 5) {
             recorder.onFrame(coco17Frame(), timestampMs = i * 20L)
@@ -81,7 +93,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun onFrameAfterAbortDoesNotThrow() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         recorder.abort()
@@ -91,7 +103,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun secondFinishReturnsNull() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         val first = recorder.finish()
@@ -107,7 +119,7 @@ class PoseSessionRecorderTest {
         // an in-progress session: the temp file disappears out from under the recorder before
         // finish() runs. This must degrade to null, not throw.
         val dir = tempFolder.newFolder()
-        val recorder = PoseSessionRecorder(dir)
+        val recorder = PoseSessionRecorder(dir, MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         kotlinx.coroutines.delay(50) // let the single-thread writer actually create the temp file
@@ -122,7 +134,7 @@ class PoseSessionRecorderTest {
         // Distinguishes the null-degrade above from a real write failure, which must still
         // surface rather than silently swallow.
         val dir = tempFolder.newFolder()
-        val recorder = PoseSessionRecorder(dir)
+        val recorder = PoseSessionRecorder(dir, MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         kotlinx.coroutines.delay(50)
@@ -142,7 +154,7 @@ class PoseSessionRecorderTest {
 
     @Test
     fun finishAfterAbortShortCircuitsRatherThanThrowing() = runBlocking {
-        val recorder = PoseSessionRecorder(tempFolder.newFolder())
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
         recorder.start(videoWidth = 640, videoHeight = 480)
         recorder.onFrame(coco17Frame(), timestampMs = 0L)
         recorder.abort()

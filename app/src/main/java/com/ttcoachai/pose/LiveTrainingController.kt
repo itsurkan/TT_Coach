@@ -231,8 +231,9 @@ class LiveTrainingController(
      * nothing attached to [container] in that case.
      */
     fun start(): Boolean {
+        val variant = settingsManager.getPoseBackendVariant()
         val activeBackend = try {
-            PoseBackendFactory.create(activity)
+            PoseBackendFactory.create(activity, variant)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to construct pose backend", e)
             return false
@@ -264,7 +265,7 @@ class LiveTrainingController(
         voiceController = voice
 
         if (settingsManager.isPoseUploadEnabled()) {
-            poseRecorder = PoseSessionRecorder(PoseSessionRecorder.cacheDir(activity))
+            poseRecorder = PoseSessionRecorder(PoseSessionRecorder.cacheDir(activity), variant.modelLabel())
         }
 
         analysisExecutor = Executors.newSingleThreadExecutor()
