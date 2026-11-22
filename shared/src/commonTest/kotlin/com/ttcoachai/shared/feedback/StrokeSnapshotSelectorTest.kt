@@ -211,6 +211,8 @@ class StrokeSnapshotSelectorTest {
             CorrectionType.WRIST,
             CorrectionType.CONTACT_HEIGHT,
             CorrectionType.ELBOW_POSITION,
+            CorrectionType.ELBOW_BEND,
+            CorrectionType.ELBOW_WINDUP,
             CorrectionType.KNEE_BEND,
             CorrectionType.BODY_ROTATION
         )) {

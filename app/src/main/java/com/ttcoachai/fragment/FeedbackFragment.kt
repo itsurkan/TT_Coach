@@ -73,6 +73,7 @@ class FeedbackFragment : Fragment() {
             R.id.chip_elbow to CorrectionType.ELBOW_POSITION,
             R.id.chip_knee_bend to CorrectionType.KNEE_BEND,
             R.id.chip_elbow_bend to CorrectionType.ELBOW_BEND,
+            R.id.chip_elbow_windup to CorrectionType.ELBOW_WINDUP,
             R.id.chip_posture to CorrectionType.POSTURE,
             R.id.chip_speed to CorrectionType.STROKE_SPEED,
         )

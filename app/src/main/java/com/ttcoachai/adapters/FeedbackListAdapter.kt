@@ -68,6 +68,7 @@ class FeedbackListAdapter(
             CorrectionType.CONTACT_HEIGHT -> R.string.live_fb_contact_height
             CorrectionType.ELBOW_POSITION -> R.string.live_fb_elbow_position
             CorrectionType.ELBOW_BEND -> R.string.live_fb_elbow_bend
+            CorrectionType.ELBOW_WINDUP -> R.string.live_fb_elbow_windup
             CorrectionType.STROKE_SPEED -> R.string.live_fb_stroke_speed
             CorrectionType.FOLLOW_THROUGH -> R.string.live_fb_follow_through
             CorrectionType.KNEE_BEND -> R.string.live_fb_knee_bend

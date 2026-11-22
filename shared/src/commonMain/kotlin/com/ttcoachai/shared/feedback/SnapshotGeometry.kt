@@ -111,7 +111,7 @@ object SnapshotGeometry {
             showArc = false
         )
 
-        CorrectionType.ELBOW_BEND -> SnapshotHighlight(
+        CorrectionType.ELBOW_BEND, CorrectionType.ELBOW_WINDUP -> SnapshotHighlight(
             jointTriple = Triple(SHOULDER_R, ELBOW, WRIST),   // elbow flexion arc
             highlightJoints = listOf(SHOULDER_R, ELBOW, WRIST),
             showArc = true

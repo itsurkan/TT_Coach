@@ -58,3 +58,21 @@ describe('voiceProfileOf', () => {
     })
   })
 })
+
+describe('elbow_windup / elbow_work phrases (ported verbatim to Kotlin VoicePresetCatalog)', () => {
+  const WINDUP = { en: 'Open your elbow more in the backswing', uk: 'Розкривай лікоть на замаху' }
+  const WORK = { en: 'Use your forearm more', uk: 'Активніше працюй передпліччям' }
+  it('uses the same D5 text in every preset, both directions', () => {
+    for (const p of PRESETS) {
+      for (const lang of LANGS) {
+        const c = p.phrases[lang].cues
+        expect(c.elbow_windup, `${p.id}/${lang}`).toEqual({ up: WINDUP[lang], down: WINDUP[lang] })
+        expect(c.elbow_work, `${p.id}/${lang}`).toEqual({ up: WORK[lang], down: WORK[lang] })
+      }
+    }
+  })
+  it('stay out of VOICE_METRIC_KEYS', () => {
+    expect(VOICE_METRIC_KEYS).not.toContain('elbow_windup')
+    expect(VOICE_METRIC_KEYS).not.toContain('elbow_work')
+  })
+})

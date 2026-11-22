@@ -82,7 +82,17 @@ object CoreMessageTemplates {
             TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW, FeedbackLang.EN) to
                 "Less rotation than your usual — open up and rotate through the ball",
             TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW, FeedbackLang.UA) to
-                "Скрутка менша, ніж зазвичай — розкрийся і прокрути корпус крізь мʼяч"
+                "Скрутка менша, ніж зазвичай — розкрийся і прокрути корпус крізь мʼяч",
+
+            // Lower-bound-only cues (CueSidePolicy): TOO_HIGH is unreachable and relies on the fallback.
+            TemplateKey(DrillMetrics.METRIC_ELBOW_WINDUP, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Open your elbow more in the backswing",
+            TemplateKey(DrillMetrics.METRIC_ELBOW_WINDUP, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Розкривай лікоть на замаху",
+            TemplateKey(DrillMetrics.METRIC_ELBOW_WORK, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Use your forearm more",
+            TemplateKey(DrillMetrics.METRIC_ELBOW_WORK, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Активніше працюй передпліччям",
         ),
         positiveMessages = mapOf(
             FeedbackLang.EN to "Good rep — keep that rhythm",

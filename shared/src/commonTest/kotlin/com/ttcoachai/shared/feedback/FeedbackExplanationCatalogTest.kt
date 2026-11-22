@@ -93,4 +93,14 @@ class FeedbackExplanationCatalogTest {
         assertTrue(en.title.contains("Technique", ignoreCase = true))
         assertTrue(ua.title.contains("Техніка", ignoreCase = true))
     }
+
+    @Test
+    fun everyRtmCorrectionTypeHasBothLanguagesInTable() {
+        for (type in com.ttcoachai.shared.models.CorrectionTypeAvailability.RTM) {
+            for (lang in FeedbackLang.entries) {
+                // explain() reads TABLE via getValue: a missing entry throws here instead of crashing in the app
+                assertTrue(FeedbackExplanationCatalog.explain(type, lang).title.isNotBlank(), "$type/$lang")
+            }
+        }
+    }
 }

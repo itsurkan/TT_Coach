@@ -104,16 +104,30 @@ object FeedbackExplanationCatalog {
         ),
         CorrectionType.ELBOW_BEND to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
-                title = "Elbow Bend",
-                whatItChecks = "How bent your elbow is (the shoulder-elbow-wrist angle) at contact, compared with your own usual bend.",
-                whyItMatters = "The amount of elbow bend sets your reach and the whip through the ball — an arm that's too straight or too folded changes where and how cleanly you strike, and makes the stroke harder to repeat.",
-                howToFix = "Keep a consistent, slightly bent elbow through the swing — not locked straight, not collapsed tight — and let the same shape repeat rep to rep."
+                title = "Elbow work",
+                whatItChecks = "How much your elbow closes between the wind-up and the finish, compared with your own usual. A low value means the arm stays open and the forearm isn't working.",
+                whyItMatters = "The forearm is where much of the whip comes from. If the elbow barely closes through the stroke, the arm is moving as one stiff lever and you lose pace and touch.",
+                howToFix = "Let the elbow fold as you swing through and let the forearm drive the racket — relaxed, not forced — so the elbow closes more from wind-up to finish."
             ),
             FeedbackLang.UA to FeedbackExplanation(
-                title = "Згин ліктя",
-                whatItChecks = "Наскільки зігнутий твій лікоть (кут плече-лікоть-зап'ястя) у момент контакту, порівняно з твоїм звичним згином.",
-                whyItMatters = "Ступінь згину ліктя задає твій вимах і \"батіг\" крізь м'яч — надто пряма чи надто складена рука змінює точку й чистоту удару та ускладнює його повторення.",
-                howToFix = "Тримай стабільний, трохи зігнутий лікоть протягом усього удару — не випрямляй у замок і не складай надто щільно — і повторюй ту саму форму від разу до разу."
+                title = "Робота ліктя",
+                whatItChecks = "Наскільки лікоть згинається між замахом і завершенням порівняно з твоїм звичним. Низьке значення означає, що рука лишається розкритою і передпліччя не працює.",
+                whyItMatters = "Значна частина \"батога\" береться з передпліччя. Якщо лікоть майже не складається під час удару, рука рухається як один жорсткий важіль — ти втрачаєш швидкість і відчуття м'яча.",
+                howToFix = "Дозволь ліктю складатися під час удару й нехай передпліччя веде ракетку — вільно, без напруги — тоді лікоть більше згинатиметься від замаху до завершення."
+            )
+        ),
+        CorrectionType.ELBOW_WINDUP to mapOf(
+            FeedbackLang.EN to FeedbackExplanation(
+                title = "Elbow at wind-up",
+                whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing.",
+                whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed.",
+                howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball."
+            ),
+            FeedbackLang.UA to FeedbackExplanation(
+                title = "Лікоть на замаху",
+                whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару.",
+                whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості.",
+                howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч."
             )
         ),
         CorrectionType.STROKE_SPEED to mapOf(

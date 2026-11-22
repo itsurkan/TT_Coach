@@ -156,8 +156,8 @@ object StrokeSnapshotSelector {
     /**
      * Dispatches to the appropriate frame-selection strategy for a given [CorrectionType]:
      * - [CorrectionType.WRIST], [CorrectionType.CONTACT_HEIGHT], [CorrectionType.ELBOW_POSITION],
-     *   [CorrectionType.ELBOW_BEND], [CorrectionType.KNEE_BEND], [CorrectionType.POSTURE],
-     *   [CorrectionType.BODY_ROTATION] -> [contactFrameIndex] (these are all measured at contact).
+     *   [CorrectionType.ELBOW_BEND], [CorrectionType.ELBOW_WINDUP], [CorrectionType.KNEE_BEND], [CorrectionType.POSTURE],
+     *   [CorrectionType.BODY_ROTATION] -> [contactFrameIndex] (legacy 3D path only — the 2D live path picks snapshot slots from RepEvent; these are all measured at contact).
      * - [CorrectionType.FOLLOW_THROUGH] -> [followThroughFrameIndex].
      * - [CorrectionType.STROKE_SPEED], [CorrectionType.GENERAL] -> [bestSnapshotFrameIndex].
      */
@@ -166,6 +166,7 @@ object StrokeSnapshotSelector {
         CorrectionType.CONTACT_HEIGHT,
         CorrectionType.ELBOW_POSITION,
         CorrectionType.ELBOW_BEND,
+        CorrectionType.ELBOW_WINDUP,
         CorrectionType.KNEE_BEND,
         CorrectionType.POSTURE,
         CorrectionType.BODY_ROTATION -> contactFrameIndex(frames)

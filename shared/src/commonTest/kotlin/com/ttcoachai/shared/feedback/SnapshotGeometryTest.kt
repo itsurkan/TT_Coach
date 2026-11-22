@@ -154,6 +154,13 @@ class SnapshotGeometryTest {
     }
 
     @Test
+    fun highlightFor_elbowWindup_sameElbowArcAsElbowBend() {
+        val h = SnapshotGeometry.highlightFor(CorrectionType.ELBOW_WINDUP)
+        assertEquals(SnapshotGeometry.highlightFor(CorrectionType.ELBOW_BEND), h)
+        assertTrue(h.showArc)
+    }
+
+    @Test
     fun highlightFor_general_noArc_emptyHighlights() {
         val highlight = SnapshotGeometry.highlightFor(CorrectionType.GENERAL)
         assertEquals(false, highlight.showArc)
@@ -169,7 +176,8 @@ class SnapshotGeometryTest {
                 CorrectionType.WRIST,
                 CorrectionType.FOLLOW_THROUGH,
                 CorrectionType.KNEE_BEND,
-                CorrectionType.ELBOW_BEND
+                CorrectionType.ELBOW_BEND,
+                CorrectionType.ELBOW_WINDUP
             ),
             arcTypes.toSet()
         )

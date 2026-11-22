@@ -943,7 +943,8 @@
     <string name="correction_rotation">Rotation</string>
     <string name="correction_elbow">Elbow Position</string>
     <string name="correction_knee_bend">Knee Bend</string>
-    <string name="correction_elbow_bend">Elbow Bend</string>
+    <string name="correction_elbow_bend">Elbow work</string>
+    <string name="correction_elbow_windup">Elbow at wind-up</string>
     <string name="correction_posture">Posture</string>
     <string name="correction_speed">Speed</string>
     <!-- Detection 11b -->
@@ -1070,7 +1071,8 @@
     <string name="focus_elbow_position">Elbow position</string>
     <string name="focus_stroke_speed">Stroke speed</string>
     <string name="focus_knee_bend">Knee bend</string>
-    <string name="focus_elbow_bend">Elbow bend</string>
+    <string name="focus_elbow_bend">Elbow work</string>
+    <string name="focus_elbow_windup">Elbow at wind-up</string>
     <string name="focus_posture">Posture</string>
     <string name="focus_general">General technique</string>
 
@@ -1117,7 +1119,8 @@
     <string name="live_fb_stroke_speed">Stroke speed</string>
     <string name="live_fb_follow_through">Follow-through</string>
     <string name="live_fb_knee_bend">Knee bend</string>
-    <string name="live_fb_elbow_bend">Elbow bend</string>
+    <string name="live_fb_elbow_bend">Elbow work</string>
+    <string name="live_fb_elbow_windup">Elbow at wind-up</string>
     <string name="live_fb_posture">Posture</string>
     <string name="live_fb_general">Technique</string>
     <string name="feedback_explanation_sheet_title">Why was this flagged?</string>

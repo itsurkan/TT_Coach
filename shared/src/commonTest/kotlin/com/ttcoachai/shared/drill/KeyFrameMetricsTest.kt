@@ -93,15 +93,14 @@ class KeyFrameMetricsTest {
 
     @Test fun outOfBoundsElbowSampleIsDroppedBeforeTheDifference() {
         // finish window 14..16: frame 15 = 10 deg (below 20 bound, also the highest wrist -> finish=15),
-        // frames 14 (140 background) and 16 = 80. Median of the two sane samples = 110, never 10.
+        // frames 14 and 16 = 80. The 10 deg sample is dropped, so follow-through = 80 (never 10 or a mix).
         val m = extract(frames(finishTheta = { if (it == 15) 10.0 else if (it == 16) 80.0 else 80.0 }))
         val ft = m.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D)
-        assertTrue(ft >= 20.0, "10 deg sample must be dropped, got $ft")
+        assertEquals(80.0, ft, 0.5, "10 deg sample must be dropped, got $ft")
         assertEquals(m.getValue(DrillMetrics.METRIC_ELBOW_WINDUP) - ft, m.getValue(DrillMetrics.METRIC_ELBOW_WORK), 1e-9)
     }
 
     @Test fun emptyFramesYieldNothing() {
         assertTrue(KeyFrameMetrics.extract(emptyList(), stroke, Handedness.RIGHT, 1f, 20L).isEmpty())
-        assertFalse(false)
     }
 }

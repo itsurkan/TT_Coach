@@ -7,12 +7,13 @@ import kotlin.test.assertTrue
 
 class CorrectionTypeAvailabilityTest {
     @Test
-    fun `visibleFor(true) returns exactly the 7-element RTM set`() {
+    fun `visibleFor(true) returns exactly the 8-element RTM set`() {
         val rtmSet = CorrectionTypeAvailability.visibleFor(true)
-        assertEquals(7, rtmSet.size)
+        assertEquals(8, rtmSet.size)
         assertEquals(
             setOf(
                 CorrectionType.ELBOW_BEND,
+                CorrectionType.ELBOW_WINDUP,
                 CorrectionType.ELBOW_POSITION,
                 CorrectionType.BODY_ROTATION,
                 CorrectionType.POSTURE,

@@ -43,6 +43,7 @@ class TrainingUIController(
             binding.drillMenu.chipElbow to CorrectionType.ELBOW_POSITION,
             binding.drillMenu.chipKneeBend to CorrectionType.KNEE_BEND,
             binding.drillMenu.chipElbowBend to CorrectionType.ELBOW_BEND,
+            binding.drillMenu.chipElbowWindup to CorrectionType.ELBOW_WINDUP,
             binding.drillMenu.chipPosture to CorrectionType.POSTURE,
             binding.drillMenu.chipSpeed to CorrectionType.STROKE_SPEED,
         )

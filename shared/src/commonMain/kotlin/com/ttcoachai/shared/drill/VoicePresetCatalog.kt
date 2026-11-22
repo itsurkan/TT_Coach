@@ -21,7 +21,8 @@ package com.ttcoachai.shared.drill
  * Metric-key vocabulary check (see task report for full detail): the runtime
  * metric keys this pipeline actually produces are [DrillMetrics.ALL_KEYS]
  * (`elbow_angle`, `shoulder_angle`, `knee_bend`, `torso_lean`,
- * `follow_through_angle_2d`, `stroke_speed`, `coil_ratio`) — `shoulder_tilt`
+ * `follow_through_angle_2d`, `stroke_speed`, `coil_ratio`, `elbow_windup`, `elbow_work`;
+ * the two elbow keys are lower-only cues, `up` == `down`) — `shoulder_tilt`
  * is no longer part of [DrillMetrics.ALL_KEYS] but its preset entries stay
  * below (still valid text, still matches voiceStyle.ts; harmless to keep).
  * voiceStyle.ts's `MetricKey` union additionally has `hip_flexion` (a metric

@@ -11,7 +11,7 @@ import type { Phase } from './drillMetrics'
 
 export type MetricKey =
   | 'elbow_angle' | 'shoulder_angle' | 'knee_bend' | 'torso_lean' | 'shoulder_tilt' | 'hip_flexion'
-  | 'follow_through_angle_2d' | 'stroke_speed' | 'coil_ratio'
+  | 'follow_through_angle_2d' | 'stroke_speed' | 'coil_ratio' | 'elbow_windup' | 'elbow_work'
 
 /**
  * The coachable metrics (drive both the table and the voice), fixed order for tie stability.
@@ -84,6 +84,8 @@ const PLAYFUL_EN: PhraseSet = {
     follow_through_angle_2d: { up: 'shorten the follow-through a touch', down: 'finish a little higher' },
     stroke_speed: { up: 'ease off the speed a touch', down: 'swing with a bit more pace' },
     coil_ratio: { up: 'ease off the rotation a touch', down: 'rotate through the ball a bit more' },
+    elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
+    elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
   phaseCues: {
     elbow_angle: {
@@ -120,6 +122,8 @@ const PLAYFUL_UK: PhraseSet = {
     follow_through_angle_2d: { up: 'трохи коротший фініш', down: 'завершуй трохи вище' },
     stroke_speed: { up: 'трохи скинь швидкість', down: 'додай швидкості удару' },
     coil_ratio: { up: 'трохи менше крутись', down: 'розкручуйся у мʼяч трохи більше' },
+    elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
+    elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },
   phaseCues: {
     elbow_angle: {
@@ -157,6 +161,8 @@ const STRICT_EN: PhraseSet = {
     follow_through_angle_2d: { up: 'shorten the follow-through', down: 'finish higher' },
     stroke_speed: { up: 'ease off the speed', down: 'swing faster' },
     coil_ratio: { up: 'reduce the rotation', down: 'rotate more through the ball' },
+    elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
+    elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
   phaseCues: {
     elbow_angle: {
@@ -193,6 +199,8 @@ const STRICT_UK: PhraseSet = {
     follow_through_angle_2d: { up: 'коротший завершальний рух', down: 'завершуй вище' },
     stroke_speed: { up: 'зменш швидкість', down: 'бий швидше' },
     coil_ratio: { up: 'менше обертання тулуба', down: 'більше розкручуйся у мʼяч' },
+    elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
+    elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },
   phaseCues: {
     elbow_angle: {
@@ -230,6 +238,8 @@ const EFFICIENT_EN: PhraseSet = {
     follow_through_angle_2d: { up: 'shorten follow-through', down: 'finish higher' },
     stroke_speed: { up: 'slow down', down: 'swing faster' },
     coil_ratio: { up: 'less rotation', down: 'rotate more' },
+    elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
+    elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
   phaseCues: {
     elbow_angle: {
@@ -266,6 +276,8 @@ const EFFICIENT_UK: PhraseSet = {
     follow_through_angle_2d: { up: 'коротший фініш', down: 'вище фініш' },
     stroke_speed: { up: 'повільніше', down: 'швидше' },
     coil_ratio: { up: 'менше обертання', down: 'більше розкрутки' },
+    elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
+    elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },
   phaseCues: {
     elbow_angle: {

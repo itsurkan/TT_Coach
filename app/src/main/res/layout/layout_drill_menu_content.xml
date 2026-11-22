@@ -456,6 +456,14 @@
                     android:text="@string/correction_elbow_bend" />
 
                 <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_elbow_windup"
+                    style="@style/TTC.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/correction_elbow_windup" />
+
+                <com.google.android.material.chip.Chip
                     android:id="@+id/chip_elbow"
                     style="@style/TTC.Chip.Filter"
                     android:layout_width="wrap_content"

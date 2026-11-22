@@ -18,6 +18,7 @@ import com.ttcoachai.pose.LiveTrainingController
 import com.ttcoachai.repository.PersonalBaselineRepository
 import com.ttcoachai.work.PoseUploadQueue
 import java.io.File
+import com.ttcoachai.shared.models.BaselineCompatibility
 import com.ttcoachai.shared.models.ExerciseParameters
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PersonalBaseline
@@ -207,6 +208,9 @@ class TrainingActivity : BaseActivity() {
                 // A baseline calibrated for the other hand is meaningless for this player: treat as
                 // "no baseline" so the calibration-required flow re-gates. Legacy rows = right.
                 ?.takeIf { Handedness.baselineMatches(it.drillerHandedness, SettingsManager(this@TrainingActivity).playingHandedness()) }
+                // A baseline calibrated before key-frame sampling (no elbow_windup) holds stats from other
+                // frames: treat as absent so the calibration-required gate fires. Standard mode never loads it.
+                ?.takeIf { BaselineCompatibility.usesKeyFrameMetrics(it) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

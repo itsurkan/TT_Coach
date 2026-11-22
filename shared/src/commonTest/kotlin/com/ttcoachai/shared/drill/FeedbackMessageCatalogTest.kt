@@ -68,4 +68,13 @@ class FeedbackMessageCatalogTest {
                 FeedbackMessageCatalog.format(cue(DrillMetrics.METRIC_ELBOW_ANGLE, CueDirection.TOO_LOW), FeedbackLang.EN)
         )
     }
+
+    @Test
+    fun elbowWindupAndWorkTooLowHaveDedicatedText() {
+        fun low(key: String, lang: FeedbackLang) = FeedbackMessageCatalog.format(cue(key, CueDirection.TOO_LOW), lang)
+        assertTrue(low(DrillMetrics.METRIC_ELBOW_WINDUP, FeedbackLang.EN).startsWith("Open your elbow more in the backswing"))
+        assertTrue(low(DrillMetrics.METRIC_ELBOW_WINDUP, FeedbackLang.UA).startsWith("Розкривай лікоть на замаху"))
+        assertTrue(low(DrillMetrics.METRIC_ELBOW_WORK, FeedbackLang.EN).startsWith("Use your forearm more"))
+        assertTrue(low(DrillMetrics.METRIC_ELBOW_WORK, FeedbackLang.UA).startsWith("Активніше працюй передпліччям"))
+    }
 }

@@ -112,11 +112,12 @@ class LiveTrainingController(
          * Each RTM metric now has a dedicated 1:1 mapping after Task 8 introduced dedicated
          * CorrectionType buckets (ELBOW_BEND, POSTURE, FOLLOW_THROUGH, STROKE_SPEED) to match
          * the derived metrics and distinct coaching feedback per-metric. Unmapped keys
-         * (including the dropped shoulder_tilt, no longer coached) fall to GENERAL.
+         * (including the dropped shoulder_tilt and the retired elbow_angle, no longer coached) fall to GENERAL.
          */
         internal fun mapMetricToCorrectionType(metricKey: String?): CorrectionType = when (metricKey) {
             null -> CorrectionType.GENERAL
-            "elbow_angle" -> CorrectionType.ELBOW_BEND               // forearm flexion (shoulder-elbow-wrist)
+            "elbow_work" -> CorrectionType.ELBOW_BEND                 // elbow closing wind-up -> finish
+            "elbow_windup" -> CorrectionType.ELBOW_WINDUP             // elbow angle at wind-up
             "shoulder_angle" -> CorrectionType.ELBOW_POSITION         // upper-arm vs torso (hip-shoulder-elbow)
             "torso_lean" -> CorrectionType.POSTURE                    // spine vs vertical
             "knee_bend" -> CorrectionType.KNEE_BEND

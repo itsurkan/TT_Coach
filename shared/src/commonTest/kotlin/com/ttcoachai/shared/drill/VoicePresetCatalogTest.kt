@@ -174,4 +174,29 @@ class VoicePresetCatalogTest {
         val phrase = VoicePresetCatalog.praise("preset-efficient", FeedbackLang.UA) { 2 }!! // EFFICIENT_UK.praise = ['чисто', 'так', 'добре']
         assertEquals("uk__1hdpfsb", VoiceClipKeys.clipKey(VoicePresetCatalog.langCode(FeedbackLang.UA), phrase))
     }
+
+    // ---- elbow_windup / elbow_work: identical text across presets, both directions (voiceStyle.ts) ----
+
+    @Test
+    fun elbowWindupAndWorkMatchVoiceStyleTsInEveryPreset() {
+        val expected = mapOf(
+            FeedbackLang.EN to mapOf(
+                DrillMetrics.METRIC_ELBOW_WINDUP to "Open your elbow more in the backswing",
+                DrillMetrics.METRIC_ELBOW_WORK to "Use your forearm more"
+            ),
+            FeedbackLang.UA to mapOf(
+                DrillMetrics.METRIC_ELBOW_WINDUP to "Розкривай лікоть на замаху",
+                DrillMetrics.METRIC_ELBOW_WORK to "Активніше працюй передпліччям"
+            )
+        )
+        for (preset in listOf("preset-playful", "preset-strict", "preset-efficient")) {
+            for ((lang, byKey) in expected) {
+                for ((key, text) in byKey) {
+                    for (dir in CueDirection.entries) {
+                        assertEquals(text, VoicePresetCatalog.phraseFor(preset, lang, cue(key, dir)), "$preset/$lang/$key/$dir")
+                    }
+                }
+            }
+        }
+    }
 }

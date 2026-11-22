@@ -20,9 +20,25 @@ class LiveTrainingControllerTest {
     }
 
     @Test
-    fun mapMetricToCorrectionType_elbowAngle_isElbowBend() {
+    fun mapMetricToCorrectionType_elbowWork_isElbowBend() {
         assertEquals(
             CorrectionType.ELBOW_BEND,
+            LiveTrainingController.mapMetricToCorrectionType("elbow_work")
+        )
+    }
+
+    @Test
+    fun mapMetricToCorrectionType_elbowWindup_isElbowWindup() {
+        assertEquals(
+            CorrectionType.ELBOW_WINDUP,
+            LiveTrainingController.mapMetricToCorrectionType("elbow_windup")
+        )
+    }
+
+    @Test
+    fun mapMetricToCorrectionType_retiredElbowAngle_isGeneral() {
+        assertEquals(
+            CorrectionType.GENERAL,
             LiveTrainingController.mapMetricToCorrectionType("elbow_angle")
         )
     }
@@ -117,7 +133,7 @@ class LiveTrainingControllerTest {
 
     @Test
     fun synthesizeAnalysisResult_preciseCue_scoresZero() {
-        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("elbow_angle"))))!!
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("elbow_work"))))!!
         assertEquals(0f, result.overallScore, 0.001f)
     }
 
@@ -126,7 +142,7 @@ class LiveTrainingControllerTest {
         assertEquals(null, LiveTrainingController.synthesizeAnalysisResult(rep(placementOk = false)))
         assertEquals(
             null,
-            LiveTrainingController.synthesizeAnalysisResult(rep(false, listOf(cue("elbow_angle"))))
+            LiveTrainingController.synthesizeAnalysisResult(rep(false, listOf(cue("elbow_work"))))
         )
     }
 
