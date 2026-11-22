@@ -328,6 +328,8 @@ class TrainingActivity : BaseActivity() {
     }
 
     private fun startTraining() {
+        // The manager is a process-wide singleton: wipe the previous session's counts/captures.
+        stateManager.reset()
         stateManager.startTraining()
         uiController.updateUIForTrainingState(true)
     }

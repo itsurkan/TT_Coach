@@ -269,11 +269,15 @@ class TrainingStateManager internal constructor(private val context: Context) {
     fun getStrokeCount(): Int = synchronized(lock) { SessionStatsCalculator.totalHits(analysisResults) }
     fun getGoodStrokesCount(): Int = synchronized(lock) { SessionStatsCalculator.goodStrokesCount(analysisResults) }
     
+    /** Per-session wipe. Call exactly once when a NEW session starts (not on resume). */
     fun reset() = synchronized(lock) {
         isTrainingActive = false
         feedbackHistory.clear()
         analysisResults.clear()
         feedbackTypeCounts.clear()
+        feedbackItemsHistory.clear()
+        repPoseHistory.clear()
+        currentFeedbackItems = listOf()
         consecutiveGoodStrokes = 0
         excludedReps = 0
         startTime = 0

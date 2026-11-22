@@ -197,5 +197,51 @@ class TrainingStateManagerTest {
         stateManager.flagLatestRepPose(CorrectionType.POSTURE)
         assertTrue(stateManager.getRepPoses().isEmpty())
     }
+
+    // ---- per-session reset (singleton must not accumulate across sessions) ----
+
+    private fun fillSession() {
+        stateManager.startTraining()
+        stateManager.addAnalysisResult(AnalysisResult(overallScore = 80.0f))
+        stateManager.addFeedback("x")
+        stateManager.addFeedbackItems(listOf(com.ttcoachai.shared.models.FeedbackItem("m", CorrectionType.POSTURE)))
+        stateManager.addRepPoses(atMs = 1L, start = kp(0f), end = kp(0f))
+        stateManager.addExcludedRep()
+    }
+
+    @Test
+    fun testResetClearsAllPerSessionState() {
+        fillSession()
+        stateManager.stopTraining()
+        stateManager.reset()
+        assertEquals(0, stateManager.getStrokeCount())
+        assertEquals(0, stateManager.getFlaggedTotal())
+        assertTrue(stateManager.getRepPoses().isEmpty())
+        assertTrue(stateManager.getLatestFeedbackItems().isEmpty())
+        assertTrue(stateManager.getFeedbackHistory().isEmpty())
+        assertEquals(0, stateManager.getExcludedReps())
+    }
+
+    @Test
+    fun testSecondSessionStartsFromZero() {
+        fillSession()
+        stateManager.stopTraining()
+        stateManager.reset()
+        stateManager.startTraining()
+        stateManager.addAnalysisResult(AnalysisResult(overallScore = 70.0f))
+        assertEquals(1, stateManager.getStrokeCount())
+        assertTrue(stateManager.getRepPoses().isEmpty())
+        assertEquals(0, stateManager.getExcludedReps())
+    }
+
+    @Test
+    fun testPauseResumeKeepsCounts() {
+        fillSession()
+        stateManager.pauseTraining()
+        stateManager.resumeTraining()
+        assertEquals(1, stateManager.getStrokeCount())
+        assertEquals(1, stateManager.getRepPoses().size)
+        assertEquals(1, stateManager.getExcludedReps())
+    }
 }
 
