@@ -112,6 +112,12 @@ views) rather than measuring the camera's actual angle, and the resulting
 protocol-compliant side-view footage before treating the number as a true
 measurement. `andrii_1_poses_mediapipe_lite.json` (not shot to protocol) is still
 expected to read high under the new aggregation — see harness output.
+**Live gate was silently disabled until 2026-11-22:** `LiveTrainingController.ensureSession` and
+`LiveDrillActivity` hard-coded `cameraYawDeg = 0f`, so the per-rep yaw gate never ran live (found in the
+2026-11-22 device smoke; `LiveCalibrationActivity` already passed `null`). Unpinned in `783cadb`, `382e576`: on smoke
+run2 the 6 post-turn reps are now `placementOk=false`. **Known one-rep lag, PARKED:** the first post-turn rep
+still passes (p20 over lookback+stroke still contains pre-turn side-on frames). Mid-session placement is now
+also covered by the monitor (L-56).
 **Refs:** `CameraAngleEstimator.kt`; `CameraAngleEstimatorTest.kt`;
 `ForehandDriveEndToEndTest.kt`; `CalibrationDiagnosticsHarness.kt`; commit `ed2c739`
 (original); 2026-09-16 fix commit.
@@ -317,7 +323,7 @@ from — is a real E2E behavioural guarantee, not a footage-specific number, so 
 moves rather than staying `@Ignore`d) and runs, unignored, with numbers re-measured
 on `video_3_rtm` in the test's own KDoc.
 
-### L-43 · `ShippedBaselines.FOREHAND_ANDRII` was derived under the pre-4b detector, now stale — `RESOLVED` (production references removed, object kept)
+### L-43 · `ShippedBaselines.FOREHAND_ANDRII` was derived under the pre-4b detector, now stale — `RESOLVED` (2026-11-22; the earlier 2026-08-16 "RESOLVED" was wrong)
 L-42's resolution changed which reps the detector finds and keeps (task 4b, 2026-08-16), but
 `ShippedBaselines.FOREHAND_ANDRII` — the hard-coded `PersonalBaseline` pasted from a one-time
 `ShippedBaselineDerivationHarness` run — was derived under the OLD gap-based `MovementDetector`
@@ -331,7 +337,17 @@ detector would no longer reproduce on the same source footage (`andrii_1`) — n
 camera framing" caveat like L-37, but a genuine detector-version mismatch between the numbers
 that were shipping and what re-running the (unchanged) derivation harness would now produce.
 
-**Resolved (task 6, 2026-08-16):** both roles are now gone from production code.
+**Status correction (2026-11-22):** the 2026-08-16 "RESOLVED" record below was FALSE. Production code still used
+`FOREHAND_ANDRII`/`defaultBands()` (`TTCoachApplication`, `TrainingActivity`), and the claimed
+replacements never existed: `BaselineRuleFactory.sigmaFromBand` was never written and
+`BandBaselineSynthesizer` was absent from the tree. Genuinely resolved 2026-11-22: `BandBaselineSynthesizer.fromBands`
+(mean=(lo+hi)/2, σ=(hi−lo)/4, σ floor 1e-3, repCount=100) is the σ-carrier in standard mode (the engine reads
+`metricStats[key].std` only; severity = distance outside band / σ) — `7e7d013`; defaults are now protocol-derived
+bands (`ShippedBaselines.protocolDefaultBands()`, see L-49) with a missing-drill-id launch falling back to them
+instead of a silent empty-band session — `7c8d53d`, `3779c95`; harness `5fe7dad`. `FOREHAND_ANDRII`/`defaultBands()` stay
+only for tests/harness and old-default comparison. The text below is the original (partly inaccurate) record.
+
+**Resolved (task 6, 2026-08-16) — INACCURATE, see correction above:** both roles are now gone from production code.
 `DrillFeedbackEngine`'s "standard"-mode severity fallback derives σ directly from the violated
 band's own width (`BaselineRuleFactory.sigmaFromBand`, `mean ± 2σ` convention) instead of a
 baseline's `metricStats`, and `TrainingActivity` synthesizes its σ-carrier `PersonalBaseline` from
@@ -553,6 +569,11 @@ bring-up, regression coverage of code paths) precisely because those uses don't 
 numbers it produces are representative technique. `video_3` and `video_4` are the current
 reference clips (protocol-compliant side view; see L-30/L-42/L-46's re-measurements, both
 already run on `video_3_rtm`/`video_4_rtm`).
+**Update 2026-11-22:** production no longer consumes any andrii-derived number. Shipped defaults come from
+`video_3`+`video_4` (MediaPipe-lite, `--interval 17`, pooled n=17 kept reps, |yaw| 2–7°) as
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS`; the Andrii seeded drill was retired (`seeded_drills_v2` deletes
+`custom_seed_forehand_andrii`). Derivation: [shipped-baseline-derivation.md](shipped-baseline-derivation.md)
+(+ `.uk.md`). Commits `5fe7dad`, `7c8d53d`, `3779c95`.
 L-43 already covers the specific fallout — `ShippedBaselines.FOREHAND_ANDRII`, a baseline
 object derived from `andrii_1`, going stale and being removed from production callers. This
 entry is the broader rule that L-43 is one instance of: it applies to any future
@@ -862,6 +883,41 @@ cueing. Proper fix candidates: robust stats (median/MAD) or a per-rep aggregate 
 key-count-aware threshold) instead of any-key 2σ.
 **Refs:** `BaselineDeriver.kt` (`findOutlierRepIndices`/`isOutlier`), `LiveCalibrationActivity.kt`
 (`MIN_REP_COUNT`), `CalibrationDiagnosticsHarness.kt`, L-25.
+
+### L-55 · Live drill emitted duplicate reps for one physical stroke — `RESOLVED` (2026-11-22)
+Smoke test: run1 live 32 reps vs batch 16; run2 76 vs batch 32. A stabilized rep whose peak differed by a
+frame from an already-emitted one passed the exact-peak-ts check. Fix: interval/watermark dedup in
+`LiveDrillSession` — skip a stabilized rep whose `peakTs <= lastEmittedEndMs` (post-fix run1 18 vs batch 16,
+run2 30 vs 32). Residual +2 on run1 not investigated.
+**Refs:** `LiveDrillSession.kt`; commits `0547235`, `1ce657e`.
+
+### L-56 · Camera-placement monitor thresholds are measured on one subject, one turn — `OPEN` (PROVISIONAL)
+`CameraPlacementMonitor`: window 2500 ms, minFrames 20, p20 apparent yaw, enter NOT_SIDE_ON at >20°, return to
+SIDE_ON at <15°. `PlacementGate` starts the session after 1500 ms continuous SIDE_ON (or "Start anyway"),
+never returns to waiting; mid-session NOT_SIDE_ON marks reps `placementOk=false`, suppresses cues, shows a
+banner plus a spoken "turn side-on" prompt throttled to 8 s (skipped while voice is busy). Pre-gate frames feed
+only overlay+monitor; recording starts at the gate. All numbers tuned on the single 2026-11-22 smoke
+subject/turn (`Videos/smoke_2026-11-22/`, git-ignored) — re-validate on more players, cameras, distances, and
+slow/partial turns (p20 shares L-25's yaw/body-rotation confound).
+**Refs:** `CameraPlacementMonitor.kt`, `PlacementGate`; commits `848513e`, `37fc971`, `70c3671`, `2739c02`.
+
+### L-57 · Session-review stat definitions (EXCLUDED / CLEAN / FLAGGED) — `ACCEPTED` (definition record)
+Rep state: **EXCLUDED** = `placementOk=false`; **CLEAN** = no generated cue on a precise-degree metric per
+`MetricPrecisionPolicy` (`stroke_speed`/`coil_ratio` cues never make an error); **FLAGGED** = otherwise.
+Accuracy = clean/(clean+flagged)×100; per-rep score 100/0. Excluded reps are not scored and not counted in
+`totalHits`; a live-only "N reps ignored — camera not side-on" summary shows them (not persisted). The verdict
+is persisted per `RepPoseCapture`. The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
+finding of inconsistent Review numbers.
+**Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
+
+### L-58 · Peak metrics are sampled at the wrist-speed peak, which is not observed contact — `OPEN` (design question)
+elbow/shoulder/knee/torso are read at the wrist-speed peak (median ±70 ms), assumed ≈ ball contact, but contact is
+unobserved (no ball). At the peak the joints move fastest and the wrist blurs, so timing jitter turns into
+degrees of noise. Candidate alternative: sample at drive start (loaded position, speed minimum) and drive end
+(finish) — quasi-static, coachable positions. Next step: extend `ProtocolBandsDerivationHarness` to print
+per-rep start/peak/end values and between-rep σ, then decide by numbers. Switching would need new bands,
+message wording, and re-calibration.
+**Refs:** `DrillMetrics.extractAtPeak`; `ProtocolBandsDerivationHarness`; L-36, L-05.
 
 ---
 

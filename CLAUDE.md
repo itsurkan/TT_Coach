@@ -1,6 +1,6 @@
 # TT_Coach_AI Development Guidelines
 
-Last updated: 2026-11-22 (market re-check under Phase 4). Read the "Current direction" section first — it overrides older context below.
+Last updated: 2026-11-22 (smoke fixes + camera placement gate; market re-check under Phase 4). Read the "Current direction" section first — it overrides older context below.
 
 ## Current direction — 2D PIVOT (2026-06-10, branch `2d`)
 
@@ -227,12 +227,15 @@ live-inference only.
 transfer to MediaPipe's — players must re-calibrate (no migration, deliberate).
 `pose_landmarker_lite.task` + `pose_landmarker_full.task` are git-committed and bundled in the APK.
 
-**Known limitations:** `PoseSessionRecorder.MODEL_NAME` still stamps `"rtmpose-m"` into uploaded
-session JSON (that file was on this task's must-NOT-change list — deferred; provenance-only impact,
-nothing parses the field). This change is **build-verified only** — no device smoke test this session;
+**Known limitations:** This change is **build-verified only** — no device smoke test this session;
 confirm the picker and all 3 live sites on a real phone before treating this as proven in the field.
 
 ## Training without calibration — shipped Andrii baseline (shipped 2026-07-29)
+
+> **Superseded 2026-11-22** (see "Smoke fixes + camera placement gate" below): the σ-carrier is now
+> `BandBaselineSynthesizer.fromBands`, defaults are protocol bands (`protocolDefaultBands()`), only
+> `custom_seed_forehand_general` is seeded, and the Andrii seeded drill is retired. `FOREHAND_ANDRII`/
+> `defaultBands()` remain for tests/harness only. Text below is history.
 
 The calibration gate is no longer universal: `CustomDrillEntity.referenceType` is finally read (the
 first production caller of `isCalibrationRequired`). `"standard"` (default) trains immediately —
@@ -272,6 +275,18 @@ blobs covering only 2 of 7 bands).
 three-scenario device smoke (seeded drill trains uncalibrated + gives voice feedback; an edited band
 takes effect; flipping a drill to baseline mode re-gates it) is still pending before treating this as
 field-proven.
+
+## Smoke fixes + camera placement gate (shipped 2026-11-22)
+
+Device smoke test (`Videos/smoke_2026-11-22/`, git-ignored) drove a batch of fixes; all logic in `shared/commonMain`.
+- **Duplicate live reps (L-55):** `LiveDrillSession` dedup is interval-based (`peakTs <= lastEmittedEndMs`) — `0547235`, `1ce657e`.
+- **Yaw gate unpinned (L-25):** live path passes `cameraYawDeg = null`; post-turn reps now `placementOk=false` (one-rep lag parked) — `783cadb`, `382e576`.
+- **Camera placement monitor (L-56):** `CameraPlacementMonitor` (2500 ms window, p20, enter >20°, return <15°) + `PlacementGate` (start after 1500 ms side-on or "Start anyway"; mid-session NOT_SIDE_ON → rep excluded, cues suppressed, banner + throttled spoken prompt). Thresholds PROVISIONAL (one subject) — `848513e`, `37fc971`, `70c3671`, `2739c02`.
+- **Review stats (L-57):** reps are EXCLUDED/CLEAN/FLAGGED; accuracy = clean/(clean+flagged); "Coached N" — `d863370`, `e6ed7cb`, `2211fdc`.
+- **Defaults (L-43/L-49):** σ-carrier `BandBaselineSynthesizer.fromBands` (`7e7d013`); protocol bands from `video_3`+`video_4` (knee 130–160 user-validated override), `seeded_drills_v2` retires the Andrii drill and per-metric merges the general row; missing drill id → standard + protocol bands (`5fe7dad`, `7c8d53d`, `3779c95`). Derivation: [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md).
+- **Dashboard:** weekly count from the week window, goal from settings, reload on resume, bars = real strokeCount with 10% floor (`507e748`, `3c3e0f6`).
+- **Upload model label:** session JSON `model` = `PoseBackendVariant.modelLabel()` (e.g. `mediapipe-pose-lite-gpu`) — `f062d88`.
+- **Open design question (L-58):** peak metrics sampled at wrist-speed peak, not observed contact.
 
 ## Active Technologies
 
@@ -402,6 +417,9 @@ Summarized below to avoid re-reads during UI-wiring work — check here before r
 - **Camera yaw is per-rep, |yaw| only, a low-percentile placement bound over lookback+stroke** — player moves their feet between reps; a median over any window reads the player's own rotation as camera placement. `|yaw| > ~30°` → rep excluded from calibration / no feedback in analysis (`placementOk = false`), don't correct. Since 2026-09-16 the estimate is the 20th percentile of per-frame yaw over lookback+stroke (a placement gate that accepts side-ish views and rejects front-ish ones), because the old median-of-pre-window read the player's own body rotation as camera yaw on chained strokes — see L-25. [CameraAngleEstimator.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/CameraAngleEstimator.kt)
 - **`LiveCalibrationActivity.MIN_REP_COUNT` (6) is a floor on reps KEPT after 2σ exclusion, not reps performed** — the any-key 2σ rule drops ~1/3 of normal reps at n≈10 (L-54), so 10 performed ≈ 6–7 kept. Don't raise it back to 10 without changing the exclusion rule.
 - **`feedback_frequency == 1` means "every-stroke" (Annoying) cadence, not a 4th cues-per-session count.** `SettingsManager.FEEDBACK_FREQUENCY_EVERY_STROKE` — `LiveTrainingController` is the sole reader of `isEveryStrokeCadence()` (in `ensureSession()`), picking `CadenceMode.EVERY_STROKE` over the standard 3–5s policy; `LiveDrillActivity` (a debug screen with no `SettingsManager`) does not read this setting at all. A stroke's cue is dropped from voice (never queued) if the voice channel is still busy, but its text always appears. The pre-existing `fb_*` cadence sliders and the 3/5/10 segment remain unwired from the live path in every other mode — see [docs/DESIGN_LIMITATIONS.md](docs/DESIGN_LIMITATIONS.md) L-51.
+- **The live path must not pin `cameraYawDeg`** — pass `null` so `CameraAngleEstimator` runs per rep; a hard-coded `0f` in `LiveTrainingController`/`LiveDrillActivity` silently disabled the placement gate until 2026-11-22 (L-25).
+- **`LiveDrillSession` dedup is interval-based** (`lastEmittedEndMs` watermark), not exact-peak-ts — a peak shifted by one frame is the same stroke (L-55).
+- **Standard-mode σ comes from `BandBaselineSynthesizer.fromBands`**, not `FOREHAND_ANDRII` (that object is tests/harness only); the engine reads only `metricStats[key].std` (L-43).
 - **Wrist-speed peaks ≠ reps** — ~half are recovery swings on real footage. Pipeline order is detect → `ForwardStrokeFilter` (speed-dominance direction vote) → `RepFilter` (median banding); reordering or skipping silently corrupts baselines. [ForwardStrokeFilter.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/ForwardStrokeFilter.kt), [DrillCalibrator.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/DrillCalibrator.kt)
 - **SanityBounds drops, never coaches** — out-of-band values are tracking glitches removed from the rep; feedback always compares against the personal baseline. [SanityBounds.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/SanityBounds.kt)
 - **Head-facing (facingSign) is noisy on real footage** — fine for synthetic tests; torso-lean sign and the `ForwardStrokeFilter` fallback both depend on it (L-04 still OPEN). [AngleCalculations2D.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/AngleCalculations2D.kt)
