@@ -23,6 +23,7 @@ import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.DrillFocus
 import com.ttcoachai.shared.drill.LocomotionFilter
+import com.ttcoachai.shared.drill.BandBaselineSynthesizer
 import com.ttcoachai.shared.drill.ShippedBaselines
 import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
 import com.ttcoachai.ui.REFERENCE_STANDARD
@@ -168,7 +169,7 @@ class TrainingActivity : BaseActivity() {
             val drillBands = DrillReferenceResolver.resolveMetricBands(
                 referenceTypeExtraPresent = referenceTypeExtra != null,
                 parsedBands = drillMetricBands,
-                shippedDefaultBands = ShippedBaselines.defaultBands()
+                shippedDefaultBands = ShippedBaselines.protocolDefaultBands()
             )
             val baseline: PersonalBaseline? = if (isCalibrationRequired(referenceType)) {
                 val loaded = loadRtmBaseline()
@@ -182,7 +183,7 @@ class TrainingActivity : BaseActivity() {
                 if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
                 loaded
             } else {
-                com.ttcoachai.shared.drill.BandBaselineSynthesizer.fromBands(drillBands)
+                BandBaselineSynthesizer.fromBands(drillBands)
             }
 
             if (isFinishing || isDestroyed) return@launch
@@ -295,12 +296,12 @@ class TrainingActivity : BaseActivity() {
         val drillBands = DrillReferenceResolver.resolveMetricBands(
             referenceTypeExtraPresent = referenceTypeExtra != null,
             parsedBands = drillMetricBands,
-            shippedDefaultBands = ShippedBaselines.defaultBands()
+            shippedDefaultBands = ShippedBaselines.protocolDefaultBands()
         )
         val baseline: PersonalBaseline? = if (isCalibrationRequired(referenceType)) {
             loadRtmBaseline()
         } else {
-            com.ttcoachai.shared.drill.BandBaselineSynthesizer.fromBands(drillBands)
+            BandBaselineSynthesizer.fromBands(drillBands)
         }
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)) {

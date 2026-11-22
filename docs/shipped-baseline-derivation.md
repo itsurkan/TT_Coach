@@ -158,3 +158,22 @@ compact `metricStats`/`repCount`/`excludedRepIndices`/`qualityScore` block for t
 inlined in "Derivation history" above — this doc is self-contained; nothing needed for this
 pass lives only outside it. **Do not paste these numbers into `ShippedBaselines.kt`**; use the
 final (17ms) numbers above.
+
+## Production default bands — protocol-derived (2026-11-22)
+
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS` / `protocolDefaultBands()` replaced the Andrii-derived `defaultBands()` as the production seed and standard-mode fallback (`FOREHAND_ANDRII` / `defaultBands()` remain for tests/harness only). Seeded drills are reseeded once (flag `seeded_drills_v2`) only where the stored JSON still equals the old default exactly.
+
+- Clips (shot to the camera-placement protocol): `Videos/video_3` (9 kept reps) + `Videos/video_4` (8 kept reps); pooled n = 17. All reps |yaw| 2–7° (yaw not pinned).
+- Export: `scripts/poses/export_poses_mediapipe.py <video> --model lite --interval 17` -> `Videos/video_N/video_N_poses_mediapipe_lite_i17.json`.
+- Harness: `./gradlew :shared:jvmTest --tests "*ProtocolBandsDerivationHarness" -Pttc.bands.json=<a>,<b> -i` (commit 5fe7dad).
+- Approved by the user 2026-11-22 ("Recommended").
+
+| metric key | lo | hi | source |
+|---|---|---|---|
+| elbow_angle | 80.8 | 126.1 | pooled mean±2σ (103.45, σ 11.34) |
+| shoulder_angle | 18.6 | 46.6 | pooled (32.58, 7.02) |
+| knee_bend | 130.0 | 160.0 | editorial override, validated on the user's device (pooled was 117.6–165.9, mean 141.71, σ 12.08) |
+| torso_lean | 26.0 | 43.7 | pooled (34.84, 4.40) |
+| follow_through_angle_2d | 71.9 | 90.1 | pooled (81.03, 4.55) |
+| stroke_speed | 3.44 | 6.27 | pooled (4.86, 0.71), torso-lengths/s |
+| coil_ratio | — | — | no band: pooled lower bound was negative; low-confidence qualitative proxy, so the metric stays silent |

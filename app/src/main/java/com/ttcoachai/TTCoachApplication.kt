@@ -76,22 +76,30 @@ class TTCoachApplication : Application() {
         // destructive-migration DB wipe. Runs on applicationScope (IO) since it touches Room.
         applicationScope.launch(Dispatchers.IO) {
             val repo = com.ttcoachai.repository.CustomDrillRepository(database.customDrillDao())
-            val flagAlreadySet = settingsManager.isDrillsSeeded()
+            val v2Set = settingsManager.isDrillsSeededV2()
+            val flagAlreadySet = v2Set || settingsManager.isDrillsSeeded()
             val existingCount = repo.count()
+            fun encode(b: Map<String, ClosedRange<Double>>) = com.ttcoachai.util.PerPhaseTargetsCodec.encode(
+                b.mapValues { (_, range) -> range.start.toFloat() to range.endInclusive.toFloat() }
+            )
+            val newJson = encode(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeed(flagAlreadySet, existingCount)) {
                 val names = com.ttcoachai.util.SeededDrillsPolicy.SeedNames(
                     andriiName = getString(R.string.exercise_forehand_andrii_name),
                     generalName = getString(R.string.exercise_forehand_general_name)
                 )
-                val bands = com.ttcoachai.shared.drill.ShippedBaselines.defaultBands()
-                    .mapValues { (_, range) -> range.start.toFloat() to range.endInclusive.toFloat() }
-                val targetsJson = com.ttcoachai.util.PerPhaseTargetsCodec.encode(bands)
                 com.ttcoachai.util.SeededDrillsPolicy.seedMissing(
                     repo,
-                    com.ttcoachai.util.SeededDrillsPolicy.buildSeedEntities(names, System.currentTimeMillis(), targetsJson)
+                    com.ttcoachai.util.SeededDrillsPolicy.buildSeedEntities(names, System.currentTimeMillis(), newJson)
                 )
-                settingsManager.setDrillsSeeded(true)
             }
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseed(v2Set)) {
+                // Old v1 seed JSON = andrii-derived defaults through the same encoder v1 seeding used.
+                val oldJson = encode(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands())
+                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(repo, oldJson, newJson)
+            }
+            settingsManager.setDrillsSeeded(true)
+            settingsManager.setDrillsSeededV2(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

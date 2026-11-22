@@ -24,6 +24,25 @@ import com.ttcoachai.shared.models.PersonalBaseline
  */
 object ShippedBaselines {
 
+    /**
+     * Protocol-derived shipped default bands (production). Pooled mean ± 2σ over 17 kept reps from
+     * the protocol-shot clips video_3 (9) + video_4 (8), MediaPipe-lite @17ms; user-approved
+     * 2026-11-22. `knee_bend` is a user device-validated override (pooled was 117.6–165.9);
+     * `coil_ratio` is deliberately ABSENT (no band => that metric stays silent). Record:
+     * docs/shipped-baseline-derivation.md.
+     */
+    val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_ELBOW_ANGLE to 80.8..126.1,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 18.6..46.6,
+        DrillMetrics.METRIC_KNEE_BEND to 130.0..160.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 26.0..43.7,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.9..90.1,
+        DrillMetrics.METRIC_STROKE_SPEED to 3.44..6.27,
+    )
+
+    /** Production default bands (seeding + standard-mode fallback). */
+    fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_PROTOCOL_BANDS
+
     val FOREHAND_ANDRII: PersonalBaseline = PersonalBaseline(
         drillType = "forehand_drive",
         metricStats = mapOf(
@@ -47,7 +66,8 @@ object ShippedBaselines {
     )
 
     /**
-     * `mean ± 2σ` per metric (rounded to 2 decimals — enough resolution for `coil_ratio`/
+     * NO production references (kept for tests/harness and as the "old default" the reseed
+     * recognises). `mean ± 2σ` per metric (rounded to 2 decimals — enough resolution for `coil_ratio`/
      * `stroke_speed`, whose values are typically < 10, while degree metrics still read cleanly).
      * Seeded verbatim into a new drill's `perPhaseTargetsJson` at creation time (Task F) — this
      * is NOT a runtime fallback re-applied to every empty editor field; a band a player

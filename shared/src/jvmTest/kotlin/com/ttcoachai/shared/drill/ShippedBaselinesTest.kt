@@ -52,4 +52,19 @@ class ShippedBaselinesTest {
             )
         }
     }
+
+    @Test
+    fun protocolBandsAreSaneAndOmitCoilRatio() {
+        val b = ShippedBaselines.protocolDefaultBands()
+        assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO, b.keys)
+        for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
+        assertEquals(130.0..160.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        // pooled means must sit inside their bands
+        val means = mapOf(
+            DrillMetrics.METRIC_ELBOW_ANGLE to 103.45, DrillMetrics.METRIC_SHOULDER_ANGLE to 32.58,
+            DrillMetrics.METRIC_KNEE_BEND to 141.71, DrillMetrics.METRIC_TORSO_LEAN to 34.84,
+            DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 81.03, DrillMetrics.METRIC_STROKE_SPEED to 4.86,
+        )
+        for ((k, m) in means) assertTrue(m in b.getValue(k), "$k mean $m inside band")
+    }
 }

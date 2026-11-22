@@ -91,4 +91,50 @@ class SeededDrillsPolicyTest {
         // Missing row must have been inserted.
         assertTrue(SeededDrillsPolicy.SEED_GENERAL_ID in dao.rows)
     }
+
+    // --- D3: reseed ---
+
+    /** Exactly what v1 TTCoachApplication seeding produced: defaultBands() -> Float pairs -> codec. */
+    private fun oldSeedJson(): String = PerPhaseTargetsCodec.encode(
+        com.ttcoachai.shared.drill.ShippedBaselines.defaultBands()
+            .mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+    )
+
+    private fun newJson(): String = PerPhaseTargetsCodec.encode(
+        com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands()
+            .mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+    )
+
+    @Test
+    fun reseedOverwritesRowsEqualToOldDefaultAndLeavesEditedOnes() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        // Seeded by the OLD code path.
+        for (e in SeededDrillsPolicy.buildSeedEntities(names, 1L, oldSeedJson())) dao.upsert(e)
+        // User edits the general row's knee band.
+        val edited = PerPhaseTargetsCodec.encode(mapOf("knee_bend" to (130f to 160f)))
+        dao.upsert(dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).copy(perPhaseTargetsJson = edited))
+
+        SeededDrillsPolicy.reseedBands(repo, oldSeedJson(), newJson())
+
+        assertEquals(newJson(), dao.rows.getValue(SeededDrillsPolicy.SEED_ANDRII_ID).perPhaseTargetsJson)
+        assertEquals(edited, dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID).perPhaseTargetsJson)
+    }
+
+    @Test
+    fun reseedSkipsMissingRowsAndNewJsonOmitsCoilRatio() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        SeededDrillsPolicy.reseedBands(CustomDrillRepository(dao), oldSeedJson(), newJson())
+        assertTrue(dao.rows.isEmpty())
+        val parsed = PerPhaseTargetsCodec.parse(newJson())
+        assertFalse("coil_ratio" in parsed)
+        assertEquals(6, parsed.size)
+        assertTrue("coil_ratio" in PerPhaseTargetsCodec.parse(oldSeedJson()))
+    }
+
+    @Test
+    fun shouldReseedOnlyWhenV2FlagUnset() {
+        assertTrue(SeededDrillsPolicy.shouldReseed(v2FlagSet = false))
+        assertFalse(SeededDrillsPolicy.shouldReseed(v2FlagSet = true))
+    }
 }

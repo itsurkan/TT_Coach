@@ -72,4 +72,24 @@ object SeededDrillsPolicy {
             }
         }
     }
+
+    /** One-time band reseed (flag `seeded_drills_v2`): runs when the v2 flag is unset. */
+    fun shouldReseed(v2FlagSet: Boolean): Boolean = !v2FlagSet
+
+    /**
+     * Pure: for each seeded id present in [existing], returns a copy with [newJson] ONLY when its
+     * stored `perPhaseTargetsJson` still equals [oldDefaultJson] exactly (never user-edited).
+     */
+    fun reseedBands(
+        existing: List<CustomDrillEntity>,
+        oldDefaultJson: String,
+        newJson: String
+    ): List<CustomDrillEntity> = existing
+        .filter { (it.drillType == SEED_ANDRII_ID || it.drillType == SEED_GENERAL_ID) && it.perPhaseTargetsJson == oldDefaultJson }
+        .map { it.copy(perPhaseTargetsJson = newJson) }
+
+    suspend fun reseedBands(repo: CustomDrillRepository, oldDefaultJson: String, newJson: String) {
+        val rows = listOfNotNull(repo.get(SEED_ANDRII_ID), repo.get(SEED_GENERAL_ID))
+        for (updated in reseedBands(rows, oldDefaultJson, newJson)) repo.save(updated)
+    }
 }
