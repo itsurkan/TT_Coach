@@ -49,12 +49,21 @@ class DashboardFragment : Fragment() {
         return binding.root
     }
 
+    private var skipNextResumeLoad = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvGreeting.text = getString(R.string.format_greeting_prefix, greetingForTimeOfDay())
         setupClickListeners()
         loadDashboardData()
+        skipNextResumeLoad = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh after returning from a session; skip the load onViewCreated just started.
+        if (skipNextResumeLoad) skipNextResumeLoad = false else if (view != null) loadDashboardData()
     }
 
     private fun setupClickListeners() {
@@ -94,7 +103,8 @@ class DashboardFragment : Fragment() {
 
     private fun loadDashboardData() {
         val app = requireActivity().application as TTCoachApplication
-        val dataLoader = DashboardDataLoader(app.cloudSyncManager)
+        val settings = com.ttcoachai.managers.SettingsManager(requireContext())
+        val dataLoader = DashboardDataLoader(app.cloudSyncManager) { settings.getWeeklySessionsGoal() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             val dashboardData = dataLoader.loadDashboardData()
@@ -122,7 +132,7 @@ class DashboardFragment : Fragment() {
         // This week: empty bars, no streak, zero goal.
         applyWeekBars(List(7) { 0f }, todayDowIndex(-1))
         binding.pillStreak.visibility = View.GONE
-        binding.tvWeeklySessions.text = getString(R.string.format_weekly_sessions, 0, 7)
+        binding.tvWeeklySessions.text = getString(R.string.format_weekly_sessions, 0, com.ttcoachai.managers.SettingsManager(requireContext()).getWeeklySessionsGoal().coerceAtLeast(1))
         binding.progressWeekly.progress = 0
     }
 

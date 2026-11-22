@@ -4,13 +4,17 @@ import com.google.firebase.auth.FirebaseAuth
 import com.ttcoachai.managers.CloudSyncManager
 import com.ttcoachai.models.TrainingSession
 import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * Helper class to load dashboard data from cloud.
  * Provides last-session summary, this-week aggregation and streak/goal progress
  * for the gold-dark Home/Dashboard screen.
  */
-class DashboardDataLoader(private val cloudSyncManager: CloudSyncManager) {
+class DashboardDataLoader(
+    private val cloudSyncManager: CloudSyncManager,
+    private val weeklyGoalProvider: () -> Int = { 7 }
+) {
 
     /**
      * Loads dashboard data from cloud.
@@ -32,10 +36,12 @@ class DashboardDataLoader(private val cloudSyncManager: CloudSyncManager) {
             val avatarPhotoUrl = user?.photoUrl?.toString()
 
             val lastSession = buildLastSession(sessions)
-            val week = buildWeek(sessions)
+            val window = WeekWindow.of(System.currentTimeMillis())
 
-            val weeklyGoal = 7
-            val weeklyDone = progress?.weeklySessionsCount ?: 0
+            // Count from the same sessions/window the bars use; the cumulative
+            // progress.weeklySessionsCount never resets, so it is not used.
+            val weeklyGoal = DashboardGoal.normalize(weeklyGoalProvider())
+            val weeklyDone = window.countInWeek(sessions)
             val weeklyProgressPct = if (weeklyGoal > 0) {
                 ((weeklyDone * 100) / weeklyGoal).coerceIn(0, 100)
             } else 0
@@ -45,8 +51,8 @@ class DashboardDataLoader(private val cloudSyncManager: CloudSyncManager) {
                 avatarInitial = avatarInitial,
                 avatarPhotoUrl = avatarPhotoUrl,
                 lastSession = lastSession,
-                weekBars = week.bars,
-                todayDowIndex = week.todayDowIndex,
+                weekBars = window.bars(sessions),
+                todayDowIndex = window.todayDowIndex,
                 streakDays = progress?.currentStreak ?: 0,
                 weeklyDone = weeklyDone,
                 weeklyGoal = weeklyGoal,
@@ -89,48 +95,6 @@ class DashboardDataLoader(private val cloudSyncManager: CloudSyncManager) {
         )
     }
 
-    private data class WeekResult(val bars: List<Float>, val todayDowIndex: Int)
-
-    /**
-     * Aggregates this week's sessions into 7 normalized bars (Mon..Sun), scaled by
-     * the busiest day's stroke count. Also returns today's day-of-week index (0=Mon).
-     */
-    private fun buildWeek(sessions: List<TrainingSession>): WeekResult {
-        val cal = Calendar.getInstance()
-        val todayDow = mondayIndex(cal.get(Calendar.DAY_OF_WEEK))
-
-        // Monday 00:00 of the current week.
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        cal.add(Calendar.DAY_OF_YEAR, -todayDow)
-        val weekStart = cal.timeInMillis
-        cal.add(Calendar.DAY_OF_YEAR, 7)
-        val weekEnd = cal.timeInMillis
-
-        val perDay = IntArray(7)
-        sessions.forEach { s ->
-            if (s.startTime in weekStart until weekEnd) {
-                val c = Calendar.getInstance().apply { timeInMillis = s.startTime }
-                val idx = mondayIndex(c.get(Calendar.DAY_OF_WEEK))
-                perDay[idx] += s.strokeCount
-            }
-        }
-
-        val max = perDay.maxOrNull() ?: 0
-        val bars = if (max <= 0) {
-            List(7) { 0f }
-        } else {
-            perDay.map { it.toFloat() / max.toFloat() }
-        }
-
-        return WeekResult(bars, todayDow)
-    }
-
-    /** Convert Calendar.DAY_OF_WEEK (Sun=1..Sat=7) to Monday-first index (Mon=0..Sun=6). */
-    private fun mondayIndex(dayOfWeek: Int): Int = (dayOfWeek + 5) % 7
-
     companion object {
         private const val TAG = "DashboardDataLoader"
     }
@@ -163,3 +127,53 @@ data class DashboardData(
     val weeklyGoal: Int,
     val weeklyProgressPct: Int
 )
+
+/** Weekly goal sanity: at least 1 (avoids divide-by-zero / "0 sessions" goal). */
+object DashboardGoal {
+    fun normalize(goal: Int): Int = goal.coerceAtLeast(1)
+}
+
+/**
+ * Monday-first week window containing [nowMs]. Pure; shared by the weekly count and bars.
+ */
+class WeekWindow private constructor(
+    val start: Long,
+    val end: Long,
+    val todayDowIndex: Int,
+    private val tz: TimeZone
+) {
+    fun contains(startTime: Long): Boolean = startTime in start until end
+
+    fun countInWeek(sessions: List<TrainingSession>): Int = sessions.count { contains(it.startTime) }
+
+    /** 7 bars (Mon..Sun) scaled by busiest day; a session with 0 strokes still weighs 1. */
+    fun bars(sessions: List<TrainingSession>): List<Float> {
+        val perDay = IntArray(7)
+        sessions.forEach { s ->
+            if (contains(s.startTime)) {
+                val c = Calendar.getInstance(tz).apply { timeInMillis = s.startTime }
+                perDay[mondayIndex(c.get(Calendar.DAY_OF_WEEK))] += s.strokeCount.coerceAtLeast(1)
+            }
+        }
+        val max = perDay.maxOrNull() ?: 0
+        return if (max <= 0) List(7) { 0f } else perDay.map { it.toFloat() / max }
+    }
+
+    companion object {
+        fun of(nowMs: Long, tz: TimeZone = TimeZone.getDefault()): WeekWindow {
+            val cal = Calendar.getInstance(tz).apply { timeInMillis = nowMs }
+            val todayDow = mondayIndex(cal.get(Calendar.DAY_OF_WEEK))
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            cal.add(Calendar.DAY_OF_YEAR, -todayDow)
+            val start = cal.timeInMillis
+            cal.add(Calendar.DAY_OF_YEAR, 7)
+            return WeekWindow(start, cal.timeInMillis, todayDow, tz)
+        }
+
+        /** Calendar.DAY_OF_WEEK (Sun=1..Sat=7) -> Monday-first index (Mon=0..Sun=6). */
+        private fun mondayIndex(dayOfWeek: Int): Int = (dayOfWeek + 5) % 7
+    }
+}
