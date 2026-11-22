@@ -21,6 +21,11 @@ object TestFixturesV2 {
 
     fun loadVideo2IosRtm(): PoseSequence2D = parse("fixtures/video_2_ios_rtm.json")
 
+    /** 2026-11-22 device smoke-test streams (MediaPipe-lite, schema v2); run2 turns ~45deg mid-stream. */
+    fun smokeRun1SideMp(): PoseSequence2D = parse("fixtures/smoke_run1_side_mp.json")
+
+    fun smokeRun2Side45Mp(): PoseSequence2D = parse("fixtures/smoke_run2_side45_mp.json")
+
     private fun parse(path: String): PoseSequence2D = PoseJsonV2Parser.parse(loadResource(path))
 
     private fun loadResource(path: String): String {

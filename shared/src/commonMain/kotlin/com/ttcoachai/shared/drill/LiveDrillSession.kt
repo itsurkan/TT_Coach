@@ -78,9 +78,17 @@ class LiveDrillSession(
     /** Rolling buffer; each [PoseFrame2D] already carries its own real timestampMs. */
     private val frames = mutableListOf<PoseFrame2D>()
 
-    /** Real timestamps of stroke peaks already processed (dedup key — never an index,
-     *  since indices shift when the buffer trims). */
-    private val emittedPeaks = mutableSetOf<Long>()
+    /**
+     * End timestamp of the last emitted stroke — the dedup watermark. Interval-based, not
+     * peak-keyed: after [trim] clips a stroke's start at the buffer edge the detector can
+     * re-find a SHIFTED peak for the same stroke (same end), which a peak-timestamp set
+     * misses. A stroke is emitted only if it starts strictly after this watermark, so it is
+     * never emitted twice nor overlaps an emitted one. Caveat: live boundaries come from a
+     * partial buffer and can be fuzzier than batch, so a genuinely new stroke whose detected
+     * start precedes the previous end is dropped rather than half-reported (live may
+     * under-count vs batch; it never over-counts or double-reports).
+     */
+    private var lastEmittedEndMs = Long.MIN_VALUE
 
     private var latest: List<Keypoint2D>? = null
 
@@ -89,7 +97,7 @@ class LiveDrillSession(
 
     fun reset() {
         frames.clear()
-        emittedPeaks.clear()
+        lastEmittedEndMs = Long.MIN_VALUE
         cadence.reset()
         latest = null
     }
@@ -112,8 +120,13 @@ class LiveDrillSession(
         var minNeededIndex = frames.size // nothing pending by default
         for (stroke in strokes) {
             val stabilized = stroke.endFrame < frames.lastIndex
-            val peakTimestamp = frames[stroke.peakFrame].timestampMs
-            if (stabilized && peakTimestamp !in emittedPeaks) {
+            val startTs = frames[stroke.startFrame].timestampMs
+            if (stabilized && startTs <= lastEmittedEndMs) {
+                // Overlaps an already-emitted stroke (re-detected with a shifted peak /
+                // trim-clipped start): skip.
+                continue
+            }
+            if (stabilized) {
                 val rep = DrillRepProcessor.computeRep(
                     frames = frames,
                     stroke = stroke,
@@ -128,10 +141,11 @@ class LiveDrillSession(
                 val atMs = frames[stroke.endFrame].timestampMs
                 // Mark processed exactly once, whether or not feedback is spoken, so
                 // cadence.offer fires once per rep — matching the batch analyzer.
-                emittedPeaks.add(peakTimestamp)
+                lastEmittedEndMs = atMs
                 onRep?.invoke(
                     RepEvent(
                         atMs = atMs,
+                        startMs = startTs,
                         cueCount = rep.cues.size,
                         placementOk = rep.placementOk,
                         startKeypoints = frames[stroke.startFrame].keypoints,
@@ -202,6 +216,8 @@ class LiveDrillSession(
  */
 public data class RepEvent(
     val atMs: Long,
+    /** Timestamp of the stroke's first frame; always > the previous emitted rep's [atMs]. */
+    val startMs: Long,
     val cueCount: Int,
     val placementOk: Boolean,
     val startKeypoints: List<Keypoint2D> = emptyList(),

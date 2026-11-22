@@ -93,7 +93,7 @@ class LiveTrainingControllerTest {
 
     @Test
     fun synthesizeAnalysisResult_cleanRep_scoresNinetyFive() {
-        val rep = RepEvent(atMs = 1000L, cueCount = 0, placementOk = true)
+        val rep = RepEvent(atMs = 1000L, startMs = 500L, cueCount = 0, placementOk = true)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
         assertEquals(95f, result.overallScore, 0.001f)
         assertEquals(1000L, result.timestamp)
@@ -101,21 +101,21 @@ class LiveTrainingControllerTest {
 
     @Test
     fun synthesizeAnalysisResult_repWithCues_scoresSixtyFive() {
-        val rep = RepEvent(atMs = 2000L, cueCount = 2, placementOk = true)
+        val rep = RepEvent(atMs = 2000L, startMs = 1500L, cueCount = 2, placementOk = true)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
         assertEquals(65f, result.overallScore, 0.001f)
     }
 
     @Test
     fun synthesizeAnalysisResult_placementFailed_scoresZero() {
-        val rep = RepEvent(atMs = 3000L, cueCount = 0, placementOk = false)
+        val rep = RepEvent(atMs = 3000L, startMs = 2500L, cueCount = 0, placementOk = false)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
         assertEquals(0f, result.overallScore, 0.001f)
     }
 
     @Test
     fun synthesizeAnalysisResult_placementFailedWithCues_stillScoresZero() {
-        val rep = RepEvent(atMs = 4000L, cueCount = 3, placementOk = false)
+        val rep = RepEvent(atMs = 4000L, startMs = 3500L, cueCount = 3, placementOk = false)
         val result = LiveTrainingController.synthesizeAnalysisResult(rep)
         assertEquals(0f, result.overallScore, 0.001f)
     }
