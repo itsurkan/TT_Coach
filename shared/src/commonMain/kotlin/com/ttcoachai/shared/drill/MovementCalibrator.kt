@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
 import com.ttcoachai.shared.models.Handedness
@@ -56,7 +57,7 @@ object MovementCalibrator {
         val strokesWithYaw = strokes.map { stroke ->
             stroke to (cameraYawDeg
                 ?: CameraAngleEstimator.estimateYawForStroke(
-                    sequence.frames, stroke, sequence.aspectRatio, sequence.intervalMs
+                    sequence.frames, stroke, sequence.aspectRatio, sequence.frameIntervalMs
                 ))
         }
         // Null yaw = placement unverifiable → excluded exactly like over-yaw
@@ -75,17 +76,17 @@ object MovementCalibrator {
         val repMetrics = placed.map { (stroke, yaw) ->
             val view = ViewGeometry(sequence.aspectRatio, yaw)
             MovementMetrics.extractAtPeak(
-                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.intervalMs, definition.metrics
-            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.intervalMs)
+                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.frameIntervalMs, definition.metrics
+            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
         }
         val repPhases = placed.map { (stroke, _) ->
             mapOf(
                 // Backswing segmentation is deferred (needs direction-reversal analysis);
                 // forward-swing and total cover the rhythm rules for v1.
                 BaselineDeriver.PHASE_FORWARD_SWING_MS to
-                    (stroke.peakFrame - stroke.startFrame) * sequence.intervalMs.toDouble(),
+                    (stroke.peakFrame - stroke.startFrame) * sequence.frameIntervalMs.toDouble(),
                 BaselineDeriver.PHASE_STROKE_TOTAL_MS to
-                    (stroke.endFrame - stroke.startFrame) * sequence.intervalMs.toDouble()
+                    (stroke.endFrame - stroke.startFrame) * sequence.frameIntervalMs.toDouble()
             )
         }
         return BaselineDeriver.deriveFromMetrics(

@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.detection.MovementDetector
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PoseSequence2D
@@ -32,7 +33,7 @@ class MovementRepPipeline(
      * callers.
      */
     fun detectReps(sequence: PoseSequence2D, handedness: Handedness): List<Stroke2D> {
-        val detected = detector.detect(sequence.frames, handedness, sequence.aspectRatio, sequence.intervalMs)
+        val detected = detector.detect(sequence.frames, handedness, sequence.aspectRatio, sequence.frameIntervalMs)
 
         val directed = if (definition.repValidation.directionGate) {
             ForwardStrokeFilter.filter(detected, sequence.frames, handedness)

@@ -135,6 +135,8 @@ class LiveDrillSession(
     fun reset() {
         frames.clear()
         emittedUntilMs = Long.MIN_VALUE
+        seenUntilMs = Long.MIN_VALUE
+        trimmedAny = false
         evidence.reset()
         cadence.reset()
         latest = null

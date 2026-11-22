@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
 import com.ttcoachai.shared.detection.StrokeDetector2D
@@ -69,7 +70,7 @@ class CalibrationDiagnosticsHarness {
 
         // === Stage-by-stage pipeline, mirroring DrillCalibrator.calibrate() /
         // MovementCalibrator.calibrate() with PUBLIC apis only ===
-        val detected = StrokeDetector2D().detect(seq.frames, handedness, seq.aspectRatio, seq.intervalMs)
+        val detected = StrokeDetector2D().detect(seq.frames, handedness, seq.aspectRatio, seq.frameIntervalMs)
         val forward = ForwardStrokeFilter.filter(detected, seq.frames, handedness)
         val banded = RepFilter.filter(forward)
         val stationary = LocomotionFilter.filterStationary(banded, seq.frames, seq.aspectRatio)
@@ -100,7 +101,7 @@ class CalibrationDiagnosticsHarness {
 
         val repInfos = stationary.mapIndexed { index, stroke ->
             val yawEstimated = CameraAngleEstimator.estimateYawForStroke(
-                seq.frames, stroke, seq.aspectRatio, seq.intervalMs
+                seq.frames, stroke, seq.aspectRatio, seq.frameIntervalMs
             )
             val yawUsed = yawOverride ?: yawEstimated ?: 0f
             val usedFallbackZero = yawOverride == null && yawEstimated == null
@@ -118,11 +119,11 @@ class CalibrationDiagnosticsHarness {
             val yawClamped = yawUsed.coerceIn(-ViewGeometry.MAX_YAW_DEG, ViewGeometry.MAX_YAW_DEG)
             val xScale = ViewGeometry(seq.aspectRatio, yawClamped).xScale
             val metrics = DrillMetrics.extractAtPeak(
-                seq.frames, stroke.peakFrame, handedness, xScale, seq.intervalMs
-            ) + DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.intervalMs)
+                seq.frames, stroke.peakFrame, handedness, xScale, seq.frameIntervalMs
+            ) + DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.frameIntervalMs)
 
-            val forwardSwingMs = (stroke.peakFrame - stroke.startFrame) * seq.intervalMs.toDouble()
-            val strokeTotalMs = (stroke.endFrame - stroke.startFrame) * seq.intervalMs.toDouble()
+            val forwardSwingMs = (stroke.peakFrame - stroke.startFrame) * seq.frameIntervalMs.toDouble()
+            val strokeTotalMs = (stroke.endFrame - stroke.startFrame) * seq.frameIntervalMs.toDouble()
             val phases = mapOf(
                 BaselineDeriver.PHASE_FORWARD_SWING_MS to forwardSwingMs,
                 BaselineDeriver.PHASE_STROKE_TOTAL_MS to strokeTotalMs

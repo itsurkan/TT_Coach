@@ -1,6 +1,7 @@
 package com.ttcoachai.shared.analysis
 
 import com.ttcoachai.shared.models.PoseFrame2D
+import com.ttcoachai.shared.models.PoseSequence2D
 
 /**
  * The ONE definition of "frame interval" for the rep-detection pipeline. Every ms window in
@@ -32,3 +33,10 @@ object FrameInterval {
         return medianOfDeltas(deltas)
     }
 }
+
+/**
+ * Interval every batch entry point (detection, metric windows, phase durations) must use: the
+ * median of the sequence's ACTUAL timestamps, never the header `intervalMs` (a recorder's header
+ * was the dropped-frame-inflated mean). Fixed-rate fixtures give the same value as their header.
+ */
+val PoseSequence2D.frameIntervalMs: Long get() = FrameInterval.median(frames)

@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.analysis.BaselineRule
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
@@ -95,7 +96,7 @@ class MovementAnalyzer(
         val reps = strokes.map { stroke ->
             val yaw = cameraYawDeg
                 ?: CameraAngleEstimator.estimateYawForStroke(
-                    sequence.frames, stroke, sequence.aspectRatio, sequence.intervalMs
+                    sequence.frames, stroke, sequence.aspectRatio, sequence.frameIntervalMs
                 )
             // Null yaw = placement unverifiable → fails the gate (conservatism: an
             // unverifiable rep must not trigger feedback), same handling as over-yaw.
@@ -105,8 +106,8 @@ class MovementAnalyzer(
             val view = if (yaw != null && placementOk) ViewGeometry(sequence.aspectRatio, yaw)
                        else ViewGeometry(sequence.aspectRatio)
             val metrics = MovementMetrics.extractAtPeak(
-                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.intervalMs, definition.metrics
-            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.intervalMs)
+                sequence.frames, stroke.peakFrame, handedness, view.xScale, sequence.frameIntervalMs, definition.metrics
+            ) + DerivedMetrics.merge(sequence.frames, stroke, handedness, view.xScale, sequence.frameIntervalMs)
             val cues = if (placementOk) {
                 DrillFeedbackEngine.evaluateRep(metrics, baseline, rules, definition::precisionFor)
             } else {
@@ -118,7 +119,7 @@ class MovementAnalyzer(
         val feedback = mutableListOf<SpokenFeedback>()
         for (rep in reps) {
             if (!rep.placementOk) continue // silent rep; UI surfaces the placement flag
-            val atMs = rep.stroke.endFrame * sequence.intervalMs
+            val atMs = rep.stroke.endFrame * sequence.frameIntervalMs
             val cue = cadence.offer(atMs, rep.cues)
             when {
                 cue != null ->

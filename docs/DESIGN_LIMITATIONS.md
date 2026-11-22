@@ -974,3 +974,26 @@ a raw detector peak.
 `ForwardStrokeFilter.kt`, mirrored in the TS harness; stage-level goldens
 andrii_1 23/15/15 (unchanged) and video_4 18/12/9 pinned in BOTH suites
 (`ForwardStrokeFilterRealFootageTest.kt`, `golden.test.ts`).
+
+### L-59 · Batch ForwardStrokeFilter lets 2 outlier strokes decide a whole clip's direction — `OPEN`
+`ForwardStrokeFilter.MIN_GROUP_SIZE = 2`: the speed-dominance vote may decide the facing of an entire
+clip from two strokes per dx group. On smoke run1 at the median interval (33 ms) the batch
+(`ForehandDriveDrillAnalyzer`/`DrillCalibrator`) keeps 2 reps; at the 39 ms header interval it kept 16.
+Reachable on-device through calibration (`LiveCalibrationActivity` → `DrillCalibrator`). Deliberately NOT
+changed in the 2026-11-22 live-rep fix (batch/baseline behaviour is frozen by the protocol bands); the
+live path avoids it with the session tally (L-60). `LiveDrillSessionDedupTest.run1` therefore skips its
+live-vs-batch count comparison. Fix idea: raise the group minimum / require stroke-like speed band before voting.
+
+### L-60 · Live session direction lock: a wrong early lock effectively never recovers — `OPEN`
+`LiveSessionRepEvidence` locks the first non-null direction vote once each dx group has 3 stroke-like
+strokes, and flips only on strong contrary evidence (1.5x, 3 per group). Real footage sits at speed ratios
+1.01–1.46x, so a wrong early lock is practically permanent (sweep: group=2 gave S1 16 -> 10 reps). Parameters
+(min group 3, 1.2 vote, 1.5 flip, 150 ms clip edge, 250 ms dedup) were tuned on only 5 recordings
+(S1, S2, andrii_1, run1, run2). Thin-evidence start of a session keeps the per-window vote (1 edge rep per
+S1/S2). Needs protocol-footage validation; consider time-decayed evidence.
+
+### L-61 · Last live rep is dropped when < 300 ms of frames follow it — `ACCEPTED`
+A rep is emitted only once `LiveDrillSession.EMIT_MARGIN_MS` (300 ms) of footage after its end is
+buffered; there is no flush on stop, so a stroke finishing within 300 ms of the session end is never emitted
+(andrii_1: 15 -> 14 live reps, the 18.21 s stroke). Accepted: it buys settled follow-through (3.3° max vs
+19.9° before).

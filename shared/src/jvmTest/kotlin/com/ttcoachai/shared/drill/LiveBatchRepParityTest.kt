@@ -117,4 +117,21 @@ class LiveBatchRepParityTest {
         assertEquals(right.liveCount, left.liveCount, "mirrored left-handed live rep count")
         assertEquals(right.batchCount, left.batchCount, "mirrored left-handed batch rep count")
     }
+
+    @Test fun resetThenReplayGivesIdenticalReps() {
+        val seq = TestFixturesV2.smokeBS1Mp()
+        val bands = ShippedBaselines.protocolDefaultBands()
+        val session = LiveDrillSession(
+            baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio, rules = emptyList(),
+            hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL, metricBands = bands
+        )
+        val reps = mutableListOf<RepEvent>()
+        session.onRep = { reps += it }
+        for (f in seq.frames) session.onFrame(f.keypoints, f.timestampMs)
+        val first = reps.map { it.peakMs to it.atMs }
+        reps.clear()
+        session.reset()
+        for (f in seq.frames) session.onFrame(f.keypoints, f.timestampMs)
+        assertEquals(first, reps.map { it.peakMs to it.atMs }, "reps after reset() must equal a fresh session's")
+    }
 }
