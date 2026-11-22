@@ -63,7 +63,7 @@ android {
 tasks.withType<Test>().configureEach {
     listOf(
         "ttc.calib.json", "ttc.calib.minReps", "ttc.calib.yaw",
-        "ttc.dump.json", "ttc.dump.out"
+        "ttc.dump.json", "ttc.dump.out", "ttc.bands.json"
     ).forEach { key ->
         project.findProperty(key)?.let { systemProperty(key, it.toString()) }
     }
