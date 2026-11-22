@@ -82,11 +82,8 @@ class LiveDrillSession(
      * End timestamp of the last emitted stroke — the dedup watermark. Interval-based, not
      * peak-keyed: after [trim] clips a stroke's start at the buffer edge the detector can
      * re-find a SHIFTED peak for the same stroke (same end), which a peak-timestamp set
-     * misses. A stroke is emitted only if it starts strictly after this watermark, so it is
-     * never emitted twice nor overlaps an emitted one. Caveat: live boundaries come from a
-     * partial buffer and can be fuzzier than batch, so a genuinely new stroke whose detected
-     * start precedes the previous end is dropped rather than half-reported (live may
-     * under-count vs batch; it never over-counts or double-reports).
+     * misses. never emitted twice. A stroke is a re-detection iff its PEAK is <= this watermark
+     * (valley-clamped starts of adjacent strokes may legitimately touch/overlap it).
      */
     private var lastEmittedEndMs = Long.MIN_VALUE
 
@@ -121,9 +118,11 @@ class LiveDrillSession(
         for (stroke in strokes) {
             val stabilized = stroke.endFrame < frames.lastIndex
             val startTs = frames[stroke.startFrame].timestampMs
-            if (stabilized && startTs <= lastEmittedEndMs) {
-                // Overlaps an already-emitted stroke (re-detected with a shifted peak /
-                // trim-clipped start): skip.
+            val peakTs = frames[stroke.peakFrame].timestampMs
+            if (stabilized && peakTs <= lastEmittedEndMs) {
+                // Peak lies inside an already-emitted stroke: a re-detection (shifted peak /
+                // trim-clipped start). A genuinely new stroke peaks after the previous end even
+                // when its valley-clamped start overlaps that end.
                 continue
             }
             if (stabilized) {
@@ -146,6 +145,7 @@ class LiveDrillSession(
                     RepEvent(
                         atMs = atMs,
                         startMs = startTs,
+                        peakMs = peakTs,
                         cueCount = rep.cues.size,
                         placementOk = rep.placementOk,
                         startKeypoints = frames[stroke.startFrame].keypoints,
@@ -216,8 +216,10 @@ class LiveDrillSession(
  */
 public data class RepEvent(
     val atMs: Long,
-    /** Timestamp of the stroke's first frame; always > the previous emitted rep's [atMs]. */
+    /** Timestamp of the stroke's first frame (valley-clamped; may touch/overlap the previous rep's end). */
     val startMs: Long,
+    /** Timestamp of the stroke's wrist-speed peak; always > the previous emitted rep's [atMs]. */
+    val peakMs: Long,
     val cueCount: Int,
     val placementOk: Boolean,
     val startKeypoints: List<Keypoint2D> = emptyList(),
