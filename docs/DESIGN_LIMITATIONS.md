@@ -975,7 +975,8 @@ a raw detector peak.
 andrii_1 23/15/15 (unchanged) and video_4 18/12/9 pinned in BOTH suites
 (`ForwardStrokeFilterRealFootageTest.kt`, `golden.test.ts`).
 
-### L-59 · Batch ForwardStrokeFilter lets 2 outlier strokes decide a whole clip's direction — `OPEN`
+### L-59 · Batch ForwardStrokeFilter lets 2 outlier strokes decide a whole clip's direction — `RESOLVED 2026-11-22c`
+**Resolved** by the vertical-rise vote (`ForwardStrokeFilter.strokeRise`/`verticalVote`/`decideByVotes`): run1 full-clip batch 2 -> 17 reps (live 17 = batch 17), `LiveDrillSessionDedupTest.run1` compares counts again. Original description:
 `ForwardStrokeFilter.MIN_GROUP_SIZE = 2`: the speed-dominance vote may decide the facing of an entire
 clip from two strokes per dx group. On smoke run1 at the median interval (33 ms) the batch
 (`ForehandDriveDrillAnalyzer`/`DrillCalibrator`) keeps 2 reps; at the 39 ms header interval it kept 16.
@@ -984,7 +985,8 @@ changed in the 2026-11-22 live-rep fix (batch/baseline behaviour is frozen by th
 live path avoids it with the session tally (L-60). `LiveDrillSessionDedupTest.run1` therefore skips its
 live-vs-batch count comparison. Fix idea: raise the group minimum / require stroke-like speed band before voting.
 
-### L-60 · Live session direction lock: a wrong early lock effectively never recovers — `OPEN`
+### L-60 · Live session direction lock: a wrong early lock effectively never recovers — `RESOLVED 2026-11-22c (PARTIAL for flat technique, see L-62)`
+**Resolved** for players with vertical movement: `LiveSessionRepEvidence` now decides from the whole-session vertical vote with hysteresis (enter 75% of >= 4 decisive votes, flip when the other side holds 60% of the tally), unit-tested recovery from a wrong early decision. The speed lock below remains only as the fallback. S1/S2 edge reps (1 live-only each) are NOT removed: fewer than 4 decisive votes exist at their emission. Original description:
 `LiveSessionRepEvidence` locks the first non-null direction vote once each dx group has 3 stroke-like
 strokes, and flips only on strong contrary evidence (1.5x, 3 per group). Real footage sits at speed ratios
 1.01–1.46x, so a wrong early lock is practically permanent (sweep: group=2 gave S1 16 -> 10 reps). Parameters
@@ -997,3 +999,8 @@ A rep is emitted only once `LiveDrillSession.EMIT_MARGIN_MS` (300 ms) of footage
 buffered; there is no flush on stop, so a stroke finishing within 300 ms of the session end is never emitted
 (andrii_1: 15 -> 14 live reps, the 18.21 s stroke). Accepted: it buys settled follow-through (3.3° max vs
 19.9° before).
+
+### L-62 · Flat technique leaves the vertical vote undecided and falls back to speed — `OPEN` (partly mitigated)
+The vertical-rise vote abstains when |rise| < `RISE_ABSTAIN` (0.15 torso) and decides only with >= 4 decisive votes at 75%. A player whose swing has little vertical travel gets the old speed-dominance → head-facing chain unchanged (the L-59/L-60 weaknesses return for them).
+When the vertical vote HAS decided, a stroke is kept by sign(dx) with two guards (same code batch+live, `ForwardStrokeFilter.filter`): (1) per-stroke VETO of a dx-forward stroke whose own decisive vote falls; (2) INTENSITY rule: a stroke with a MEASURED near-flat rise (abstains) must reach `ABSTAIN_MIN_SPEED_RATIO` = 0.8 x the median peak speed of the decisive drives (real abstaining drives measured 0.88–1.21x, junk 0.57–0.73x; unmeasurable rise at a clip edge keeps by dx). This drops video_4's 2.52 s start-of-clip movement (user-confirmed NOT a stroke), restoring `video4ShadowPlayDrivesAreKept` = 12 unchanged.
+Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low-intensity abstainer; 25.59 s: falling, vetoed), run1 19 -> 18 (68.47 s, falling, vetoed), video_2 RTM 3 -> 2 (5.98 s: dx 0.00, speed 1.3 vs drives ~9.9; 3.58 s: falling). `VisionBackendParityTest` calibrates with minRepCount 2 accordingly (metric tolerances untouched). **S2 and run1 have no video, so those drops are UNVERIFIED by eye** (they are consistent with the measured ~97% per-stroke feature). A |dx| floor was tried and rejected (dropped 2 real S2 drives). Evidence: `tmp/rise_vote_report.md`.

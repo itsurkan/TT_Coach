@@ -177,3 +177,21 @@ final (17ms) numbers above.
 | follow_through_angle_2d | 71.9 | 90.1 | pooled (81.03, 4.55) |
 | stroke_speed | 3.44 | 6.27 | pooled (4.86, 0.71), torso-lengths/s |
 | coil_ratio | — | — | no band: pooled lower bound was negative; low-confidence qualitative proxy, so the metric stays silent |
+
+## v3 re-derivation after the vertical-rise direction vote (2026-11-22c)
+
+**The v2 table above was derived with a wrong-direction forward set on video_3.** The then-current `ForwardStrokeFilter` (speed-dominance) kept video_3's dx<0 group, which is the FALLING recovery swings (measurement: `tmp/direction_feature_measurement.md`; ground truth dx>0 = forward, confirmed on frame strips and on the rendered peaks at 11.07 s / 18.51 s). The new session direction is decided first by the vertical-rise vote (wrist rise over 200 ms before + 150 ms after the speed peak, torso-normalised), with a per-stroke veto of dx-forward strokes whose own decisive vote falls; speed-dominance and head facing remain the fallback. Re-run of the same harness (`-Pttc.bands.json=video_3,video_4 _i17`): video_3 kept reps 9 -> 7, video_4 8 -> 8, pooled n = 15.
+
+| metric key | lo | hi | source |
+|---|---|---|---|
+| elbow_angle | 83.50 | 122.88 | pooled mean±2σ (103.19, σ 9.85) |
+| shoulder_angle | 18.6 | 46.6 | USER OVERRIDE, kept from v2 (data now: 18.60–59.52, mean 39.06, σ 10.23; video_3 drives sit at ~48°) |
+| knee_bend | 130.0 | 160.0 | USER OVERRIDE, unchanged (data: 120.36–154.59, mean 137.48, σ 8.56) |
+| torso_lean | 32.39 | 42.35 | pooled (37.37, 2.49) |
+| follow_through_angle_2d | 71.22 | 89.98 | pooled (80.60, 4.69) |
+| stroke_speed | 3.94 | 5.68 | pooled (4.81, 0.43) |
+| coil_ratio | — | — | still no band (pooled 1.29, σ 1.24; lower bound negative) |
+
+Installed rows migrate once (flag `seeded_drills_v3`, same per-metric merge as v2: a metric still equal to its v2 value within 1e-3 moves to the v3 value; edited or blanked metrics stay). v2 values are kept as `ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2` for that comparison. Known open item: one extra start-of-clip stroke (video_4 RTM fixture, 2.52 s) now passes the direction filter; see DESIGN_LIMITATIONS L-62.
+
+Direction-filter guards added after this derivation (same bands result): per-stroke veto of falling dx-forward strokes and an intensity rule (an abstaining stroke must reach 0.8 x the median decisive-drive speed); they drop video_4 RTM 2.52 s (confirmed not a stroke) and change batch counts S2 11 -> 9, run1 19 -> 18, video_2 3 -> 2; S2/run1 have no video so those drops are unverified by eye. See DESIGN_LIMITATIONS L-62.
