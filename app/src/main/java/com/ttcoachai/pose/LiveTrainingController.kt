@@ -486,7 +486,9 @@ class LiveTrainingController(
                 } else {
                     stateManager.addAnalysisResult(scored)
                     stateManager.addRepPoses(
-                        rep.atMs, rep.startKeypoints, rep.endKeypoints,
+                        rep.atMs,
+                        // "start" slot = wind-up apex; the valley start equals the previous drive's finish.
+                        rep.windupKeypoints.ifEmpty { rep.startKeypoints }, rep.endKeypoints,
                         generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
                         verdict = classify(rep.placementOk, rep.generatedCues)
                     )

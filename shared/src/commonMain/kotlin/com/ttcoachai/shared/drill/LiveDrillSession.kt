@@ -214,6 +214,9 @@ class LiveDrillSession(
                         placementOk = rep.placementOk,
                         startKeypoints = frames[stroke.startFrame].keypoints,
                         endKeypoints = frames[stroke.endFrame].keypoints,
+                        windupKeypoints = frames[
+                            StrokeKeyFrames.windupFrame(stroke, frames, handedness, AngleCalculations2D.DEFAULT_MIN_SCORE)
+                        ].keypoints,
                         metrics = rep.metrics,
                         cues = rep.cues,
                         generatedCues = rep.cues.filter(cueFilter)
@@ -288,6 +291,9 @@ public data class RepEvent(
     val placementOk: Boolean,
     val startKeypoints: List<Keypoint2D> = emptyList(),
     val endKeypoints: List<Keypoint2D> = emptyList(),
+    /** Backswing-apex pose ([StrokeKeyFrames.windupFrame]) — what the snapshot's "start" slot shows.
+     *  [startKeypoints] is the valley frame (= previous drive's follow-through), kept for compatibility. */
+    val windupKeypoints: List<Keypoint2D> = emptyList(),
     val metrics: Map<String, Double> = emptyMap(),
     val cues: List<FeedbackCue> = emptyList(),
     /** [cues] after the caller's chip filter, before cadence — the input to [classify]. */

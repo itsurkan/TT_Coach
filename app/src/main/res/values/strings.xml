@@ -1129,7 +1129,7 @@
     <string name="feedback_snapshot_caption_rep">Rep %1$d</string>
     <string name="feedback_snapshot_rep_flagged">flagged</string>
     <string name="feedback_snapshot_rep_clean">clean</string>
-    <string name="feedback_snapshot_label_start">Stroke start</string>
+    <string name="feedback_snapshot_label_start">Wind-up</string>
     <string name="feedback_snapshot_label_end">Stroke end</string>
     <string name="review_snapshot_title">STROKE SNAPSHOT</string>
     <string name="feedback_rep_strip_label">Recent reps</string>

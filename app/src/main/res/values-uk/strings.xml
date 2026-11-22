@@ -929,7 +929,7 @@
     <string name="feedback_snapshot_caption_rep">Повтор %1$d</string>
     <string name="feedback_snapshot_rep_flagged">позначено</string>
     <string name="feedback_snapshot_rep_clean">чисто</string>
-    <string name="feedback_snapshot_label_start">Початок удару</string>
+    <string name="feedback_snapshot_label_start">Замах</string>
     <string name="feedback_snapshot_label_end">Кінець удару</string>
     <string name="review_snapshot_title">СХЕМА УДАРУ</string>
     <string name="feedback_rep_strip_label">Останні повтори</string>
