@@ -26,6 +26,11 @@ object TestFixturesV2 {
 
     fun smokeRun2Side45Mp(): PoseSequence2D = parse("fixtures/smoke_run2_side45_mp.json")
 
+    /** 2026-11-22b device sessions (MediaPipe-lite, schema v2; header intervalMs is the MEAN spacing: 44/47 ms). */
+    fun smokeBS1Mp(): PoseSequence2D = parse("fixtures/smokeB_s1_mp.json")
+
+    fun smokeBS2Mp(): PoseSequence2D = parse("fixtures/smokeB_s2_mp.json")
+
     private fun parse(path: String): PoseSequence2D = PoseJsonV2Parser.parse(loadResource(path))
 
     private fun loadResource(path: String): String {

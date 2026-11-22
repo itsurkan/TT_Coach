@@ -1,6 +1,7 @@
 package com.ttcoachai.pose
 
 import android.content.Context
+import com.ttcoachai.shared.analysis.FrameInterval
 import com.ttcoachai.shared.io.PoseJsonV2Writer
 import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PoseFrame2D
@@ -64,6 +65,8 @@ class PoseSessionRecorder(private val outputDir: File, private val modelName: St
     private var frameCount = 0
     private var firstTimestampMs = 0L
     private var lastTimestampMs = 0L
+    /** Consecutive timestamp deltas (dispatcher thread only) — the header interval is their MEDIAN. */
+    private val deltas = ArrayList<Long>()
     @Volatile private var started = false
     @Volatile private var finished = false
 
@@ -92,7 +95,7 @@ class PoseSessionRecorder(private val outputDir: File, private val modelName: St
                 val w = writer ?: return@launch
                 if (frameCount >= MAX_FRAMES) return@launch
                 val isFirst = frameCount == 0
-                if (isFirst) firstTimestampMs = timestampMs
+                if (isFirst) firstTimestampMs = timestampMs else deltas.add(timestampMs - lastTimestampMs)
                 lastTimestampMs = timestampMs
                 w.write(PoseJsonV2Writer.frameLine(PoseFrame2D(frameCount, timestampMs, keypoints), isFirst))
                 frameCount++
@@ -129,7 +132,10 @@ class PoseSessionRecorder(private val outputDir: File, private val modelName: St
                 }
                 val totalFrames = frameCount
                 val durationMs = (lastTimestampMs - firstTimestampMs).coerceAtLeast(0L)
-                val intervalMs = if (totalFrames > 1) (durationMs / (totalFrames - 1)).coerceAtLeast(1L) else 1L
+                // MEDIAN spacing, not mean: the mean is inflated by dropped-frame gaps (44/47 ms vs
+                // the 34 ms live detection used) and every ms window is converted to frames with
+                // this value, so replay/batch of an uploaded session must see what live saw.
+                val intervalMs = if (totalFrames > 1) FrameInterval.medianOfDeltas(deltas) else 1L
                 val finalFile = File(outputDir, "$provisionalId.json.gz")
                 try {
                     GZIPOutputStream(finalFile.outputStream()).use { gz ->

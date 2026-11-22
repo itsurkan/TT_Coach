@@ -42,6 +42,7 @@ import com.ttcoachai.R
 import com.ttcoachai.databinding.ActivityLiveCalibrationBinding
 import com.ttcoachai.db.AppDatabase
 import com.ttcoachai.repository.PersonalBaselineRepository
+import com.ttcoachai.shared.analysis.FrameInterval
 import com.ttcoachai.shared.drill.CalibrationOutcome
 import com.ttcoachai.shared.drill.DrillCalibrator
 import com.ttcoachai.shared.models.Handedness
@@ -268,7 +269,7 @@ class LiveCalibrationActivity : AppCompatActivity() {
         renderScreen()
 
         val ratio = aspectRatio
-        val interval = medianIntervalMs(frames)
+        val interval = FrameInterval.median(frames)
 
         lifecycleScope.launch {
             val sequence = PoseSequence2D(
@@ -309,21 +310,6 @@ class LiveCalibrationActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-
-    /** Median of consecutive timestamp deltas — same technique LiveDrillActivity uses
-     *  locally (PoseSequence2D needs one interval up front; not imported from that frozen-
-     *  adjacent dev tool to avoid coupling this shippable screen to it beyond DRILL_TYPE). */
-    private fun medianIntervalMs(frames: List<PoseFrame2D>): Long {
-        val deltas = ArrayList<Long>(frames.size - 1)
-        for (i in 1 until frames.size) {
-            deltas.add(frames[i].timestampMs - frames[i - 1].timestampMs)
-        }
-        if (deltas.isEmpty()) return 33L
-        val sorted = deltas.sorted()
-        val mid = sorted.size / 2
-        val median = if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
-        return median.coerceAtLeast(1L)
     }
 
     // MARK: - Result screen

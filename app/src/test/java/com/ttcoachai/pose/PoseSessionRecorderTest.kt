@@ -28,6 +28,18 @@ class PoseSessionRecorderTest {
         assertEquals("mediapipe-pose-full-cpu", PoseJsonV2Parser.parse(gunzip(finalFile)).model)
     }
 
+    @Test
+    fun headerIntervalIsMedianSpacingNotMeanInflatedByDroppedFrames() = runBlocking {
+        val recorder = PoseSessionRecorder(tempFolder.newFolder(), MODEL)
+        recorder.start(videoWidth = 640, videoHeight = 480)
+        // deltas 34,34,34,34,167,34,34,34 -> mean 50 ms, median 34 ms (what LiveDrillSession uses)
+        var t = 1_000L
+        recorder.onFrame(coco17Frame(), t)
+        for (d in longArrayOf(34, 34, 34, 34, 167, 34, 34, 34)) { t += d; recorder.onFrame(coco17Frame(), t) }
+        val seq = PoseJsonV2Parser.parse(gunzip(requireNotNull(recorder.finish())))
+        assertEquals(34L, seq.intervalMs)
+    }
+
     private fun coco17Frame(seed: Float = 0.5f): List<Keypoint2D> =
         (0 until 17).map { Keypoint2D(x = seed, y = seed, score = 0.9f) }
 
