@@ -6,6 +6,7 @@
 package com.ttcoachai.managers
 
 import android.content.Context
+import com.ttcoachai.shared.drill.RepState
 import com.ttcoachai.shared.models.AnalysisResult
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.FeedbackItem
@@ -34,8 +35,16 @@ data class RepPoseCapture(
     /** Types of every cue GENERATED for this rep (post chip-filter, pre-cadence) — what the
      *  carousel label and recent-reps strip read, so a rep isn't "clean" just because cadence
      *  stayed silent. Persisted; legacy rows fall back to [flaggedTypes]. */
-    val generatedTypes: Set<CorrectionType> = emptySet()
-)
+    val generatedTypes: Set<CorrectionType> = emptySet(),
+    /** Rep-level [classify] verdict, computed at record time. `null` only for legacy persisted
+     *  rows (no verdict saved) — see [isFlagged]. */
+    val verdict: RepState? = null
+) {
+    /** Rep-level flagged status for the carousel / representative-rep picker: the [classify]
+     *  verdict when present, else (legacy rows) any generated/flagged type — pre-fix behaviour. */
+    val isFlagged: Boolean
+        get() = verdict?.let { it == RepState.FLAGGED } ?: generatedTypes.isNotEmpty()
+}
 
 class TrainingStateManager internal constructor(private val context: Context) {
     var isTrainingActive = false
@@ -160,8 +169,14 @@ class TrainingStateManager internal constructor(private val context: Context) {
      * reps previously had no capture at all, which is the gap this closes. Same 10-item cap and
      * `lock`-guarded style as [feedbackItemsHistory]/[addFeedbackItems].
      */
-    fun addRepPoses(atMs: Long, start: List<Keypoint2D>, end: List<Keypoint2D>) = synchronized(lock) {
-        repPoseHistory.add(RepPoseCapture(atMs, start, end))
+    fun addRepPoses(
+        atMs: Long,
+        start: List<Keypoint2D>,
+        end: List<Keypoint2D>,
+        generatedTypes: Set<CorrectionType> = emptySet(),
+        verdict: RepState? = null,
+    ) = synchronized(lock) {
+        repPoseHistory.add(RepPoseCapture(atMs, start, end, generatedTypes = generatedTypes, verdict = verdict))
         if (repPoseHistory.size > 10) {
             repPoseHistory.removeAt(0)
         }
@@ -172,12 +187,6 @@ class TrainingStateManager internal constructor(private val context: Context) {
     fun flagLatestRepPose(type: CorrectionType) = synchronized(lock) {
         val last = repPoseHistory.lastOrNull() ?: return@synchronized
         repPoseHistory[repPoseHistory.lastIndex] = last.copy(flaggedTypes = last.flaggedTypes + type)
-    }
-
-    /** Records the GENERATED cue types on the most recent rep capture (see [RepPoseCapture.generatedTypes]). */
-    fun recordGeneratedTypes(types: Set<CorrectionType>) = synchronized(lock) {
-        val last = repPoseHistory.lastOrNull() ?: return@synchronized
-        repPoseHistory[repPoseHistory.lastIndex] = last.copy(generatedTypes = types)
     }
 
     /** Tallies a rep that was EXCLUDED (camera not side-on): not scored, no capture. */

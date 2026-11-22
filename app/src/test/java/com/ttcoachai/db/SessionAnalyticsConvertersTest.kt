@@ -78,6 +78,7 @@ class SessionAnalyticsConvertersTest {
                 start = listOf(Keypoint2D(x = 0.1f * i, y = 0.2f * i, score = 0.9f)),
                 end = listOf(Keypoint2D(x = 0.3f * i, y = 0.4f * i, score = 0.8f)),
                 flaggedTypes = if (i % 2 == 0) setOf(CorrectionType.ELBOW_BEND, CorrectionType.POSTURE) else emptySet(),
+                verdict = if (i % 2 == 0) com.ttcoachai.shared.drill.RepState.FLAGGED else null,
             )
         }
         val json = SessionAnalyticsConverters.repCapturesToJson(captures)
@@ -96,6 +97,7 @@ class SessionAnalyticsConvertersTest {
             assertEquals(expected.end[0].y, actual.end[0].y, 0.0001f)
             assertEquals(expected.end[0].score, actual.end[0].score, 0.0001f)
             assertEquals(expected.flaggedTypes, actual.flaggedTypes)
+            assertEquals(expected.verdict, actual.verdict)
         }
     }
 

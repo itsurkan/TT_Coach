@@ -71,4 +71,21 @@ class RepresentativeRepSelectorTest {
         )
         assertNull(RepresentativeRepSelector.select(captures, CorrectionType.ELBOW_BEND))
     }
+
+    @Test
+    fun qualitativeOnlyCapture_isNotFlagged_andNotPreferred() {
+        val speedOnly = RepPoseCapture(
+            atMs = 9L, start = pose, end = pose,
+            generatedTypes = setOf(CorrectionType.STROKE_SPEED),
+            verdict = com.ttcoachai.shared.drill.RepState.CLEAN
+        )
+        org.junit.Assert.assertFalse(speedOnly.isFlagged)
+        val flagged = capture(atMs = 1L, flaggedTypes = setOf(CorrectionType.STROKE_SPEED))
+            .copy(verdict = com.ttcoachai.shared.drill.RepState.FLAGGED)
+        org.junit.Assert.assertTrue(flagged.isFlagged)
+        // legacy row (no verdict) keeps old behaviour
+        org.junit.Assert.assertTrue(capture(atMs = 2L, flaggedTypes = setOf(CorrectionType.POSTURE)).isFlagged)
+        val picked = RepresentativeRepSelector.select(listOf(flagged, speedOnly), CorrectionType.STROKE_SPEED)
+        assertEquals(1L, picked?.atMs)
+    }
 }

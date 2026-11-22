@@ -111,7 +111,7 @@ class RepCarouselView @JvmOverloads constructor(
             val flagged = if (highlight != null) {
                 highlight in capture.generatedTypes
             } else {
-                capture.generatedTypes.isNotEmpty()
+                capture.isFlagged
             }
             Page(
                 ordinal = index + 1,

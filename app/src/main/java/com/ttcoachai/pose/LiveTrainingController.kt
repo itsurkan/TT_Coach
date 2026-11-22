@@ -486,9 +486,10 @@ class LiveTrainingController(
                     stateManager.addExcludedRep()
                 } else {
                     stateManager.addAnalysisResult(scored)
-                    stateManager.addRepPoses(rep.atMs, rep.startKeypoints, rep.endKeypoints)
-                    stateManager.recordGeneratedTypes(
-                        rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet()
+                    stateManager.addRepPoses(
+                        rep.atMs, rep.startKeypoints, rep.endKeypoints,
+                        generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
+                        verdict = classify(rep.placementOk, rep.generatedCues)
                     )
                 }
                 onUiUpdate()
