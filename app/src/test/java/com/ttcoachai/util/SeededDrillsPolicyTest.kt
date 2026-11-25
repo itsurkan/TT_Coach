@@ -352,4 +352,51 @@ class SeededDrillsPolicyTest {
         step { SeededDrillsPolicy.addMissingBands(it, newKeys) }
         assertEquals(curB, PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson))
     }
+
+    // --- I1: v5 migration covers every custom_* row ---
+
+    private val allOld = listOf(
+        v5B,
+        pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V3),
+        pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2)
+    )
+
+    private fun migrateAll(rows: List<CustomDrillEntity>) =
+        SeededDrillsPolicy.migrateKeyFrameV5(rows, curB, allOld, setOf("elbow_angle"), setOf("elbow_windup", "elbow_work"))
+
+    @Test
+    fun v5CloneWithOldDefaultsIsMigrated() {
+        val out = migrateAll(listOf(seedRow(PerPhaseTargetsCodec.encode(v5B), "custom_1700000000"))).single()
+        assertEquals(curB, PerPhaseTargetsCodec.parse(out.perPhaseTargetsJson))
+    }
+
+    @Test
+    fun v5CloneWithEditedShoulderKeepsShoulderOnly() {
+        val json = PerPhaseTargetsCodec.encode(v5B + ("shoulder_angle" to (20f to 50f)))
+        val r = PerPhaseTargetsCodec.parse(migrateAll(listOf(seedRow(json, "custom_2"))).single().perPhaseTargetsJson)
+        assertEquals(20f to 50f, r.getValue("shoulder_angle"))
+        assertEquals(curB.getValue("knee_bend"), r.getValue("knee_bend"))
+        assertFalse("elbow_angle" in r)
+        assertTrue("elbow_windup" in r && "elbow_work" in r)
+    }
+
+    @Test
+    fun v5CommunityCopyIsMigratedAndNonCustomIdsIgnored() {
+        val community = seedRow(PerPhaseTargetsCodec.encode(v5B), "custom_1700000999").copy(sharedCommunityId = "c1")
+        val builtin = seedRow(PerPhaseTargetsCodec.encode(v5B), "forehand_drive")
+        val out = migrateAll(listOf(community, builtin))
+        assertEquals(listOf("custom_1700000999"), out.map { it.drillType })
+    }
+
+    @Test
+    fun v5MigrationIsIdempotentAndWritesOnlyChangedRows() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        repo.save(seedRow(PerPhaseTargetsCodec.encode(v5B), "custom_a"))
+        repo.save(seedRow(PerPhaseTargetsCodec.encode(curB), "custom_b"))
+        val addedKeys = setOf("elbow_windup", "elbow_work")
+        SeededDrillsPolicy.migrateKeyFrameV5(repo, curB, allOld, setOf("elbow_angle"), addedKeys)
+        assertEquals(curB, PerPhaseTargetsCodec.parse(repo.get("custom_a")!!.perPhaseTargetsJson))
+        assertTrue(migrateAll(repo.getAll()).isEmpty())
+    }
 }

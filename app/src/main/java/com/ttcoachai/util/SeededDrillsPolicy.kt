@@ -89,9 +89,10 @@ object SeededDrillsPolicy {
     fun reseedBands(
         existing: List<CustomDrillEntity>,
         oldDefaults: Map<String, Pair<Float, Float>>,
-        newDefaults: Map<String, Pair<Float, Float>>
+        newDefaults: Map<String, Pair<Float, Float>>,
+        include: (CustomDrillEntity) -> Boolean = { it.drillType == SEED_GENERAL_ID }
     ): List<CustomDrillEntity> = existing
-        .filter { it.drillType == SEED_GENERAL_ID }
+        .filter(include)
         .mapNotNull { row ->
             val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
             val merged = LinkedHashMap<String, Pair<Float, Float>>()
@@ -118,9 +119,10 @@ object SeededDrillsPolicy {
      */
     fun addMissingBands(
         existing: List<CustomDrillEntity>,
-        newKeys: Map<String, Pair<Float, Float>>
+        newKeys: Map<String, Pair<Float, Float>>,
+        include: (CustomDrillEntity) -> Boolean = { it.drillType == SEED_GENERAL_ID }
     ): List<CustomDrillEntity> = existing
-        .filter { it.drillType == SEED_GENERAL_ID }
+        .filter(include)
         .mapNotNull { row ->
             val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
             val missing = newKeys.filterKeys { it !in stored }
@@ -129,13 +131,54 @@ object SeededDrillsPolicy {
         }
 
     /** Removes [keys] from the seeded row unconditionally (dead keys, e.g. v5 `elbow_angle`). Returns only changed rows. */
-    fun dropKeys(existing: List<CustomDrillEntity>, keys: Set<String>): List<CustomDrillEntity> = existing
-        .filter { it.drillType == SEED_GENERAL_ID }
+    fun dropKeys(
+        existing: List<CustomDrillEntity>,
+        keys: Set<String>,
+        include: (CustomDrillEntity) -> Boolean = { it.drillType == SEED_GENERAL_ID }
+    ): List<CustomDrillEntity> = existing
+        .filter(include)
         .mapNotNull { row ->
             val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
             if (stored.keys.none { it in keys }) null
             else row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(stored.filterKeys { it !in keys }))
         }
+
+    /** Every user-visible drill row: seeds, editor-made, clones and community copies all use `custom_*` ids. */
+    fun isUserDrillRow(row: CustomDrillEntity): Boolean = row.drillType.startsWith("custom_")
+
+    /**
+     * v5 key-frame migration over EVERY `custom_*` row (not just the seed): per row, bands still equal to an
+     * old shipped default (V5, then V3, then V2 sets) move to [current]; `elbow_angle` is dropped
+     * unconditionally; [current]'s `elbow_windup`/`elbow_work` are added only if absent. User-edited values stay.
+     * Returns ONLY rows whose JSON actually changed (idempotent: a second run returns empty).
+     */
+    fun migrateKeyFrameV5(
+        existing: List<CustomDrillEntity>,
+        current: Map<String, Pair<Float, Float>>,
+        oldSets: List<Map<String, Pair<Float, Float>>>,
+        deadKeys: Set<String>,
+        addedKeys: Set<String>
+    ): List<CustomDrillEntity> {
+        val scope = ::isUserDrillRow
+        return existing.filter(scope).mapNotNull { original ->
+            var row = original
+            for (old in oldSets) row = reseedBands(listOf(row), old, current, scope).singleOrNull() ?: row
+            row = dropKeys(listOf(row), deadKeys, scope).singleOrNull() ?: row
+            row = addMissingBands(listOf(row), current.filterKeys { it in addedKeys }, scope).singleOrNull() ?: row
+            if (row.perPhaseTargetsJson != original.perPhaseTargetsJson) row else null
+        }
+    }
+
+    /** Applies [migrateKeyFrameV5] to all rows; writes only the changed ones. */
+    suspend fun migrateKeyFrameV5(
+        repo: CustomDrillRepository,
+        current: Map<String, Pair<Float, Float>>,
+        oldSets: List<Map<String, Pair<Float, Float>>>,
+        deadKeys: Set<String>,
+        addedKeys: Set<String>
+    ) {
+        for (updated in migrateKeyFrameV5(repo.getAll(), current, oldSets, deadKeys, addedKeys)) repo.save(updated)
+    }
 
     suspend fun dropKeys(repo: CustomDrillRepository, keys: Set<String>) {
         val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))

@@ -130,24 +130,19 @@ class TTCoachApplication : Application() {
                 // only if absent. User-edited / blanked bands stay.
                 fun pairsV5(b: Map<String, ClosedRange<Double>>) =
                     b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
-                val current = pairsV5(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
-                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
+                val sb = com.ttcoachai.shared.drill.ShippedBaselines
+                val dm = com.ttcoachai.shared.drill.DrillMetrics
+                // Covers every custom_* row (clones, editor-made, community copies), not just the seed.
+                com.ttcoachai.util.SeededDrillsPolicy.migrateKeyFrameV5(
                     repo,
-                    pairsV5(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5),
-                    current
-                )
-                // elbow_angle is a dead key (no longer measured/editable): drop it unconditionally, so very old
-                // installs whose Andrii-era value no old-default reference matches don't keep it forever.
-                com.ttcoachai.util.SeededDrillsPolicy.dropKeys(
-                    repo,
-                    setOf(com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_ANGLE)
-                )
-                com.ttcoachai.util.SeededDrillsPolicy.addMissingBands(
-                    repo,
-                    current.filterKeys {
-                        it == com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_WINDUP ||
-                            it == com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_WORK
-                    }
+                    pairsV5(sb.protocolDefaultBands()),
+                    listOf(
+                        pairsV5(sb.FOREHAND_PROTOCOL_BANDS_V5),
+                        pairsV5(sb.FOREHAND_PROTOCOL_BANDS_V3),
+                        pairsV5(sb.FOREHAND_PROTOCOL_BANDS_V2)
+                    ),
+                    deadKeys = setOf(dm.METRIC_ELBOW_ANGLE),
+                    addedKeys = setOf(dm.METRIC_ELBOW_WINDUP, dm.METRIC_ELBOW_WORK)
                 )
             }
             settingsManager.setDrillsSeeded(true)
