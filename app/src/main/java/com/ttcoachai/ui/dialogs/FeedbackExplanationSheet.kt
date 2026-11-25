@@ -196,6 +196,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
         val endFrame: List<Landmark3D>
         val flagged: Boolean
         val verdict: RepVerdict?
+        var repNumber = index + 1
 
         if (usingPoseBuffer) {
             val capture = repPoseCaptures.getOrNull(index) ?: return
@@ -204,6 +205,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             endFrame = Coco17ToLandmark3D.map(capture.end)
             flagged = correctionType in capture.generatedTypes
             verdict = null
+            repNumber = capture.displayNumber(index + 1)
         } else {
             val frames = repLandmarks.getOrNull(index)
             if (frames.isNullOrEmpty()) return
@@ -225,7 +227,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             else -> if (flagged) R.string.feedback_snapshot_rep_flagged else R.string.feedback_snapshot_rep_clean
         }
         binding.tvSnapshotCaption.text =
-            "${getString(R.string.feedback_snapshot_caption_rep, index + 1)} · ${getString(statusRes)}"
+            "${getString(R.string.feedback_snapshot_caption_rep, repNumber)} · ${getString(statusRes)}"
         binding.cardPoseSnapshot.visibility = View.VISIBLE
         binding.repStrip.setSelected(index)
     }

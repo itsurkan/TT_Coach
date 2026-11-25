@@ -38,8 +38,14 @@ data class RepPoseCapture(
     val generatedTypes: Set<CorrectionType> = emptySet(),
     /** Rep-level [classify] verdict, computed at record time. `null` only for legacy persisted
      *  rows (no verdict saved) — see [isFlagged]. */
-    val verdict: RepState? = null
+    val verdict: RepState? = null,
+    /** 1-based ordinal of this rep among the session's recorded reps (the carousel keeps only the
+     *  last 10, so list position != stroke number). 0 = unknown (legacy persisted rows). */
+    val repNumber: Int = 0
 ) {
+    /** The number to show in "Rep N": the true session ordinal when known, else the 1-based list [position]. */
+    fun displayNumber(position: Int): Int = if (repNumber > 0) repNumber else position
+
     /** Rep-level flagged status for the carousel / representative-rep picker: the [classify]
      *  verdict when present, else (legacy rows) any generated/flagged type — pre-fix behaviour. */
     val isFlagged: Boolean
@@ -57,6 +63,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
     private val feedbackTypeCounts = LinkedHashMap<CorrectionType, Int>()
     private val analysisResults = mutableListOf<AnalysisResult>()
     private var excludedReps = 0
+    private var recordedRepCount = 0
     private var currentFeedbackItems = listOf<FeedbackItem>()
     var consecutiveGoodStrokes = 0
         private set
@@ -176,7 +183,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
         generatedTypes: Set<CorrectionType> = emptySet(),
         verdict: RepState? = null,
     ) = synchronized(lock) {
-        repPoseHistory.add(RepPoseCapture(atMs, start, end, generatedTypes = generatedTypes, verdict = verdict))
+        repPoseHistory.add(RepPoseCapture(atMs, start, end, generatedTypes = generatedTypes, verdict = verdict, repNumber = ++recordedRepCount))
         if (repPoseHistory.size > 10) {
             repPoseHistory.removeAt(0)
         }
@@ -280,6 +287,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
         currentFeedbackItems = listOf()
         consecutiveGoodStrokes = 0
         excludedReps = 0
+        recordedRepCount = 0
         startTime = 0
         endTime = 0
         pausedTime = 0

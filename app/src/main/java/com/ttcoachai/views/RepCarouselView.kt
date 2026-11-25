@@ -37,7 +37,7 @@ import com.ttcoachai.shared.models.Landmark3D
  *   [com.ttcoachai.util.RepCarouselDataSource]. Entries whose start or end keypoint list is
  *   empty are dropped internally (cannot render) — same "usable" rule as
  *   [com.ttcoachai.util.RepresentativeRepSelector]; do not pre-filter.
- * - "Rep N" in the caption is the capture's 1-based position in the INPUT list (before
+ * - "Rep N" in the caption is the capture's true session ordinal (`RepPoseCapture.repNumber`), falling back to its 1-based position in the INPUT list (before
  *   filtering), matching [com.ttcoachai.ui.dialogs.FeedbackExplanationSheet]'s indexing
  *   convention even when some in-between reps were unusable and skipped.
  * - Opens on the LAST page (most recent rep).
@@ -114,7 +114,7 @@ class RepCarouselView @JvmOverloads constructor(
                 capture.isFlagged
             }
             Page(
-                ordinal = index + 1,
+                ordinal = capture.displayNumber(index + 1),
                 start = Coco17ToLandmark3D.map(capture.start),
                 end = Coco17ToLandmark3D.map(capture.end),
                 flagged = flagged,

@@ -181,6 +181,21 @@ class TrainingStateManagerTest {
     }
 
     @Test
+    fun testRepPoseKeepsTrueSessionOrdinalAfterTrimming() {
+        for (i in 1..16) {
+            stateManager.addRepPoses(atMs = i.toLong(), start = kp(i.toFloat()), end = kp(i.toFloat()))
+        }
+        val poses = stateManager.getRepPoses()
+        assertEquals(10, poses.size)
+        assertEquals(7, poses[0].repNumber)
+        assertEquals(16, poses[9].repNumber)
+        // the last carousel page (list position 10) must read "Rep 16", not "Rep 10"
+        assertEquals(16, poses[9].displayNumber(10))
+        // legacy capture without an ordinal falls back to list position
+        assertEquals(3, RepPoseCapture(0L, kp(0f), kp(0f)).displayNumber(3))
+    }
+
+    @Test
     fun testFlagLatestRepPoseMarksOnlyTheLastCapture() {
         stateManager.addRepPoses(atMs = 1L, start = kp(0f), end = kp(0f))
         stateManager.addRepPoses(atMs = 2L, start = kp(0f), end = kp(0f))

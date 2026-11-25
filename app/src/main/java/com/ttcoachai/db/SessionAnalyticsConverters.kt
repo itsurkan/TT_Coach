@@ -126,6 +126,7 @@ object SessionAnalyticsConverters {
             array.put(
                 JSONObject()
                     .put("atMs", capture.atMs)
+                    .put("repNumber", capture.repNumber)
                     .put("generatedTypes", generatedTypes)
                     .apply { capture.verdict?.let { put("verdict", it.name) } }
                     .put("start", pointsToJsonArray(capture.start))
@@ -166,6 +167,7 @@ object SessionAnalyticsConverters {
                 }
                 RepPoseCapture(
                     atMs = obj.optLong("atMs", 0L),
+                    repNumber = obj.optInt("repNumber", 0),
                     start = jsonArrayToPoints(obj.getJSONArray("start")),
                     end = jsonArrayToPoints(obj.getJSONArray("end")),
                     flaggedTypes = flaggedTypes,
