@@ -118,9 +118,9 @@ class CalibrationDiagnosticsHarness {
             // the unclamped value.
             val yawClamped = yawUsed.coerceIn(-ViewGeometry.MAX_YAW_DEG, ViewGeometry.MAX_YAW_DEG)
             val xScale = ViewGeometry(seq.aspectRatio, yawClamped).xScale
-            val metrics = DrillMetrics.extractAtPeak(
-                seq.frames, stroke.peakFrame, handedness, xScale, seq.frameIntervalMs
-            ) + DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.frameIntervalMs)
+            val metrics = StrokeMetrics.compute(
+                seq.frames, stroke, handedness, xScale, seq.frameIntervalMs
+            )
 
             val forwardSwingMs = (stroke.peakFrame - stroke.startFrame) * seq.frameIntervalMs.toDouble()
             val strokeTotalMs = (stroke.endFrame - stroke.startFrame) * seq.frameIntervalMs.toDouble()
