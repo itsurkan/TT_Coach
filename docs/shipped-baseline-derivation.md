@@ -199,3 +199,23 @@ Direction-filter guards added after this derivation (same bands result): per-str
 ## v4: knee_bend override 130–160 -> 120–155 (2026-11-22d)
 
 User decision. A normal squat at 124–127° was cued "straighten up" under the old 130–160 override, while the re-derived data says 120.36–154.59 (mean 137.48, σ 8.56). The knee band is now 120–155: still a USER OVERRIDE (rounded, not the raw mean±2σ), but data-aligned. No other metric changes. Installed rows migrate once (flag `seeded_drills_v4`): the general row's `knee_bend` moves to 120–155 only if it still equals 130–160 within 1e-3; an edited band stays. The v3 set is kept as `ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V3` for that comparison; fresh installs seed v4 directly.
+
+
+## v5: key-frame metrics (2026-11-25)
+
+Angle keys are no longer sampled at the wrist-speed peak. Frames: WINDUP = backswing apex (hitting wrist farthest behind along the stroke's forward direction) for `elbow_windup`, `knee_bend`, `torso_lean`; FINISH = min wrist y for `shoulder_angle`, `follow_through_angle_2d`; `elbow_work` = elbow(WINDUP) − elbow(FINISH). `stroke_speed`/`coil_ratio` unchanged. Pipeline: live calibration path (per-rep yaw gate 30°, 2σ any-key exclusion), MediaPipe-lite i17, protocol clips `video_3` + `video_4` pooled; device sessions are a separate reference, never pooled. Harness: `./gradlew :shared:jvmTest --tests "*ProtocolBandsDerivationHarness" -Pttc.bands.json=<a>,<b>[,device:<path>] -i`. Kept reps: video_3 7/9, video_4 9/9 (pooled n = 16); the new keys change no exclusions.
+
+| metric key | protocol mean | σ | mean±2σ | device mean (σ) | shipped band | source |
+|---|---|---|---|---|---|---|
+| knee_bend | 151.45 | 5.38 | 140.69–162.21 | 161.44 (6.20) | 140–165 | USER OVERRIDE |
+| torso_lean | 32.40 | 2.75 | 26.91–37.90 | 16.98 (5.23) | 26.91–37.90 | protocol mean±2σ |
+| shoulder_angle | 73.80 | 5.97 | 61.87–85.74 | 65.78 (6.97) | 62–86 | USER OVERRIDE |
+| follow_through_angle_2d | 78.49 | 4.81 | 68.88–88.10 | 78.45 (8.26) | 68.88–88.10 | protocol mean±2σ |
+| stroke_speed | 4.81 | 0.42 | 3.97–5.65 | 5.39 (0.78) | 3.97–5.65 | protocol mean±2σ |
+| elbow_windup (lower-only) | 146.15 | 12.21 | min 121.74 (p5 125.27) | 160.66 (6.79) | min 150 | USER OVERRIDE |
+| elbow_work (lower-only) | 67.66 | 15.99 | min 35.68 (p5 42.12) | 81.82 (11.54) | min 70 | USER OVERRIDE |
+| coil_ratio | 1.26 | 1.20 | — | 1.39 (1.37) | none | qualitative |
+
+Per-clip means: elbow_windup video_3 136.22 / video_4 153.88; elbow_work video_3 53.10 / video_4 78.99.
+
+User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` min 150, `elbow_work` min 70 — the user wanted strict elbow checks; note `elbow_work` 70 sits close to the user's own mean 82 and `elbow_windup` 150 vs own mean 161. The other bands are protocol mean±2σ. `elbow_windup` and `elbow_work` are **lower-only** (`CueSidePolicy.LOWER_ONLY`; open max = `+Infinity`, JSON `null`): too little bend/work is cued, more is never. Installed rows migrate once (flag `seeded_drills_v5`).

@@ -914,7 +914,8 @@ is persisted per `RepPoseCapture`. Known, deferred: a session where every rep wa
 finding of inconsistent Review numbers.
 **Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
 
-### L-58 · Peak metrics are sampled at the wrist-speed peak, which is not observed contact — `OPEN` (design question)
+### L-58 · Peak metrics are sampled at the wrist-speed peak, which is not observed contact — `RESOLVED 2026-11-25 for the 6 angle keys` (remainder OPEN)
+**Resolved:** the 6 angle keys are now sampled at WINDUP/FINISH key frames (`KeyFrameMetrics`; measurement in `tmp/keyframe_metric_stability.md`). **Still OPEN:** `stroke_speed` and `coil_ratio` depend on peak/drive timing. Original analysis:
 elbow/shoulder/knee/torso are read at the wrist-speed peak (median ±70 ms), assumed ≈ ball contact, but contact is
 unobserved (no ball). At the peak the joints move fastest and the wrist blurs, so timing jitter turns into
 degrees of noise. Candidate alternative: sample at drive start (loaded position, speed minimum) and drive end
@@ -1004,3 +1005,13 @@ buffered; there is no flush on stop, so a stroke finishing within 300 ms of the 
 The vertical-rise vote abstains when |rise| < `RISE_ABSTAIN` (0.15 torso) and decides only with >= 4 decisive votes at 75%. A player whose swing has little vertical travel gets the old speed-dominance → head-facing chain unchanged (the L-59/L-60 weaknesses return for them).
 When the vertical vote HAS decided, a stroke is kept by sign(dx) with two guards (same code batch+live, `ForwardStrokeFilter.filter`): (1) per-stroke VETO of a dx-forward stroke whose own decisive vote falls; (2) INTENSITY rule: a stroke with a MEASURED near-flat rise (abstains) must reach `ABSTAIN_MIN_SPEED_RATIO` = 0.8 x the median peak speed of the decisive drives (real abstaining drives measured 0.88–1.21x, junk 0.57–0.73x; unmeasurable rise at a clip edge keeps by dx). This drops video_4's 2.52 s start-of-clip movement (user-confirmed NOT a stroke), restoring `video4ShadowPlayDrivesAreKept` = 12 unchanged.
 Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low-intensity abstainer; 25.59 s: falling, vetoed), run1 19 -> 18 (68.47 s, falling, vetoed), video_2 RTM 3 -> 2 (5.98 s: dx 0.00, speed 1.3 vs drives ~9.9; 3.58 s: falling). `VisionBackendParityTest` calibrates with minRepCount 2 accordingly (metric tolerances untouched). **S2 and run1 have no video, so those drops are UNVERIFIED by eye** (they are consistent with the measured ~97% per-stroke feature). A |dx| floor was tried and rejected (dropped 2 real S2 drives). Evidence: `tmp/rise_vote_report.md`.
+
+### L-63 · Key-frame metrics: unverified FINISH frame, one-subject bands, stale baselines, no device smoke — `OPEN`
+- FINISH = min wrist y is unverified without ball data and is confounded by body rise/crouch.
+- Protocol bands come from one subject (video_3 vs video_4 elbow work 53 vs 79 per-clip means); device player sits far above protocol minimums (windup 161 vs 146, work 82 vs 68).
+- `elbow_work` uses a fixed lower bound, not a per-player baseline; user override 70 is close to the user's own mean 82 (windup 150 vs own mean 161), so strict settings risk false cues.
+- `elbow_work` is subject to the symmetric 2σ exclusion in calibration (a low-work rep is dropped, not coached); more coaching keys at 2σ also mean more own-baseline false flags (`ForehandDriveEndToEndTest` tolerance raised 1 → 2).
+- Personal baselines lacking `elbow_windup` are re-gated to calibration (`BaselineCompatibility.usesKeyFrameMetrics`); standard mode unaffected.
+- New voice phrases have no recorded clips yet (TTS fallback); `ELBOW_BEND` snapshot end slot stays `endFrame` (≈ finish on device).
+- Build/JVM-verified only; no device smoke.
+**Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.

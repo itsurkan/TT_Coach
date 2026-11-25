@@ -122,37 +122,39 @@ schema-v2 JSON and uploaded to Firebase Storage in the background. Consent-gated
 - Spec: [docs/superpowers/specs/2026-07-23-pose-upload-firebase-design.md](docs/superpowers/specs/2026-07-23-pose-upload-firebase-design.md) ·
   plan: [docs/superpowers/plans/2026-07-23-pose-upload-firebase.md](docs/superpowers/plans/2026-07-23-pose-upload-firebase.md).
 
-## RTM correction taxonomy (shipped 2026-07-23)
+## RTM correction taxonomy (shipped 2026-07-23; 8 cues since 2026-11-25)
 
-The RTM live-drill coaching set is **7 honest per-axis cues**, each backed by exactly one metric:
+The RTM live-drill coaching set is **8 honest per-axis cues**, each backed by exactly one metric (frames: WINDUP / FINISH, see "Key-frame metrics" below):
 
 | Chip | CorrectionType | Metric key | Precision |
 |---|---|---|---|
-| Elbow bend | `ELBOW_BEND` | `elbow_angle` (shoulder-elbow-wrist) | precise ° |
-| Elbow position | `ELBOW_POSITION` | `shoulder_angle` (hip-shoulder-elbow) | precise ° |
+| Elbow work | `ELBOW_BEND` | `elbow_work` = elbow(WINDUP) − elbow(FINISH); **lower-only** | precise ° |
+| Elbow wind-up | `ELBOW_WINDUP` | `elbow_windup` (shoulder-elbow-wrist @ WINDUP); **lower-only** | precise ° |
+| Elbow position | `ELBOW_POSITION` | `shoulder_angle` (hip-shoulder-elbow) @ FINISH | precise ° |
 | Body rotation | `BODY_ROTATION` | `coil_ratio` | **qualitative** |
-| Posture | `POSTURE` | `torso_lean` | precise ° |
-| Knee bend | `KNEE_BEND` | `knee_bend` | precise ° |
-| Follow-through | `FOLLOW_THROUGH` | `follow_through_angle_2d` | precise ° |
+| Posture | `POSTURE` | `torso_lean` @ WINDUP | precise ° |
+| Knee bend | `KNEE_BEND` | `knee_bend` @ WINDUP | precise ° |
+| Follow-through | `FOLLOW_THROUGH` | `follow_through_angle_2d` @ FINISH | precise ° |
 | Stroke speed | `STROKE_SPEED` | `stroke_speed` | **qualitative** |
 
-- **Key model:** `DrillMetrics.PEAK_KEYS` (4, = `CoreMetricSpecs.ALL`) + `DERIVED_KEYS` (3) =
-  `ALL_KEYS` (7). Derived metrics come from **ONE** function — `DerivedMetrics.merge` — called from
-  `DrillRepProcessor.computeRep` (live), `MovementCalibrator.calibrate` (baseline),
-  `MovementAnalyzer.analyze` (batch), always with the SAME `view.xScale` as the peak metrics. Keep it
-  that way: three hand-rolled copies is how the paths silently diverge.
+- **Key model:** `ALL_KEYS` = 8 (6 angle keys sampled at key frames + `stroke_speed` + `coil_ratio`).
+  `StrokeMetrics.compute` = `KeyFrameMetrics` (WINDUP/FINISH sampling) + `DerivedMetrics.merge`, ONE
+  function called from `DrillRepProcessor.computeRep` (live), `MovementCalibrator.calibrate` (baseline),
+  `MovementAnalyzer.analyze` (batch), always with the SAME `view.xScale`. Never add a fourth hand-rolled
+  copy — three copies is how the paths silently diverge.
 - `shoulder_tilt` is **dropped from coaching** (the constant and `AngleCalculations2D.shoulderTilt`
   stay — the viewer still uses them).
 - `coil_ratio` = shoulder-width foreshortening drive.start→drive.end ([ShoulderCoil.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/ShoulderCoil.kt),
   ported from `poses_viewer/src/drill2d/shoulderCoil.ts`) — a LOW-CONFIDENCE, yaw-confounded proxy,
   deliberately qualitative-only; still needs protocol-footage tuning.
-- **Per-path chips:** `CorrectionTypeAvailability.visibleFor(livePath)` — RTM = the 7 above; LEGACY =
+- **Per-path chips:** `CorrectionTypeAvailability.visibleFor(livePath)` — RTM = the 8 above; LEGACY =
   the original 6 (WRIST/CONTACT_HEIGHT are RTM-hidden — Stage 2, they need hand keypoints / the ball).
   Visibility only; it never mutates stored per-type enabled settings. Wired in `TrainingUIController`
   (`setCorrectionChipsForPath`, 4 call sites in `TrainingActivity.decideCameraModeAndStart`) and
   `FeedbackFragment` (RTM-default).
-- Baselines are schemaless JSON — **no Room migration**; pre-change baselines lack the new keys, so
-  players must re-calibrate to unlock the new cues.
+- Baselines are schemaless JSON — **no Room migration**; a personal baseline lacking `elbow_windup` is
+  treated as absent → calibration re-gate (`BaselineCompatibility.usesKeyFrameMetrics`, in
+  `TrainingActivity.loadRtmBaseline`); standard mode is unaffected.
 
 ## MediaPipe legacy calibration/inference path removed (shipped 2026-07-24)
 
@@ -288,7 +290,11 @@ Device smoke test (`Videos/smoke_2026-11-22/`, git-ignored) drove a batch of fix
 - **Upload model label:** session JSON `model` = `PoseBackendVariant.modelLabel()` (e.g. `mediapipe-pose-lite-gpu`) — `f062d88`.
 - **Live rep set follows the whole session (2026-11-22b):** `LiveSessionRepEvidence` keeps a session tally for the forward-direction vote (locked once 3 stroke-like strokes per direction) and speed banding; reps emit only 300 ms after the stroke end (`EMIT_MARGIN_MS`); every interval is the median of real timestamps (`FrameInterval`), batch included — L-59/L-60/L-61.
 - **Direction vote (2026-11-22c, UNCOMMITTED until user sign-off):** vertical-rise vote replaces speed-dominance as the primary forward/recovery signal (L-59/L-60 resolved; L-62 flat-technique fallback). It exposed that video_3's old forward set was recovery swings, so protocol bands were re-derived (v3, `seeded_drills_v3`; shoulder and knee are user overrides).
-- **Open design question (L-58):** peak metrics sampled at wrist-speed peak, not observed contact.
+- **L-58 resolved for the 6 angle keys (2026-11-25)** — see "Key-frame metrics"; `stroke_speed`/`coil_ratio` remainder still peak/drive-timed.
+
+## Key-frame metrics (shipped 2026-11-25)
+
+The 6 angle keys are sampled at **key frames**, not the wrist-speed peak (which jittered into degrees of noise): WINDUP (`StrokeKeyFrames.windupFrame`, backswing apex) for `elbow_windup`/`knee_bend`/`torso_lean`; FINISH (min wrist y, `StrokeKeyFrames.finishFrame`) for `shoulder_angle`/`follow_through_angle_2d`. `elbow_work` = windup − finish elbow (locked-arm signal). Band derivation + user overrides: [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md) (v5), seeded via `seeded_drills_v5`. Voice phrases are identical across the 3 styles and have no recorded clips yet (TTS fallback). Open items: L-63. Build/JVM-verified only — no device smoke.
 
 ## Active Technologies
 
@@ -426,7 +432,10 @@ Summarized below to avoid re-reads during UI-wiring work — check here before r
 - **SanityBounds drops, never coaches** — out-of-band values are tracking glitches removed from the rep; feedback always compares against the personal baseline. [SanityBounds.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/SanityBounds.kt)
 - **Head-facing (facingSign) is noisy on real footage** — fine for synthetic tests; torso-lean sign and the `ForwardStrokeFilter` fallback both depend on it (L-04 still OPEN). [AngleCalculations2D.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/AngleCalculations2D.kt)
 - **Trust rule:** precise degree numbers only for the 5 in-plane angle metrics (`elbow_angle`, `shoulder_angle`, `knee_bend`, `torso_lean`, `follow_through_angle_2d`); `stroke_speed` and `coil_ratio` are qualitative, rotational cues qualitative-only or silent. Encoded as an explicit allowlist in `MetricPrecisionPolicy` (NOT derived from `ALL_KEYS` — that's what wrongly made the derived proxies "precise").
-- **Adding a `CorrectionType` value breaks 6 places — one of them silently.** Five exhaustive `when`s fail to compile (`SnapshotGeometry.highlightFor`, `StrokeSnapshotSelector.snapshotFrameFor`, `SessionAnalyticsBuilder.displayNameKey` + `displayName`, `FeedbackListAdapter.labelRes`), but `FeedbackExplanationCatalog.TABLE` is a `Map` read via `getValue` — a missing entry compiles fine and **crashes at runtime** the first time a user taps "explain". Add EN+UA entries there too. (`FeedbackExplanationSheet.captionRes` and `PoseSnapshotView` have `else` arms and are safe.)
+- **Key-frame sampling replaces peak sampling for all 6 angle keys** (`KeyFrameMetrics`); never add a hand-rolled copy outside `StrokeMetrics.compute`.
+- **Lower-only keys (`elbow_windup`, `elbow_work`) live in `CueSidePolicy.LOWER_ONLY`**, read by `DrillFeedbackEngine` only — nothing else may special-case them.
+- **Open-max bands are `hi = +Infinity`** (lower-only); `PerPhaseTargetsCodec` encodes it as JSON `null` and decodes `null` back. It does NOT remap legacy `elbow_angle` (old blobs lose that band).
+- **Adding a `CorrectionType` value breaks 9 places — one of them silently.** (Plus `LiveTrainingController.mapMetricToCorrectionType`, the chip in `TrainingUIController`, and `CorrectionTypeAvailability`.) Five exhaustive `when`s fail to compile (`SnapshotGeometry.highlightFor`, `StrokeSnapshotSelector.snapshotFrameFor`, `SessionAnalyticsBuilder.displayNameKey` + `displayName`, `FeedbackListAdapter.labelRes`), but `FeedbackExplanationCatalog.TABLE` is a `Map` read via `getValue` — a missing entry compiles fine and **crashes at runtime** the first time a user taps "explain". Add EN+UA entries there too. (`FeedbackExplanationSheet.captionRes` and `PoseSnapshotView` have `else` arms and are safe.)
 - **`DrillMetrics.ALL_KEYS` membership is load-bearing for tests.** The message catalogs (`CoreMessageTemplates`/`FeedbackMessageCatalog`) have a fallback so they stay green when a key is added, but `VoicePresetCatalog` has **no fallback** and its test asserts a non-null phrase per key — a new metric key needs phrases added to `poses_viewer/src/drill2d/voiceStyle.ts` (the hashed source of truth for clip lookup) and ported **verbatim** into `VoicePresetCatalog`.
 - **The in-app language toggle doesn't re-render live** — Settings → «Мова інтерфейсу» persists but only takes effect after `adb shell am force-stop com.ttcoachai` + relaunch. Budget for that when screenshotting the other locale.
 - **`Videos/` footage was not shot to the camera-placement protocol** — fine for pipeline bring-up and mechanics tests, not for tuning reference ranges. End-to-end tests prove mechanics, not tuned thresholds.
