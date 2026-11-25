@@ -15,13 +15,24 @@
  *   stub — no real audio; estimates durations so you can dry-run the manifest/key wiring.
  *       TTS_PROVIDER=stub npm run gen:voice -- ./my.voicestyle.json
  *
+ *   elevenlabs — synthesize via the ElevenLabs TTS API. INCREMENTAL: only phrases whose clipKey
+ *     is not already in the preset manifest are rendered; existing entries/mp3s are never touched.
+ *     Key: env ELEVENLABS_API_KEY, else file ~/.config/elevenlabs/api_key (never printed/logged).
+ *     Voice/model: env ELEVEN_VOICE_ID (default Liam TX3LPaxmHKxFdv7VOQHJ), ELEVEN_MODEL_ID
+ *     (default eleven_multilingual_v2). The same phrase in several presets is rendered once.
+ *       TTS_PROVIDER=elevenlabs npm run gen:voice -- preset-playful preset-efficient preset-strict
+ *       add --dry-run to only list what would be rendered (no key needed, no audio written).
+ *
+ * The style argument is a <style>.voicestyle.json path OR a built-in preset id
+ * (preset-playful / preset-efficient / preset-strict); several may be passed.
  * (export a style from the VoiceStyleEditor, or hand-write the JSON.)
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { resolve, dirname, basename, extname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { clipKey, normalizeText, type ClipEntry, type ClipManifest } from '../src/drill2d/voiceClips'
-import { VOICE_METRIC_KEYS, type Lang, type MetricKey, type VoiceStyle } from '../src/drill2d/voiceStyle'
+import { PRESETS, type Lang, type MetricKey, type VoiceStyle } from '../src/drill2d/voiceStyle'
 import type { Phase } from '../src/drill2d/drillMetrics'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -81,6 +92,52 @@ function filesProvider(srcDir: string): TtsProvider {
   }
 }
 
+/** Probe an mp3 buffer's duration with music-metadata; fall back to the word estimate. */
+async function probeMs(audio: Uint8Array, text: string): Promise<number> {
+  try {
+    const mm = await import('music-metadata')
+    const meta = await mm.parseBuffer(audio, 'audio/mpeg')
+    if (meta.format.duration) return Math.round(meta.format.duration * 1000)
+  } catch { /* keep the estimate */ }
+  return estimateMs(text)
+}
+
+function readElevenKey(): string {
+  const env = process.env.ELEVENLABS_API_KEY?.trim()
+  if (env) return env
+  const f = resolve(homedir(), '.config/elevenlabs/api_key')
+  if (existsSync(f)) {
+    const k = readFileSync(f, 'utf-8').trim()
+    if (k) return k
+  }
+  throw new Error('no ElevenLabs key: set ELEVENLABS_API_KEY or create ~/.config/elevenlabs/api_key')
+}
+
+/** ElevenLabs provider. Identical (lang,text) is rendered once per run (cache) and reused across presets. */
+function elevenLabsProvider(): TtsProvider {
+  const key = readElevenKey()
+  const voiceId = process.env.ELEVEN_VOICE_ID || 'TX3LPaxmHKxFdv7VOQHJ'
+  const modelId = process.env.ELEVEN_MODEL_ID || 'eleven_multilingual_v2'
+  const cache = new Map<string, TtsResult>()
+  return {
+    async synthesize(text, lang) {
+      const ck = `${lang}\u0000${normalizeText(text)}`
+      const hit = cache.get(ck)
+      if (hit) return hit
+      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+        body: JSON.stringify({ text, model_id: modelId }),
+      })
+      if (!res.ok) throw new Error(`ElevenLabs HTTP ${res.status} for "${text}"`)
+      const audio = new Uint8Array(await res.arrayBuffer())
+      const out: TtsResult = { audio, ext: 'mp3', durationMs: await probeMs(audio, text) }
+      cache.set(ck, out)
+      return out
+    },
+  }
+}
+
 function pickProvider(): TtsProvider {
   const name = process.env.TTS_PROVIDER ?? 'stub'
   switch (name) {
@@ -90,7 +147,8 @@ function pickProvider(): TtsProvider {
       return filesProvider(src)
     }
     case 'stub': return stubProvider
-    default: throw new Error(`unknown TTS_PROVIDER: ${name} (use 'files' for rendered clips, or 'stub' for a dry run)`)
+    case 'elevenlabs': return elevenLabsProvider()
+    default: throw new Error(`unknown TTS_PROVIDER: ${name} (use 'files', 'elevenlabs' or 'stub')`)
   }
 }
 
@@ -113,9 +171,13 @@ export function uniquePhrases(style: VoiceStyle): Array<{ lang: Lang; text: stri
   for (const lang of ['en', 'uk'] as Lang[]) {
     const set = style.phrases[lang]
     if (!set) continue
-    for (const k of VOICE_METRIC_KEYS) {
-      push(lang, set.cues[k].up)
-      push(lang, set.cues[k].down)
+    // Every key present in set.cues — NOT VOICE_METRIC_KEYS (elbow_windup/elbow_work are voiced but
+    // deliberately outside that list).
+    for (const k of Object.keys(set.cues) as MetricKey[]) {
+      const cue = set.cues[k]
+      if (!cue) continue
+      push(lang, cue.up)
+      push(lang, cue.down)
     }
     if (set.phaseCues) {
       for (const metric of Object.keys(set.phaseCues) as MetricKey[]) {
@@ -134,24 +196,34 @@ export function uniquePhrases(style: VoiceStyle): Array<{ lang: Lang; text: stri
   return out
 }
 
-async function main() {
-  const arg = process.argv[2]
-  if (!arg) { console.error('usage: npm run gen:voice -- <style.json>'); process.exit(1) }
-  let style: VoiceStyle
+function loadStyle(arg: string): VoiceStyle {
+  const preset = PRESETS.find(p => p.id === arg)
+  if (preset && !existsSync(resolve(process.cwd(), arg))) return preset
   try {
-    style = JSON.parse(readFileSync(resolve(process.cwd(), arg), 'utf-8')) as VoiceStyle
+    return JSON.parse(readFileSync(resolve(process.cwd(), arg), 'utf-8')) as VoiceStyle
   } catch (err) {
-    console.error(`cannot read style JSON at "${arg}": ${(err as Error).message}`)
+    console.error(`cannot read style JSON at "${arg}" (and not a built-in preset id): ${(err as Error).message}`)
     process.exit(1)
   }
+}
+
+async function main() {
+  const args = process.argv.slice(2)
+  const dryRun = args.includes('--dry-run')
+  const styleArgs = args.filter(a => !a.startsWith('--'))
+  if (!styleArgs.length) { console.error('usage: npm run gen:voice -- [--dry-run] <style.json | preset-id> [...]'); process.exit(1) }
+  const mode = process.env.TTS_PROVIDER ?? 'stub'
+  const provider = dryRun ? null : pickProvider()
+  for (const arg of styleArgs) await buildStyle(loadStyle(arg), mode, provider, dryRun)
+}
+
+async function buildStyle(style: VoiceStyle, mode: string, provider: TtsProvider | null, dryRun: boolean) {
   if (typeof style.id !== 'string' || !/^[\w-]+$/.test(style.id)) {
     console.error(`invalid style.id "${style.id}" — must match [A-Za-z0-9_-]+`)
     process.exit(1)
   }
-  const mode = process.env.TTS_PROVIDER ?? 'stub'
-  const provider = pickProvider()
   const outDir = resolve(PUBLIC_DIR, style.id)
-  mkdirSync(outDir, { recursive: true })
+  if (!dryRun) mkdirSync(outDir, { recursive: true })
 
   // Files mode rebuilds from what's on disk now (so updates/removals take effect); other
   // providers reuse the existing manifest to skip unchanged phrases (e.g. costly API calls).
@@ -168,7 +240,12 @@ async function main() {
     const key = clipKey(lang, text)
     const existing = manifest.clips[key]
     if (existing && normalizeText(existing.text) === normalizeText(text)) {
-      console.log(`skip  ${key}  "${text}"`)
+      if (!dryRun) console.log(`skip  ${key}  "${text}"`)
+      continue
+    }
+    if (dryRun || !provider) {
+      console.log(`would render [${style.id}] [${lang}] ${key}  "${text}"`)
+      written++
       continue
     }
     const res = await provider.synthesize(text, lang)
@@ -183,9 +260,10 @@ async function main() {
     const entry: ClipEntry = { file, durationMs: res.durationMs, text, lang }
     manifest.clips[key] = entry
     written++
-    console.log(`write ${key}  (${res.durationMs}ms)  "${text}"`)
+    console.log(`write [${style.id}] ${key}  (${res.durationMs}ms)  "${text}"`)
   }
 
+  if (dryRun) { console.log(`[${style.id}] dry run: ${written} phrase(s) would be rendered\n`); return }
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
   console.log(`\nmanifest → ${manifestPath}  (${Object.keys(manifest.clips).length} clips; ${written} written, ${missing.length} missing)`)
   if (missing.length) {
