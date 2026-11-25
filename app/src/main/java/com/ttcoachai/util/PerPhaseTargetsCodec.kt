@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * Pure JSON<->model codec for the custom-drill editor's per-metric target bands
  * (`CustomDrillEntity.perPhaseTargetsJson`). Keys are `DrillMetrics` metric keys
- * (`"elbow_angle"`, `"knee_bend"`, ...) as of the 7-row editor rework (docs/superpowers/specs/
+ * (`"elbow_windup"`, `"knee_bend"`, ...) as of the 8-row editor (docs/superpowers/specs/
  * 2026-07-27-no-calibration-shipped-baseline-design.md §4). [LEGACY_KEY_MAP] remaps the two
  * pre-rework phase-string keys that used to have a live binding so old community-shared JSON
  * blobs (`CommunityDrillRepository`/`CommunityDrillMapper` sync `perPhaseTargetsJson` verbatim)

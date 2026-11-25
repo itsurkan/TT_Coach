@@ -1011,7 +1011,8 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Protocol bands come from one subject (video_3 vs video_4 elbow work 53 vs 79 per-clip means); device player sits far above protocol minimums (windup 161 vs 146, work 82 vs 68).
 - `elbow_work` uses a fixed lower bound, not a per-player baseline; user override 70 is close to the user's own mean 82 (windup 150 vs own mean 161), so strict settings risk false cues.
 - `elbow_work` is subject to the symmetric 2σ exclusion in calibration (a low-work rep is dropped, not coached); more coaching keys at 2σ also mean more own-baseline false flags (`ForehandDriveEndToEndTest` tolerance raised 1 → 2).
-- Personal baselines lacking `elbow_windup` are re-gated to calibration (`BaselineCompatibility.usesKeyFrameMetrics`); standard mode unaffected.
+- Personal baselines carrying the legacy `elbow_angle` stat are re-gated to calibration (`BaselineCompatibility.usesKeyFrameMetrics`); standard mode unaffected.
+- Final-review fixes applied: v5 migration now covers every `custom_*` row (old-default bands only; user edits kept); `elbow_windup` sanity ceiling 180. Still open: editor hint loader (`ExerciseEditorActivity`) shows a `mean+2σ` "to" hint on lower-only rows and reads a stale baseline without the compatibility gate (M5); stored pre-change `ELBOW_BEND` feedback now displays as "Elbow work" in history (M7); a community blob with a JSON-null max decodes as NaN on older builds (M8).
 - New voice phrases have no recorded clips yet (TTS fallback); `ELBOW_BEND` snapshot end slot stays `endFrame` (≈ finish on device).
 - Build/JVM-verified only; no device smoke.
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.

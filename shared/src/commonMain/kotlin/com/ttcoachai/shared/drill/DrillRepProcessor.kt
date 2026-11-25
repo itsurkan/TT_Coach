@@ -19,7 +19,7 @@ internal object DrillRepProcessor {
 
     /**
      * Pure, stateless per-rep computation: resolves this rep's camera yaw, gates on
-     * placement, corrects xScale, extracts metrics at the stroke peak, and evaluates
+     * placement, corrects xScale, extracts key-frame metrics (`StrokeMetrics.compute`), and evaluates
      * baseline-rule cues. No cadence, no language — safe to call from any context.
      */
     internal fun computeRep(

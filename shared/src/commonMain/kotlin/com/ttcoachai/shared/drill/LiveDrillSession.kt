@@ -39,10 +39,10 @@ class LiveDrillSession(
     /**
      * Optional explicit min..max bands (e.g. custom-drill editor "knees · strike" target)
      * that REPLACE the baseline consistency rule for the given metric key — see
-     * [BaselineRuleFactory.applyRangeOverrides]. [DrillMetrics.extractAtPeak] only ever
-     * produces ONE `knee_bend` value per rep (median at the stroke's wrist-speed peak,
-     * i.e. the strike) — there is no separate backswing-phase metric extraction yet, so
-     * a backswing band has nothing to attach to and is silently unused if passed here.
+     * [BaselineRuleFactory.applyRangeOverrides]. Each rep carries ONE value per metric key,
+     * sampled at that metric's key frame (wind-up / finish / contact — see [KeyFrameMetrics] via
+     * `StrokeMetrics.compute`), so a band for a key with no value on the rep has nothing to attach to
+     * and is silently unused if passed here.
      * Empty map (default) reproduces the exact pre-existing baseline-only behavior.
      */
     metricBands: Map<String, ClosedRange<Double>> = emptyMap(),
