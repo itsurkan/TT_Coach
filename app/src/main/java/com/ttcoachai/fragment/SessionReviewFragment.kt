@@ -148,9 +148,11 @@ class SessionReviewFragment : Fragment() {
         binding.tvKpiStrokes.text = session.strokeCount.toString()
         binding.tvKpiDuration.text = getString(R.string.review_kpi_duration_value, session.durationSeconds / 60)
 
-        val totalMin = session.durationSeconds / 60
-        binding.tvXMid.text = getString(R.string.review_x_axis_min, totalMin / 2)
-        binding.tvXEnd.text = getString(R.string.review_x_axis_min, totalMin)
+        val axis = com.ttcoachai.util.ChartAxisLabels.forDuration(session.durationSeconds.toLong())
+        val axisRes = if (axis.inSeconds) R.string.review_x_axis_sec else R.string.review_x_axis_min
+        binding.tvXStart.text = getString(if (axis.inSeconds) R.string.review_x_label_start_sec else R.string.review_x_label_start)
+        binding.tvXMid.text = getString(axisRes, axis.mid)
+        binding.tvXEnd.text = getString(axisRes, axis.end)
 
         if (analytics == null) {
             binding.chartAccuracy.visibility = View.INVISIBLE
