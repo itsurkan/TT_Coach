@@ -23,4 +23,12 @@ class BaselineCompatibilityTest {
     @Test fun preKeyFrameBaselineIsNotUsable() {
         assertFalse(BaselineCompatibility.usesKeyFrameMetrics(baseline(DrillMetrics.METRIC_ELBOW_ANGLE, DrillMetrics.METRIC_KNEE_BEND)))
     }
+
+    @Test fun keyFrameBaselineWithoutElbowWindupIsStillUsable() {
+        assertTrue(BaselineCompatibility.usesKeyFrameMetrics(baseline(DrillMetrics.METRIC_KNEE_BEND, DrillMetrics.METRIC_TORSO_LEAN)))
+    }
+
+    @Test fun anyBaselineCarryingElbowAngleIsNotUsable() {
+        assertFalse(BaselineCompatibility.usesKeyFrameMetrics(baseline(DrillMetrics.METRIC_ELBOW_ANGLE, DrillMetrics.METRIC_ELBOW_WINDUP)))
+    }
 }

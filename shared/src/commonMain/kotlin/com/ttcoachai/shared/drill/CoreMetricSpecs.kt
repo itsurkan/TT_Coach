@@ -63,13 +63,14 @@ object CoreMetricSpecs {
     )
 
     /**
-     * Elbow angle sampled at the WIND-UP key frame (see [KeyFrameMetrics]); same extractor and
-     * sanity bounds as [DrillMetrics.METRIC_ELBOW_ANGLE]. Not in [ALL].
+     * Elbow angle sampled at the WIND-UP key frame (see [KeyFrameMetrics]); same extractor as
+     * [DrillMetrics.METRIC_ELBOW_ANGLE] but a wider ceiling (180): a fully open backswing is exactly what the
+     * lower-only cue rewards, and a 170 cap censored ~8% of real frames. Not in [ALL].
      */
     val ELBOW_WINDUP: MetricSpec = MetricSpec(
         key = DrillMetrics.METRIC_ELBOW_WINDUP,
         precision = MetricPrecision.PRECISE_DEGREES,
-        sanityBounds = 20.0..170.0,
+        sanityBounds = 20.0..180.0,
         extractor = { kp, handedness, xScale, minScore ->
             AngleCalculations2D.elbowAngle(kp, handedness, xScale, minScore)
         }
