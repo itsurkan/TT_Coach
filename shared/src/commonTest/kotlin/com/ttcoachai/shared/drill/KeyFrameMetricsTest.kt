@@ -14,11 +14,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Synthetic right-handed rig, 25 frames @20ms, stroke 0/10/20.
+ * Synthetic right-handed rig, 25 frames (default @20ms), stroke 0/10/20; key-frame window = +-100 ms.
  * Whole body is translated by ox(i) (all angles are translation-invariant) so the wind-up frame
  * (min wrist x for this rightward stroke) is controllable independent of the elbow angle:
- * frames 2..4 are the wind-up (first = 2, sample window 1..3); the wrist rises to its minimum y
- * in frames 15..19 (finish = 15, sample window 14..16).
+ * frames 2..4 are the wind-up (first = 2); frames 0..9 carry the wind-up elbow, 10..24 the finish elbow;
+ * the wrist y is minimal from frame 10 on (finish = first such frame at/after contact).
  * Elbow angle theta: shoulder (0.5,0.3), elbow (0.5,0.5), wrist = elbow + 0.2*(-sin t, -cos t).
  * Hip x offset h: windup h=0.4 -> shoulder/torso 45 deg, knee 116.57; finish h=0.1 -> 14.04 / 153.43.
  */
@@ -30,10 +30,11 @@ class KeyFrameMetricsTest {
     private fun frames(
         windupTheta: (Int) -> Double = { 160.0 },
         finishTheta: (Int) -> Double = { 80.0 },
-        wristScore: (Int) -> Float = { 0.9f }
+        wristScore: (Int) -> Float = { 0.9f },
+        dtMs: Long = 20L
     ): List<PoseFrame2D> = (0 until 25).map { i ->
         val ox = when (i) { in 2..4 -> -0.3f; 10 -> 0.3f; else -> 0f }
-        val theta = when (i) { in 1..5 -> windupTheta(i); in 14..19 -> finishTheta(i); else -> 140.0 }
+        val theta = if (i <= 9) windupTheta(i) else finishTheta(i)
         val h = if (i <= 9) 0.4f else 0.1f
         val kp = MutableList(17) { Keypoint2D(0.5f + ox, 0.5f, 0.9f) }
         fun set(idx: Int, x: Float, y: Float, s: Float = 0.9f) { kp[idx] = Keypoint2D(x + ox, y, s) }
@@ -43,8 +44,11 @@ class KeyFrameMetricsTest {
         set(Coco17.RIGHT_WRIST, (0.5 - 0.2 * sin(rad(theta))).toFloat(), (0.5 - 0.2 * cos(rad(theta))).toFloat(), wristScore(i))
         set(Coco17.LEFT_HIP, 0.5f + h, 0.7f); set(Coco17.RIGHT_HIP, 0.5f + h, 0.7f)
         set(Coco17.RIGHT_KNEE, 0.5f, 0.9f); set(Coco17.RIGHT_ANKLE, 0.5f, 1.1f)
-        PoseFrame2D(i, i * 20L, kp)
+        PoseFrame2D(i, i * dtMs, kp)
     }
+
+    private fun extract34(f: List<PoseFrame2D>) =
+        KeyFrameMetrics.extract(f, stroke, Handedness.RIGHT, 1f, 34L)
 
     private fun extract(f: List<PoseFrame2D>) =
         KeyFrameMetrics.extract(f, stroke, Handedness.RIGHT, 1f, 20L)
@@ -77,10 +81,40 @@ class KeyFrameMetricsTest {
         assertTrue(DrillMetrics.METRIC_KNEE_BEND in m)
     }
 
-    @Test fun plusMinusOneFrameMedianRejectsOneJunkFrame() {
-        // window 1..3: 160,160 and one junk (still in sanity bounds)
+    @Test fun timeWindowMedianRejectsOneJunkFrame() {
+        // one junk frame (still in sanity bounds) inside the +-100 ms window
         val m = extract(frames(windupTheta = { if (it == 3) 40.0 else 160.0 }))
         assertEquals(160.0, m.getValue(DrillMetrics.METRIC_ELBOW_WINDUP), 0.5)
+    }
+
+    @Test fun twoFrameSpikeAt34msIsRejectedByTimeWindow() {
+        // window = +-100 ms at 34 ms spacing = key +-2 frames; a 2-frame spike at the key frame
+        // contaminated 2 of 3 samples of the old +-1 window but only 2 of 5 here.
+        val m = extract34(frames(windupTheta = { if (it == 2 || it == 3) 60.0 else 160.0 }, dtMs = 34L))
+        assertEquals(160.0, m.getValue(DrillMetrics.METRIC_ELBOW_WINDUP), 0.5)
+    }
+
+    @Test fun threeFrameSpikeAt17msIsRejectedBecauseWindowCoversSixFrames() {
+        // 100 ms / 17 ms ~ +-5 frames (clamped here to 0..7): a 3-frame spike (2 of 3 old +-1 samples) is a minority of 8.
+        val m = extract(frames(windupTheta = { if (it in 2..4) 60.0 else 160.0 }, dtMs = 17L))
+        assertEquals(160.0, m.getValue(DrillMetrics.METRIC_ELBOW_WINDUP), 0.5)
+    }
+
+    @Test fun windowClampsAtSequenceEdgesWithoutThrowing() {
+        val full = frames()
+        val m = extract(full.take(9)) // finish side truncated, wind-up window clamped at index 0
+        assertEquals(160.0, m.getValue(DrillMetrics.METRIC_ELBOW_WINDUP), 0.5)
+        val tail = KeyFrameMetrics.extract(full.takeLast(6), stroke.copy(startFrame = 0, peakFrame = 2, endFrame = 5), Handedness.RIGHT, 1f, 20L)
+        assertTrue(tail.isNotEmpty())
+    }
+
+    @Test fun windowUsesRealTimestampsNotIndices() {
+        // frames 3..9 carry a junk elbow; frames 5..9 sit 500 ms later in time. By time only 0..4 are in
+        // the window (3 good of 5 -> 160); an index window would also swallow 5..7 and flip to junk.
+        val f = frames(windupTheta = { if (it >= 3) 60.0 else 160.0 }).mapIndexed { i, fr ->
+            if (i in 5..9) fr.copy(timestampMs = fr.timestampMs + 500L) else fr
+        }
+        assertEquals(160.0, extract(f).getValue(DrillMetrics.METRIC_ELBOW_WINDUP), 0.5)
     }
 
     @Test fun shoulderIsReadAtFinishKneeAndTorsoAtWindup() {

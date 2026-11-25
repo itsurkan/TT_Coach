@@ -5,6 +5,7 @@ import com.ttcoachai.shared.analysis.SignalMath
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PoseFrame2D
 import com.ttcoachai.shared.models.Stroke2D
+import kotlin.math.abs
 
 /**
  * Samples each coaching angle at its own SLOW key frame instead of the detector's wrist-speed
@@ -12,9 +13,14 @@ import com.ttcoachai.shared.models.Stroke2D
  * FINISH ([StrokeKeyFrames.finishFrame]) for shoulder/follow-through. ONE function feeds live,
  * calibration and batch paths (via [StrokeMetrics]). Keys are OMITTED when unmeasurable.
  *
- * Value = median over the key frame +-1 frame of the per-frame (score-gated, sanity-bounded) value.
+ * Value = median over every frame whose REAL timestamp is within +-[KEY_FRAME_WINDOW_MS] of the key
+ * frame's timestamp of the per-frame (score-gated, sanity-bounded) value; clamped to the frames
+ * available. A time window (not a frame count) so 2-3 frame tracking spikes are rejected at any fps.
  */
 object KeyFrameMetrics {
+
+    /** Half-width of the key-frame sampling window, in ms of real timestamps. */
+    const val KEY_FRAME_WINDOW_MS = 100L
 
     private val WINDUP_SPECS = listOf(CoreMetricSpecs.ELBOW_WINDUP, kneeSpec(), torsoSpec())
     private val FINISH_SPECS = listOf(shoulderSpec(), CoreMetricSpecs.FOLLOW_THROUGH)
@@ -56,7 +62,9 @@ object KeyFrameMetrics {
         specs: List<MetricSpec>
     ): Map<String, Double> {
         val byKey = mutableMapOf<String, MutableList<Double>>()
-        for (i in maxOf(0, frame - 1)..minOf(frames.lastIndex, frame + 1)) {
+        val ts = frames[frame].timestampMs
+        for (i in frames.indices) {
+            if (abs(frames[i].timestampMs - ts) > KEY_FRAME_WINDOW_MS) continue
             for ((k, v) in MovementMetrics.extractAtFrame(frames[i], handedness, xScale, specs, minScore)) {
                 byKey.getOrPut(k) { mutableListOf() }.add(v)
             }

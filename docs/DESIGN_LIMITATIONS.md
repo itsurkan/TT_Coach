@@ -1014,5 +1014,6 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Personal baselines carrying the legacy `elbow_angle` stat are re-gated to calibration (`BaselineCompatibility.usesKeyFrameMetrics`); standard mode unaffected.
 - Final-review fixes applied: v5 migration now covers every `custom_*` row (old-default bands only; user edits kept); `elbow_windup` sanity ceiling 180. Still open: editor hint loader (`ExerciseEditorActivity`) shows a `mean+2σ` "to" hint on lower-only rows and reads a stale baseline without the compatibility gate (M5); stored pre-change `ELBOW_BEND` feedback now displays as "Elbow work" in history (M7); a community blob with a JSON-null max decodes as NaN on older builds (M8).
 - New voice phrases have no recorded clips yet (TTS fallback); `ELBOW_BEND` snapshot end slot stays `endFrame` (≈ finish on device).
+- Key-frame window is now a ±100 ms time median (was ±1 frame; 2026-11-25). Device knee spikes of 3 frames at 34 ms (5-frame window) are only partly outvoted — a 3-frame spike straddling the key frame can still win the median (a9cc6a79 rep 16 knee 176 → 172, still HI). Protocol bands shift slightly (see `tmp/keyframe_window_100ms_report.md`); shipped bands unchanged.
 - Build/JVM-verified only; no device smoke.
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
