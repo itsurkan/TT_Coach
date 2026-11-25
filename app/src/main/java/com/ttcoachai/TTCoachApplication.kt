@@ -136,6 +136,12 @@ class TTCoachApplication : Application() {
                     pairsV5(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5),
                     current
                 )
+                // elbow_angle is a dead key (no longer measured/editable): drop it unconditionally, so very old
+                // installs whose Andrii-era value no old-default reference matches don't keep it forever.
+                com.ttcoachai.util.SeededDrillsPolicy.dropKeys(
+                    repo,
+                    setOf(com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_ANGLE)
+                )
                 com.ttcoachai.util.SeededDrillsPolicy.addMissingBands(
                     repo,
                     current.filterKeys {

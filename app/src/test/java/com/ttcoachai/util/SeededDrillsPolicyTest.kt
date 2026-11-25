@@ -325,4 +325,31 @@ class SeededDrillsPolicyTest {
         val other = seedRow(PerPhaseTargetsCodec.encode(v5B), "custom_user_1")
         assertTrue(SeededDrillsPolicy.addMissingBands(listOf(other), newKeys).isEmpty())
     }
+
+    @Test
+    fun v5DropKeysRemovesStaleElbowAngleUnconditionally() {
+        val row = seedRow(PerPhaseTargetsCodec.encode(curB + ("elbow_angle" to (33f to 77f))))
+        val out = SeededDrillsPolicy.dropKeys(listOf(row), setOf("elbow_angle")).single()
+        val r = PerPhaseTargetsCodec.parse(out.perPhaseTargetsJson)
+        assertFalse("elbow_angle" in r)
+        assertEquals(curB, r)
+        assertTrue(SeededDrillsPolicy.dropKeys(listOf(seedRow(PerPhaseTargetsCodec.encode(curB))), setOf("elbow_angle")).isEmpty())
+        assertTrue(SeededDrillsPolicy.dropKeys(listOf(seedRow("{\"elbow_angle\":[1,2]}", "custom_user_1")), setOf("elbow_angle")).isEmpty())
+    }
+
+    @Test
+    fun fullV2ToV5ChainFromV1EraRowEqualsApprovedSet() {
+        val v2Old = oldB // Andrii defaults incl. elbow_angle
+        val v2New = pairs(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands())
+        var row = seedRow(PerPhaseTargetsCodec.encode(v2Old))
+        fun step(f: (List<CustomDrillEntity>) -> List<CustomDrillEntity>) { row = f(listOf(row)).singleOrNull() ?: row }
+        // Same order/arguments as TTCoachApplication (v2, v3, v4 reseed to the current default; then v5 block).
+        step { SeededDrillsPolicy.reseedBands(it, v2New, curB) }
+        step { SeededDrillsPolicy.reseedBands(it, pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2), curB) }
+        step { SeededDrillsPolicy.reseedBands(it, v3Knee, curB.filterKeys { k -> k == "knee_bend" }) }
+        step { SeededDrillsPolicy.reseedBands(it, v5B, curB) }
+        step { SeededDrillsPolicy.dropKeys(it, setOf("elbow_angle")) }
+        step { SeededDrillsPolicy.addMissingBands(it, newKeys) }
+        assertEquals(curB, PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson))
+    }
 }

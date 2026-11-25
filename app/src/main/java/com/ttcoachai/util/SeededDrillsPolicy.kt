@@ -128,6 +128,20 @@ object SeededDrillsPolicy {
             else row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(LinkedHashMap(stored).apply { putAll(missing) }))
         }
 
+    /** Removes [keys] from the seeded row unconditionally (dead keys, e.g. v5 `elbow_angle`). Returns only changed rows. */
+    fun dropKeys(existing: List<CustomDrillEntity>, keys: Set<String>): List<CustomDrillEntity> = existing
+        .filter { it.drillType == SEED_GENERAL_ID }
+        .mapNotNull { row ->
+            val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
+            if (stored.keys.none { it in keys }) null
+            else row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(stored.filterKeys { it !in keys }))
+        }
+
+    suspend fun dropKeys(repo: CustomDrillRepository, keys: Set<String>) {
+        val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
+        for (updated in dropKeys(rows, keys)) repo.save(updated)
+    }
+
     suspend fun addMissingBands(repo: CustomDrillRepository, newKeys: Map<String, Pair<Float, Float>>) {
         val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
         for (updated in addMissingBands(rows, newKeys)) repo.save(updated)

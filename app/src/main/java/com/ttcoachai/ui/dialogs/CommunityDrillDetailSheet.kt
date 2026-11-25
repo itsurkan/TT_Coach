@@ -135,12 +135,17 @@ class CommunityDrillDetailSheet : BottomSheetDialogFragment() {
         } else {
             binding.groupDetailPhaseTargets.visibility = View.VISIBLE
             binding.tvDetailPhaseTargets.text = targets.entries.joinToString("\n") { (key, minMax) ->
-                getString(
-                    R.string.community_detail_phase_target_format,
-                    key,
-                    minMax.first.toInt(),
-                    minMax.second.toInt()
-                )
+                if (minMax.second.isInfinite()) {
+                    // Open max (lower-only metrics): min-only display, never toInt() on +Infinity.
+                    getString(R.string.community_detail_phase_target_min_format, key, minMax.first.toInt())
+                } else {
+                    getString(
+                        R.string.community_detail_phase_target_format,
+                        key,
+                        minMax.first.toInt(),
+                        minMax.second.toInt()
+                    )
+                }
             }
         }
     }
