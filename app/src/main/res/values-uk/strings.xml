@@ -826,11 +826,13 @@
     <string name="exercise_editor_action_save_copy">Зберегти копію</string>
     <string name="exercise_editor_action_save">Зберегти</string>
     <string name="exercise_editor_action_cancel">Скасувати</string>
-    <string name="exercise_editor_row_elbow_strike">Лікоть · удар (°)</string>
-    <string name="exercise_editor_row_shoulder_strike">Плече · удар (°)</string>
-    <string name="exercise_editor_row_knees_strike">Коліна · удар (°)</string>
-    <string name="exercise_editor_row_torso_strike">Нахил корпусу · удар (°)</string>
-    <string name="exercise_editor_row_elbow_finish">Лікоть · завершення (°)</string>
+    <string name="exercise_editor_row_elbow_windup">Лікоть · замах (°)</string>
+    <string name="exercise_editor_row_elbow_work">Робота ліктя (°)</string>
+    <string name="exercise_editor_hint_min_only">лише мін.</string>
+    <string name="exercise_editor_row_shoulder_strike">Плече · завершення (°)</string>
+    <string name="exercise_editor_row_knees_strike">Коліна · замах (°)</string>
+    <string name="exercise_editor_row_torso_strike">Нахил корпусу · замах (°)</string>
+    <string name="exercise_editor_row_elbow_finish">Проводка · завершення (°)</string>
     <string name="exercise_editor_row_stroke_speed">Швидкість удару (довжин корпусу/с)</string>
     <string name="exercise_editor_row_body_rotation">Обертання корпусу (коефіцієнт)</string>
     <!-- Session Review (Slice 3) -->

@@ -1026,11 +1026,13 @@
     <string name="exercise_editor_action_save_copy">Save copy</string>
     <string name="exercise_editor_action_save">Save</string>
     <string name="exercise_editor_action_cancel">Cancel</string>
-    <string name="exercise_editor_row_elbow_strike">Elbow · strike (°)</string>
-    <string name="exercise_editor_row_shoulder_strike">Shoulder · strike (°)</string>
-    <string name="exercise_editor_row_knees_strike">Knees · strike (°)</string>
-    <string name="exercise_editor_row_torso_strike">Torso tilt · strike (°)</string>
-    <string name="exercise_editor_row_elbow_finish">Elbow · finish (°)</string>
+    <string name="exercise_editor_row_elbow_windup">Elbow · wind-up (°)</string>
+    <string name="exercise_editor_row_elbow_work">Elbow work (°)</string>
+    <string name="exercise_editor_hint_min_only">min only</string>
+    <string name="exercise_editor_row_shoulder_strike">Shoulder · finish (°)</string>
+    <string name="exercise_editor_row_knees_strike">Knees · wind-up (°)</string>
+    <string name="exercise_editor_row_torso_strike">Torso tilt · wind-up (°)</string>
+    <string name="exercise_editor_row_elbow_finish">Follow-through · finish (°)</string>
     <string name="exercise_editor_row_stroke_speed">Stroke speed (torso-lengths/s)</string>
     <string name="exercise_editor_row_body_rotation">Body rotation (ratio)</string>
     <!-- Session Review (Slice 3) -->

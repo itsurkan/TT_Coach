@@ -328,7 +328,7 @@
                         android:textAppearance="@style/TextAppearance.TTC.Eyebrow" />
                 </LinearLayout>
 
-                <!-- Row: elbow · strike -->
+                <!-- Row: elbow · wind-up -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -340,31 +340,74 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="2"
-                        android:text="@string/exercise_editor_row_elbow_strike"
+                        android:text="@string/exercise_editor_row_elbow_windup"
                         android:textAppearance="@style/TextAppearance.TTC.Body" />
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_elbow_strike_from"
+                        android:id="@+id/et_elbow_windup_from"
                         android:layout_width="0dp"
                         android:layout_height="40dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_pill_track"
                         android:gravity="center"
-                        android:hint="35"
+                        android:hint="150"
                         android:inputType="numberDecimal"
                         android:paddingHorizontal="4dp"
                         android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"
                         android:textColor="@color/ttc_text_1" />
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_elbow_strike_to"
+                        android:id="@+id/et_elbow_windup_to"
                         android:layout_width="0dp"
                         android:layout_height="40dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_pill_track"
                         android:gravity="center"
-                        android:hint="70"
+                        android:hint="@string/exercise_editor_hint_min_only"
+                        android:inputType="numberDecimal"
+                        android:paddingHorizontal="4dp"
+                        android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"
+                        android:textColor="@color/ttc_text_1" />
+                </LinearLayout>
+
+                <!-- Row: elbow work -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2"
+                        android:text="@string/exercise_editor_row_elbow_work"
+                        android:textAppearance="@style/TextAppearance.TTC.Body" />
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_elbow_work_from"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_pill_track"
+                        android:gravity="center"
+                        android:hint="@string/exercise_editor_hint_min_only"
+                        android:inputType="numberDecimal"
+                        android:paddingHorizontal="4dp"
+                        android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"
+                        android:textColor="@color/ttc_text_1" />
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_elbow_work_to"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_pill_track"
+                        android:gravity="center"
+                        android:hint="@string/exercise_editor_hint_min_only"
                         android:inputType="numberDecimal"
                         android:paddingHorizontal="4dp"
                         android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"

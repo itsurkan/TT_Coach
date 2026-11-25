@@ -106,8 +106,16 @@ class SeededDrillsPolicyTest {
     private fun pairs(b: Map<String, ClosedRange<Double>>) =
         b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
 
-    private val oldB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands())
-    private val newB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+    // The Andrii-derived v1 defaults over ALL of FOREHAND_ANDRII's keys (incl. elbow_angle): `defaultBands()` iterates
+    // DrillMetrics.ALL_KEYS, which no longer contains elbow_angle since key-frame sampling.
+    private val oldB: Map<String, Pair<Float, Float>> = com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_ANDRII.metricStats
+        .mapValues { (_, st) ->
+            val spread = 2.0 * st.std
+            fun r2(v: Double) = (kotlin.math.round(v * 100.0) / 100.0).toFloat()
+            r2(st.mean - spread) to r2(st.mean + spread)
+        }
+    // v2-v4 migration tests are pinned to the v5 set (the default before key-frame sampling), not the moving current default.
+    private val newB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5)
 
     private fun seedRow(json: String, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) = CustomDrillEntity(
         drillType = id, name = "n", baseTemplate = id, createdAtMs = 1L,
@@ -245,5 +253,76 @@ class SeededDrillsPolicyTest {
         assertNull(reseedV4(PerPhaseTargetsCodec.encode(newB)))
         assertTrue(SeededDrillsPolicy.shouldReseedV4(false))
         assertFalse(SeededDrillsPolicy.shouldReseedV4(true))
+    }
+
+    // --- v5: key-frame bands (open-max lower-only keys) ---
+
+    private val v5B = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5)
+    private val curB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+    private val newKeys = curB.filterKeys { it == "elbow_windup" || it == "elbow_work" }
+    private val inf = Float.POSITIVE_INFINITY
+
+    private fun migrateV5(json: String): Map<String, Pair<Float, Float>> {
+        val reseeded = SeededDrillsPolicy.reseedBands(listOf(seedRow(json)), v5B, curB).singleOrNull() ?: seedRow(json)
+        val added = SeededDrillsPolicy.addMissingBands(listOf(reseeded), newKeys).singleOrNull() ?: reseeded
+        return PerPhaseTargetsCodec.parse(added.perPhaseTargetsJson)
+    }
+
+    @Test
+    fun v5UntouchedRowGetsNewBandsAddedKeysAndNoElbowAngle() {
+        val r = migrateV5(PerPhaseTargetsCodec.encode(v5B))
+        assertEquals(curB, r)
+        assertFalse("elbow_angle" in r)
+        assertEquals(150f to inf, r.getValue("elbow_windup"))
+        assertEquals(70f to inf, r.getValue("elbow_work"))
+        assertEquals(140f to 165f, r.getValue("knee_bend"))
+        assertEquals(62f to 86f, r.getValue("shoulder_angle"))
+    }
+
+    @Test
+    fun v5UserEditedShoulderPreserved() {
+        val r = migrateV5(PerPhaseTargetsCodec.encode(v5B + ("shoulder_angle" to (20f to 50f))))
+        assertEquals(20f to 50f, r.getValue("shoulder_angle"))
+        assertEquals(curB.getValue("knee_bend"), r.getValue("knee_bend"))
+    }
+
+    @Test
+    fun v5BlankedKneeStaysBlank() {
+        val r = migrateV5(PerPhaseTargetsCodec.encode(v5B - "knee_bend"))
+        assertFalse("knee_bend" in r)
+    }
+
+    @Test
+    fun v5ExistingElbowWorkNotOverwrittenByAddMissing() {
+        val json = PerPhaseTargetsCodec.encode(v5B + ("elbow_work" to (55f to inf)))
+        val r = migrateV5(json)
+        assertEquals(55f to inf, r.getValue("elbow_work"))
+        assertEquals(150f to inf, r.getValue("elbow_windup"))
+    }
+
+    @Test
+    fun v5FlagGateAndIdempotent() {
+        assertTrue(SeededDrillsPolicy.shouldReseedV5(false))
+        assertFalse(SeededDrillsPolicy.shouldReseedV5(true))
+        val once = migrateV5(PerPhaseTargetsCodec.encode(v5B))
+        assertEquals(once, migrateV5(PerPhaseTargetsCodec.encode(once)))
+        val rows = listOf(seedRow(PerPhaseTargetsCodec.encode(curB)))
+        assertTrue(SeededDrillsPolicy.reseedBands(rows, v5B, curB).isEmpty())
+        assertTrue(SeededDrillsPolicy.addMissingBands(rows, newKeys).isEmpty())
+    }
+
+    @Test
+    fun v5OpenMaxSurvivesJsonRoundTripInsideMigratedRow() {
+        val reseeded = SeededDrillsPolicy.reseedBands(listOf(seedRow(PerPhaseTargetsCodec.encode(v5B))), v5B, curB).single()
+        val added = SeededDrillsPolicy.addMissingBands(listOf(reseeded), newKeys).single()
+        val arr = org.json.JSONObject(added.perPhaseTargetsJson).getJSONArray("elbow_windup")
+        assertTrue(arr.isNull(1))
+        assertEquals(inf, PerPhaseTargetsCodec.parse(added.perPhaseTargetsJson).getValue("elbow_windup").second)
+    }
+
+    @Test
+    fun v5AddMissingOnlyTouchesSeedGeneralRow() {
+        val other = seedRow(PerPhaseTargetsCodec.encode(v5B), "custom_user_1")
+        assertTrue(SeededDrillsPolicy.addMissingBands(listOf(other), newKeys).isEmpty())
     }
 }

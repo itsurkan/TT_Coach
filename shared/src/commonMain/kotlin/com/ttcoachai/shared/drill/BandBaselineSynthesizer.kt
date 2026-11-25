@@ -20,6 +20,7 @@ import com.ttcoachai.shared.models.PersonalBaseline
  *  - `qualityScore = 1.0`, `excludedRepIndices = []`, `phaseDurationsMs = {}`,
  *  - `createdAtMs = 0`, `drillerHandedness = null`, `drillType = "band_synthesized"`.
  * Per-metric `min`/`max` are set to the band edges, `sampleCount = SENTINEL_REP_COUNT`.
+ * An open-max band (`hi = +Infinity`) gets `mean = lo`, `std = [OPEN_MAX_SIGMA]`, `max = lo` (all finite).
  * Camera yaw is not stored on [PersonalBaseline]; callers pass their own yaw to the session.
  */
 object BandBaselineSynthesizer {
@@ -28,10 +29,20 @@ object BandBaselineSynthesizer {
     const val MIN_SIGMA: Double = 1e-3
     const val DRILL_TYPE: String = "band_synthesized"
 
+    /**
+     * σ for an OPEN-max band (`lo..+Inf`, lower-only metrics): there is no width to derive σ from, so use the
+     * engine's own range-severity scale / 2 — severity = |distance below min| / OPEN_MAX_SIGMA, i.e. the same
+     * as the engine's `DEFAULT_RANGE_SEVERITY_SCALE_DEGREES` convention (10 deg below min = severity 2).
+     */
+    const val OPEN_MAX_SIGMA: Double = DrillFeedbackEngine.DEFAULT_RANGE_SEVERITY_SCALE_DEGREES / 2
+
     fun fromBands(bands: Map<String, ClosedRange<Double>>): PersonalBaseline {
         val stats = bands.mapValues { (_, band) ->
             val lo = band.start
             val hi = band.endInclusive
+            if (hi.isInfinite()) {
+                return@mapValues MetricStats(mean = lo, std = OPEN_MAX_SIGMA, min = lo, max = lo, sampleCount = SENTINEL_REP_COUNT)
+            }
             MetricStats(
                 mean = (lo + hi) / 2.0,
                 std = maxOf((hi - lo) / 4.0, MIN_SIGMA),

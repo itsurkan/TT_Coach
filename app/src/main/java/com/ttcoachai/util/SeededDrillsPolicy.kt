@@ -74,6 +74,9 @@ object SeededDrillsPolicy {
     /** One-time band reseed (flag `seeded_drills_v4`): v3 knee 130-160 -> 120-155 only. */
     fun shouldReseedV4(v4FlagSet: Boolean): Boolean = !v4FlagSet
 
+    /** One-time key-frame reseed (flag `seeded_drills_v5`): v5 peak-sampled bands -> key-frame bands + the 2 new lower-only keys. */
+    fun shouldReseedV5(v5FlagSet: Boolean): Boolean = !v5FlagSet
+
     private const val BAND_TOLERANCE = 1e-3f
 
     /**
@@ -107,6 +110,28 @@ object SeededDrillsPolicy {
             }
             if (changed) row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(merged)) else null
         }
+
+    /**
+     * Adds each of [newKeys] to the seeded row ONLY if the key is absent from its stored JSON. Used for keys
+     * that never existed before (v5 `elbow_windup`/`elbow_work`), so "absent" cannot mean "deliberately blanked".
+     * Existing (possibly user-set) values are never overwritten. Returns only rows that changed.
+     */
+    fun addMissingBands(
+        existing: List<CustomDrillEntity>,
+        newKeys: Map<String, Pair<Float, Float>>
+    ): List<CustomDrillEntity> = existing
+        .filter { it.drillType == SEED_GENERAL_ID }
+        .mapNotNull { row ->
+            val stored = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
+            val missing = newKeys.filterKeys { it !in stored }
+            if (missing.isEmpty()) null
+            else row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(LinkedHashMap(stored).apply { putAll(missing) }))
+        }
+
+    suspend fun addMissingBands(repo: CustomDrillRepository, newKeys: Map<String, Pair<Float, Float>>) {
+        val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
+        for (updated in addMissingBands(rows, newKeys)) repo.save(updated)
+    }
 
     suspend fun reseedBands(
         repo: CustomDrillRepository,

@@ -57,4 +57,18 @@ class BaselineRuleFactoryApplyRangeOverridesTest {
         assertTrue(result.all { it is BaselineRule.RangeRule })
         assertEquals(bands.keys, result.filterIsInstance<BaselineRule.RangeRule>().map { it.metricKey }.toSet())
     }
+
+    @Test
+    fun openMaxBandProducesRangeRuleWithInfiniteMax() {
+        val result = BaselineRuleFactory.applyRangeOverrides(
+            listOf(rhythm), mapOf("elbow_windup" to 150.0..Double.POSITIVE_INFINITY)
+        )
+        val rr = result.filterIsInstance<BaselineRule.RangeRule>().single()
+        assertEquals("elbow_windup", rr.metricKey)
+        assertEquals(150.0, rr.min, 1e-9)
+        assertEquals(Double.POSITIVE_INFINITY, rr.max)
+        val bl = com.ttcoachai.shared.drill.BandBaselineSynthesizer.fromBands(emptyMap())
+        assertEquals(true, FrameRuleEvaluator.evaluate(rr, bl, 175.0))
+        assertEquals(false, FrameRuleEvaluator.evaluate(rr, bl, 140.0))
+    }
 }

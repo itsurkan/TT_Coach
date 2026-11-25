@@ -124,10 +124,31 @@ class TTCoachApplication : Application() {
                     kneeOnly(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
                 )
             }
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseedV5(settingsManager.isDrillsSeededV5())) {
+                // v5 (key-frame metrics): bands still equal to the v5 peak-sampled default move to the key-frame set
+                // (elbow_angle is absent from the new set -> removed); then the 2 brand-new lower-only keys are added
+                // only if absent. User-edited / blanked bands stay.
+                fun pairsV5(b: Map<String, ClosedRange<Double>>) =
+                    b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+                val current = pairsV5(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
+                    repo,
+                    pairsV5(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5),
+                    current
+                )
+                com.ttcoachai.util.SeededDrillsPolicy.addMissingBands(
+                    repo,
+                    current.filterKeys {
+                        it == com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_WINDUP ||
+                            it == com.ttcoachai.shared.drill.DrillMetrics.METRIC_ELBOW_WORK
+                    }
+                )
+            }
             settingsManager.setDrillsSeeded(true)
             settingsManager.setDrillsSeededV2(true)
             settingsManager.setDrillsSeededV3(true)
             settingsManager.setDrillsSeededV4(true)
+            settingsManager.setDrillsSeededV5(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

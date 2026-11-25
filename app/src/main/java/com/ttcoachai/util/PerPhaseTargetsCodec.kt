@@ -1,5 +1,6 @@
 package com.ttcoachai.util
 
+import com.ttcoachai.shared.drill.CueSidePolicy
 import com.ttcoachai.shared.drill.DrillMetrics
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,6 +13,9 @@ import org.json.JSONObject
  * pre-rework phase-string keys that used to have a live binding so old community-shared JSON
  * blobs (`CommunityDrillRepository`/`CommunityDrillMapper` sync `perPhaseTargetsJson` verbatim)
  * keep decoding — see docs/DESIGN_LIMITATIONS.md L-40 for what an old blob does NOT recover.
+ *
+ * An infinite max (open band, lower-only metrics) encodes as JSON `null` and decodes back to
+ * `Float.POSITIVE_INFINITY`. A stale `elbow_angle` key is passed through, never remapped (it is simply never measured).
  *
  * Values decode/encode as doubles-then-Float (not truncated ints) — `stroke_speed`
  * (torso-lengths/s) and `coil_ratio` need fractional resolution; the 5 degree metrics still
@@ -45,7 +49,15 @@ object PerPhaseTargetsCodec {
             val rawKey = keys.next()
             val arr = obj.optJSONArray(rawKey)?.takeIf { it.length() >= 2 } ?: continue
             val key = LEGACY_KEY_MAP[rawKey] ?: rawKey
-            result[key] = arr.optDouble(0).toFloat() to arr.optDouble(1).toFloat()
+            // JSON null max = OPEN max (lower-only keys, e.g. elbow_windup/elbow_work); any other key with a
+            // null max is invalid and silently dropped.
+            val max = if (arr.isNull(1)) {
+                if (key !in CueSidePolicy.LOWER_ONLY) continue
+                Float.POSITIVE_INFINITY
+            } else {
+                arr.optDouble(1).toFloat()
+            }
+            result[key] = arr.optDouble(0).toFloat() to max
         }
         return result
     }
@@ -57,7 +69,8 @@ object PerPhaseTargetsCodec {
         if (bands.isEmpty()) return ""
         val json = JSONObject()
         for ((key, pair) in bands) {
-            json.put(key, JSONArray().put(pair.first.toDouble()).put(pair.second.toDouble()))
+            val max: Any = if (pair.second.isInfinite()) JSONObject.NULL else pair.second.toDouble()
+            json.put(key, JSONArray().put(pair.first.toDouble()).put(max))
         }
         return json.toString()
     }

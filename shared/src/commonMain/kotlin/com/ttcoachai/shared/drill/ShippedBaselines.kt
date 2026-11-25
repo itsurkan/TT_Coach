@@ -25,28 +25,30 @@ import com.ttcoachai.shared.models.PersonalBaseline
 object ShippedBaselines {
 
     /**
-     * Protocol-derived shipped default bands (production), v4 (2026-11-22d; v3 with the knee override
-     * moved 130–160 -> 120–155). Pooled mean ± 2σ over
-     * 15 kept reps from the protocol-shot clips video_3 (7) + video_4 (8), MediaPipe-lite @17ms,
-     * re-derived after the vertical-rise direction vote: the previous chain picked the WRONG
-     * direction on video_3 (kept recovery swings), see docs/shipped-baseline-derivation.md.
-     * USER OVERRIDES (not data): `knee_bend` 120–155 (a normal squat at 124–127° was cued
-     * "straighten up" under the old 130–160; now aligned with the data, 120.4–154.6) and
-     * `shoulder_angle` 18.6–46.6 (kept from v2; data now says 18.6–59.5). `coil_ratio` is
-     * deliberately ABSENT (no band => that metric stays silent).
+     * Protocol-derived shipped default bands (production), v6 — KEY-FRAME sampled (2026-11-25): knee/torso/
+     * elbow_windup @ wind-up, shoulder/follow-through @ finish, elbow_work = elbow(wind-up) − elbow(finish).
+     * Provenance: knee 140–165, shoulder 62–86, `elbow_windup` min 150 and `elbow_work` min 70 are USER CHOICES
+     * (2026-11-25, set at the new frames; the old peak-frame overrides knee 120–155 / shoulder 18.6–46.6 are
+     * retired — they were set at the old peak frame and are invalid there). The two lower-only keys use an OPEN
+     * max (`lo..+Infinity`; see [CueSidePolicy.LOWER_ONLY] and [BandBaselineSynthesizer.OPEN_MAX_SIGMA]).
+     * The rest (torso_lean, follow_through_angle_2d, stroke_speed) = protocol clips video_3 + video_4,
+     * MediaPipe-lite @17ms, pooled mean ± 2σ via `ProtocolBandsDerivationHarness`
+     * (.superpowers/sdd/2026-11-23-keyframe-metrics-elbow-work/task-3-report.md). `elbow_angle` is no longer a
+     * key; `coil_ratio` is deliberately ABSENT (no band => that metric stays silent).
      */
     val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_ELBOW_ANGLE to 83.50..122.88,
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 18.6..46.6, // USER OVERRIDE
-        DrillMetrics.METRIC_KNEE_BEND to 120.0..155.0, // USER OVERRIDE
-        DrillMetrics.METRIC_TORSO_LEAN to 32.39..42.35,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.22..89.98,
-        DrillMetrics.METRIC_STROKE_SPEED to 3.94..5.68,
+        DrillMetrics.METRIC_KNEE_BEND to 140.0..165.0, // USER CHOICE
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..86.0, // USER CHOICE
+        DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY, // USER CHOICE, lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY, // USER CHOICE, lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 26.91..37.90,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 68.88..88.10,
+        DrillMetrics.METRIC_STROKE_SPEED to 3.97..5.65,
     )
 
     /**
      * The v5 shipped bands (pre key-frame sampling: peak-sampled elbow/shoulder/knee/torso). Kept ONLY as the
-     * "still the old default" reference for the later key-frame reseed migration.
+     * "still the old default" reference for the `seeded_drills_v5` key-frame reseed migration.
      */
     val FOREHAND_PROTOCOL_BANDS_V5: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_ELBOW_ANGLE to 83.50..122.88,

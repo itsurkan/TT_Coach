@@ -78,7 +78,8 @@ class ExerciseEditorActivity : BaseActivity() {
 
     private val advancedRows: List<AdvancedRow> by lazy {
         listOf(
-            AdvancedRow(R.id.et_elbow_strike_from, R.id.et_elbow_strike_to, DrillMetrics.METRIC_ELBOW_ANGLE),
+            AdvancedRow(R.id.et_elbow_windup_from, R.id.et_elbow_windup_to, DrillMetrics.METRIC_ELBOW_WINDUP),
+            AdvancedRow(R.id.et_elbow_work_from, R.id.et_elbow_work_to, DrillMetrics.METRIC_ELBOW_WORK),
             AdvancedRow(R.id.et_shoulder_strike_from, R.id.et_shoulder_strike_to, DrillMetrics.METRIC_SHOULDER_ANGLE),
             AdvancedRow(R.id.et_knees_strike_from, R.id.et_knees_strike_to, DrillMetrics.METRIC_KNEE_BEND),
             AdvancedRow(R.id.et_torso_strike_from, R.id.et_torso_strike_to, DrillMetrics.METRIC_TORSO_LEAN),
@@ -343,8 +344,14 @@ class ExerciseEditorActivity : BaseActivity() {
         for (row in advancedRows) {
             val fromText = findViewById<android.widget.EditText>(row.fromId).text?.toString()?.trim().orEmpty()
             val toText = findViewById<android.widget.EditText>(row.toId).text?.toString()?.trim().orEmpty()
-            if (fromText.isEmpty() || toText.isEmpty()) continue
             val from = fromText.toFloatOrNull() ?: continue
+            if (toText.isEmpty()) {
+                // Lower-only metrics: a blank "to" is a valid OPEN max. Other rows need both fields.
+                if (row.jsonKey in com.ttcoachai.shared.drill.CueSidePolicy.LOWER_ONLY) {
+                    bands[row.jsonKey] = from to Float.POSITIVE_INFINITY
+                }
+                continue
+            }
             val to = toText.toFloatOrNull() ?: continue
             bands[row.jsonKey] = from to to
         }
@@ -363,7 +370,7 @@ class ExerciseEditorActivity : BaseActivity() {
         for (row in advancedRows) {
             val (from, to) = parsed[row.jsonKey] ?: continue
             findViewById<android.widget.EditText>(row.fromId).setText(formatBandValue(from))
-            findViewById<android.widget.EditText>(row.toId).setText(formatBandValue(to))
+            findViewById<android.widget.EditText>(row.toId).setText(if (to.isInfinite()) "" else formatBandValue(to))
         }
     }
 

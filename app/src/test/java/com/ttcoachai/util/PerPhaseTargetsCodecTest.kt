@@ -37,10 +37,36 @@ class PerPhaseTargetsCodecTest {
     @Test
     fun newDirectMetricKeysDecodeUnchanged() {
         val parsed = PerPhaseTargetsCodec.parse(
-            """{"elbow_angle":[35,70],"coil_ratio":[0.9,1.3]}"""
+            """{"knee_bend":[140,165],"coil_ratio":[0.9,1.3]}"""
         )
-        assertEquals(35f to 70f, parsed[DrillMetrics.METRIC_ELBOW_ANGLE])
+        assertEquals(140f to 165f, parsed[DrillMetrics.METRIC_KNEE_BEND])
         assertEquals(0.9f to 1.3f, parsed[DrillMetrics.METRIC_COIL_RATIO])
+    }
+
+    @Test
+    fun staleElbowAngleKeyIsPassedThroughNotRemapped() {
+        val parsed = PerPhaseTargetsCodec.parse("""{"elbow_angle":[35,70]}""")
+        assertEquals(setOf("elbow_angle"), parsed.keys)
+        assertEquals(35f to 70f, parsed["elbow_angle"])
+    }
+
+    @Test
+    fun openMaxRoundTripsAsJsonNull() {
+        val encoded = PerPhaseTargetsCodec.encode(
+            mapOf(DrillMetrics.METRIC_ELBOW_WINDUP to (150f to Float.POSITIVE_INFINITY))
+        )
+        val arr = org.json.JSONObject(encoded).getJSONArray("elbow_windup")
+        assertEquals(150.0, arr.getDouble(0), 1e-9)
+        assertTrue(arr.isNull(1))
+        val parsed = PerPhaseTargetsCodec.parse(encoded)
+        assertEquals(150f to Float.POSITIVE_INFINITY, parsed[DrillMetrics.METRIC_ELBOW_WINDUP])
+    }
+
+    @Test
+    fun nullMaxOnNonLowerOnlyKeyIsDropped() {
+        val parsed = PerPhaseTargetsCodec.parse("""{"knee_bend":[140,null],"elbow_work":[70,null]}""")
+        assertTrue(DrillMetrics.METRIC_KNEE_BEND !in parsed)
+        assertEquals(70f to Float.POSITIVE_INFINITY, parsed[DrillMetrics.METRIC_ELBOW_WORK])
     }
 
     @Test

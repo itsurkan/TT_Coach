@@ -49,4 +49,44 @@ class BandBaselineSynthesizerTest {
         assertTrue(b.metricStats.isEmpty())
         assertTrue(b.phaseDurationsMs.isEmpty())
     }
+
+    @Test
+    fun openMaxBandYieldsFiniteSigmaAndMeanAtMin() {
+        val lo = 150.0
+        val b = BandBaselineSynthesizer.fromBands(
+            mapOf(DrillMetrics.METRIC_ELBOW_WINDUP to lo..Double.POSITIVE_INFINITY)
+        )
+        val s = b.metricStats.getValue(DrillMetrics.METRIC_ELBOW_WINDUP)
+        assertEquals(lo, s.mean, 1e-9)
+        assertEquals(BandBaselineSynthesizer.OPEN_MAX_SIGMA, s.std, 1e-9)
+        assertEquals(DrillFeedbackEngine.DEFAULT_RANGE_SEVERITY_SCALE_DEGREES / 2, s.std, 1e-9)
+        assertEquals(lo, s.max, 1e-9)
+        assertTrue(s.std.isFinite() && s.mean.isFinite() && s.min.isFinite() && s.max.isFinite())
+    }
+
+    @Test
+    fun openMaxBandCueSeverityIsDeltaOverOpenMaxSigma() {
+        val bands = mapOf(DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY)
+        val baseline = BandBaselineSynthesizer.fromBands(bands)
+        val rules = com.ttcoachai.shared.analysis.BaselineRuleFactory.applyRangeOverrides(emptyList(), bands)
+        val cues = DrillFeedbackEngine.evaluateRep(mapOf(DrillMetrics.METRIC_ELBOW_WORK to 50.0), baseline, rules)
+        assertEquals(1, cues.size)
+        assertEquals(CueDirection.TOO_LOW, cues[0].direction)
+        assertEquals(20.0 / BandBaselineSynthesizer.OPEN_MAX_SIGMA, cues[0].severity, 1e-9)
+        assertTrue(cues[0].severity.isFinite())
+    }
+
+    @Test
+    fun openMaxBandNeverCuesAbove() {
+        val bands = mapOf(DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY)
+        val baseline = BandBaselineSynthesizer.fromBands(bands)
+        val rules = com.ttcoachai.shared.analysis.BaselineRuleFactory.applyRangeOverrides(emptyList(), bands)
+        for (v in listOf(150.0, 170.0, 179.9)) {
+            val cues = DrillFeedbackEngine.evaluateRep(mapOf(DrillMetrics.METRIC_ELBOW_WINDUP to v), baseline, rules)
+            assertTrue(cues.isEmpty(), "value $v above open min must not cue, got $cues")
+        }
+        val below = DrillFeedbackEngine.evaluateRep(mapOf(DrillMetrics.METRIC_ELBOW_WINDUP to 120.0), baseline, rules)
+        assertEquals(1, below.size)
+        assertEquals(30.0 / BandBaselineSynthesizer.OPEN_MAX_SIGMA, below[0].severity, 1e-9)
+    }
 }

@@ -61,21 +61,19 @@ class ShippedBaselinesTest {
     @Test
     fun protocolBandsAreSaneAndOmitCoilRatio() {
         val b = ShippedBaselines.protocolDefaultBands()
-        // restored in Task 4: expected = ALL_KEYS - coil (protocol bands still the old peak-sampled set until then)
-        assertEquals(
-            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO -
-                DrillMetrics.METRIC_ELBOW_WINDUP - DrillMetrics.METRIC_ELBOW_WORK + DrillMetrics.METRIC_ELBOW_ANGLE,
-            b.keys
-        )
+        assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO, b.keys)
+        assertTrue(DrillMetrics.METRIC_ELBOW_ANGLE !in b.keys)
+        for (k in CueSidePolicy.LOWER_ONLY) {
+            assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
+        }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
-        // v4 user override 120-155 (was 130-160: a normal 124-127 deg squat was cued "straighten up"); data says 120.4-154.6
-        assertEquals(120.0..155.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
-        // pooled means must sit inside their bands
-        val means = mapOf(
-            DrillMetrics.METRIC_ELBOW_ANGLE to 103.45, DrillMetrics.METRIC_SHOULDER_ANGLE to 32.58,
-            DrillMetrics.METRIC_KNEE_BEND to 141.71, DrillMetrics.METRIC_TORSO_LEAN to 34.84,
-            DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 81.03, DrillMetrics.METRIC_STROKE_SPEED to 4.86,
-        )
-        for ((k, m) in means) assertTrue(m in b.getValue(k), "$k mean $m inside band")
+        // key-frame set (user-approved 2026-11-25)
+        assertEquals(140.0..165.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        assertEquals(62.0..86.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
+        assertEquals(150.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
+        assertEquals(70.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
+        assertEquals(26.91..37.90, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
+        assertEquals(68.88..88.10, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
+        assertEquals(3.97..5.65, b.getValue(DrillMetrics.METRIC_STROKE_SPEED))
     }
 }
