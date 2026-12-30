@@ -176,7 +176,9 @@ Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 s
 | Hand finishes too low (hand height over shoulders) | yes | yes | yes | yes |
 | Hand not lowered before the stroke | yes | yes | yes | yes |
 | Stance too narrow | weak | yes | yes | no |
-| Missing torso turn | no | no | no | no |
+| Missing torso turn | yes (see below) | no | no | no |
+
+Correction: "no" for the side view was wrong. `shoulder_turn` (backswing to finish, [L-66](../DESIGN_LIMITATIONS.md)) reads 3-4 degrees with the turn removed against 45-54 with it, in simulation. Not yet checked on real strokes without a turn.
 
 Real check, same coach filmed from several sides (4 coaches, 51 strokes from the front or three-quarter front, norm = that coach's own side view):
 

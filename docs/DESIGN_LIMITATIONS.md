@@ -195,7 +195,7 @@ the next app start.
 ### L-40 · Community drills authored before the 7-row editor rework surface only 2 of 7 bands — `ACCEPTED`
 `PerPhaseTargetsCodec`'s legacy-key mapping only covers `"knees · strike"` → `knee_bend` and
 `"torso tilt · strike"` → `torso_lean` — the other 5 metrics (`elbow_angle`, `shoulder_angle`,
-`follow_through_angle_2d`, `stroke_speed`, `coil_ratio`) had no editor row before this rework, so
+`follow_through_angle_2d`, `stroke_speed`, `coil_ratio`, since replaced by `shoulder_turn`) had no editor row before this rework, so
 old shared blobs never carried them. A pre-rework community drill shows those 5 rows unset until
 the author re-edits and re-shares.
 **Refs:** `PerPhaseTargetsCodec.kt`; `ExerciseEditorActivity.kt`.
@@ -464,7 +464,7 @@ reasoning); `LiveTrainingController.synthesizeAnalysisResult`; `TrainingStateMan
 (`.superpowers/sdd/task-notification-task-id-a59ecfedad4dc-cuddly-seal/task-9a-report.md`).
 
 ### L-47 · Five metrics have no pre-recorded voice clips — `OPEN`
-`follow_through_angle_2d`, `stroke_speed`, and `coil_ratio` are part of `DrillMetrics.ALL_KEYS`
+`follow_through_angle_2d`, `stroke_speed`, and `shoulder_turn` are part of `DrillMetrics.ALL_KEYS`
 (the 8-cue RTM correction taxonomy) and have phrase text in `VoicePresetCatalog` for all 3 built-in
 styles × both languages × both directions, but NONE of those phrases resolve to a recorded clip in
 any of `app/src/main/assets/voice/{preset-playful,preset-strict,preset-efficient}/manifest.json` —
@@ -634,7 +634,7 @@ Several conversion issues are partly unverified:
 
 The backswing phase is produced only for ~75% of cycles (unpaired cycles — forward drives whose paired backswing peak was not detected or fell outside `MAX_PAIR_GAP_MS` — omit it). The backswing-end instant is also the worst-tracked moment in the stroke: the racket arm passes behind the torso, reducing keypoint scores and triggering the `score < 0.3` null gate more often. Expect more blank cells in the backswing column than other phases; this is correct score-gate behavior, not a bug.
 
-**Shoulder-coil indicator (`shoulderCoil.ts`):**
+**Shoulder-coil indicator (`shoulderCoil.ts`, viewer only; the app uses `shoulder_turn`, L-66):**
 
 «Скрутка» is a LOW-CONFIDENCE qualitative proxy: it measures the projected shoulder-width foreshortening ratio (backswing vs follow-through). This signal is noisy, confounded by player translation, and sensitive to camera yaw and body sway. `COIL_OPENED_RATIO = 1.25` is a provisional heuristic. The indicator intentionally produces no degree value (trust rule; see L-21); it emits only soft qualitative labels.
 
@@ -907,7 +907,7 @@ Since 2026-12-30 `CameraPlacementMonitor` has no production caller: only the rep
 
 ### L-57 · Session-review stat definitions (EXCLUDED / CLEAN / FLAGGED) — `ACCEPTED` (definition record)
 Rep state: **EXCLUDED** = `placementOk=false`; **CLEAN** = no generated cue on a precise-degree metric per
-`MetricPrecisionPolicy` (`stroke_speed`/`coil_ratio` cues never make an error); **FLAGGED** = otherwise.
+`MetricPrecisionPolicy` (`stroke_speed`/`shoulder_turn` cues never make an error); **FLAGGED** = otherwise.
 Accuracy = clean/(clean+flagged)×100; per-rep score 100/0. Excluded reps are not scored and not counted in
 `totalHits`; a live-only "N reps ignored — camera not side-on" summary shows them (not persisted). The verdict
 is persisted per `RepPoseCapture`. Known, deferred: a session where every rep was excluded saves as
@@ -916,7 +916,7 @@ finding of inconsistent Review numbers.
 **Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
 
 ### L-58 · Peak metrics are sampled at the wrist-speed peak, which is not observed contact — `RESOLVED 2026-11-25 for the 6 angle keys` (remainder OPEN)
-**Resolved:** the 6 angle keys are now sampled at WINDUP/FINISH key frames (`KeyFrameMetrics`; measurement in `tmp/keyframe_metric_stability.md`). **Still OPEN:** `stroke_speed` and `coil_ratio` depend on peak/drive timing. Original analysis:
+**Resolved:** the 6 angle keys are now sampled at WINDUP/FINISH key frames (`KeyFrameMetrics`; measurement in `tmp/keyframe_metric_stability.md`). **Still OPEN:** `stroke_speed` depends on peak timing (`coil_ratio` was replaced by `shoulder_turn`, L-66). Original analysis:
 elbow/shoulder/knee/torso are read at the wrist-speed peak (median ±70 ms), assumed ≈ ball contact, but contact is
 unobserved (no ball). At the peak the joints move fastest and the wrist blurs, so timing jitter turns into
 degrees of noise. Candidate alternative: sample at drive start (loaded position, speed minimum) and drive end
@@ -1044,3 +1044,15 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Forehand/backhand is not told apart; a high or tilted camera is not checked.
 - No real deliberate mistakes filmed from the front; no phone run.
 **Refs:** `CameraViewEstimator`, `SamePlaceNorm`, `ViewCuePolicy`; [spec](superpowers/specs/2026-12-30-view-aware-drill-design.md).
+
+### L-66 · Shoulder turn (`shoulder_turn`): approximate, side view only — `OPEN`
+It replaced `coil_ratio`, which compared the stroke's start and end frames; in chained strokes both are the finish pose, so it was noise.
+- The angle assumes shoulder width = 0.78 of torso length. It is not measured per player.
+- Two pose models read 45 and 59 degrees on the same clip, so it is never shown or spoken as a number.
+- Simulation: strokes with the turn removed read 3-4 degrees against 45-54. A phone 20 degrees off side-on changes the value by up to 5 degrees (hence the 5 degree deadband). On the owner's clips stroke start to end reads 2-5 degrees, backswing to finish 43-57.
+- No recording of real strokes without a turn yet.
+- Hips are not measured, only the shoulders.
+- Only from the side. There is no 45 degree or front rule.
+- No built-in drill has a band yet, so it is silent there. A personal baseline calibrated from now on includes it.
+- No phone run.
+**Refs:** `ShoulderTurn`, `CueDeadbands`, `CueSidePolicy`.

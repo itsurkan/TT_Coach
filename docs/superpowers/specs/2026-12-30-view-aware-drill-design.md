@@ -165,7 +165,8 @@ Straight legs: never named from 20 deg on. Good strokes in the same runs: 1 crit
 - Own norm means "keep doing your stroke", not "do the lesson's stroke". If the first six strokes
   are wrong, the app will not say so. The side view stays the advice, because only there does the
   drill's own norm apply.
-- No legs from 45 deg or the front; no body rotation from any side.
+- No legs from 45 deg or the front; no body rotation from there either. The side view does have
+  one (`shoulder_turn`, L-66); "from any side" was wrong.
 - Forehand and backhand are not told apart. A high or strongly tilted camera is not checked.
 - A camera on the player's non-hitting side is handled in the angle, but checked by unit tests only
   (3 lesson scenes at most), not on footage.
