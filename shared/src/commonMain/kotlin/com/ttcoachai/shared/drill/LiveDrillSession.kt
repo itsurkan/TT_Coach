@@ -61,7 +61,7 @@ class LiveDrillSession(
      */
     private val cueFilter: (FeedbackCue) -> Boolean = { true },
     /**
-     * "Camera is side-on right now" — queried once per rep at emit time. When false the rep is
+     * "Camera is side-on right now" — queried once per rep at emit time, after [viewProvider]. When false the rep is
      * marked `placementOk=false` (same flag as the per-rep yaw gate, so downstream treats both as
      * excluded), its cues are emptied and the cadence is not offered. Default: always allowed.
      */
@@ -69,12 +69,14 @@ class LiveDrillSession(
     /** Where `knee_bend`/`torso_lean` are sampled; see [PostureSampling]. */
     private val postureSampling: PostureSampling = PostureSampling.WINDUP,
     /**
-     * Camera side right now, queried once per rep at emit time (see [ViewPlacementTracker]). Null
+     * Camera side right now. Called once per settled stroke at emit time, before
+     * [placementProvider], with the stroke's own head angle (null when unmeasurable), so the
+     * provider can re-check the side ([ViewPlacementTracker.onStroke]). Null
      * provider or null view = side camera assumed. Otherwise the stroke's own head angle must agree
      * with the view, BEHIND is never judged, and FRONT_45 / FRONT strokes are judged against the
      * player's own first strokes ([SamePlaceNorm]) instead of the drill's side norm.
      */
-    private val viewProvider: (() -> CameraView?)? = null,
+    private val viewProvider: ((strokeAngleDeg: Float?) -> CameraView?)? = null,
     /** Keys the drill may cue from FRONT_45 / FRONT (focus chips, user settings). */
     private val cueKeyAllowed: (String) -> Boolean = { true }
 ) {
@@ -205,8 +207,11 @@ class LiveDrillSession(
                 continue
             }
             if (stabilized) {
-                val view = viewProvider?.invoke()
-                val (rep, learning) = judge(stroke, view, intervalMs)
+                val angle = viewProvider?.let {
+                    CameraViewEstimator.estimateForStroke(frames, stroke, aspectRatio)
+                }
+                val view = viewProvider?.invoke(angle)
+                val (rep, learning) = judge(stroke, view, angle, intervalMs)
                 val atMs = frames[stroke.endFrame].timestampMs
                 // Mark processed exactly once, whether or not feedback is spoken, so
                 // cadence.offer fires once per rep — matching the batch analyzer.
@@ -248,10 +253,11 @@ class LiveDrillSession(
         return feedback
     }
 
-    /** Metrics and cues of one settled stroke, seen from [view]. */
+    /** Metrics and cues of one settled stroke with head angle [angle], seen from [view]. */
     private fun judge(
         stroke: Stroke2D,
         view: CameraView?,
+        angle: Float?,
         intervalMs: Long
     ): Pair<RepAnalysis, SamePlaceNorm.Result.Learning?> {
         fun sideRep() = DrillRepProcessor.computeRep(
@@ -270,7 +276,6 @@ class LiveDrillSession(
 
         if (!placementProvider()) return excluded()
         if (view == null) return sideRep() to null
-        val angle = CameraViewEstimator.estimateForStroke(frames, stroke, aspectRatio)
         if (angle == null || view == CameraView.BEHIND || !CameraViewEstimator.isConsistent(angle, view)) {
             return excluded()
         }

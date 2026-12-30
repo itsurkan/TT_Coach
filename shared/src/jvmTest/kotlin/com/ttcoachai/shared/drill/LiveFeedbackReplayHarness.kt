@@ -15,8 +15,8 @@ import kotlin.test.Test
  * measured and what would have been said. Voice-busy handling and the drill's focus filter are not
  * modelled (use `ttc.replay.bands` to restrict the bands).
  *
- * With `ttc.replay.view=auto` a [ViewPlacementTracker] replaces the monitor and gate, and its view is
- * passed to the session (no focus filter: every view cue is allowed).
+ * With `ttc.replay.view=auto` a [ViewPlacementTracker] replaces the monitor and gate, and the session
+ * reads the view from its `onStroke` (no focus filter: every view cue is allowed).
  *
  * Not a regression test: it asserts nothing about tuning and prints one line when
  * `ttc.replay.json` is absent.
@@ -96,7 +96,7 @@ class LiveFeedbackReplayHarness {
                 !gateOn || (tracker?.allowsFeedback ?: (monitor.state != PlacementState.NOT_SIDE_ON))
             },
             postureSampling = profile.postureSampling,
-            viewProvider = tracker?.let { { it.view } }
+            viewProvider = tracker?.let { t -> { angle: Float? -> t.onStroke(angle) } }
         )
         val reps = mutableListOf<RepEvent>()
         session.onRep = { reps += it }

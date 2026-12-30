@@ -4,6 +4,8 @@ import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.headSkeleton
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 class CameraViewMonitorTest {
@@ -44,7 +46,7 @@ class CameraViewMonitorTest {
         }
     }
 
-    @Test fun beforeStickyTheViewFollowsAtOnce() {
+    @Test fun beforeConfirmationTheViewFollowsAtOnce() {
         feed(0f, 2000L)
         assertEquals(CameraView.FRONT_45, feed(36f, 3000L))
     }
@@ -54,38 +56,47 @@ class CameraViewMonitorTest {
         assertEquals(CameraView.SIDE, feed(28f, 6000L)) // 25 + 4 deg slack
     }
 
-    @Test fun stickyIgnoresAShortTurn() {
-        feed(0f, 2000L)
-        monitor.sticky = true
-        feed(68f, 3000L)
-        assertEquals(CameraView.SIDE, monitor.view)
-        assertEquals(CameraView.SIDE, feed(0f, 6000L))
+    private fun confirm(angle: Float = 0f) {
+        feed(angle, 2000L)
+        monitor.onStroke(angle)
+        monitor.onStroke(angle)
+        assertTrue(monitor.isConfirmed)
     }
 
-    @Test fun stickySwitchesOnceTheNewViewHeld() {
+    @Test fun twoFittingStrokesInARowConfirmTheView() {
         feed(0f, 2000L)
-        monitor.sticky = true
-        // The window median flips after about 1.5 s, then the candidate must hold 4 s.
-        assertEquals(CameraView.SIDE, feed(68f, 4500L))
-        assertEquals(CameraView.FRONT, feed(68f, 2000L))
+        monitor.onStroke(0f)
+        monitor.onStroke(68f)
+        monitor.onStroke(0f)
+        assertFalse(monitor.isConfirmed)
+        monitor.onStroke(null) // changes nothing
+        monitor.onStroke(0f)
+        assertTrue(monitor.isConfirmed)
     }
 
-    @Test fun lostPlayerKeepsTheViewAndRestartsTheCandidateClock() {
-        feed(0f, 2000L)
-        monitor.sticky = true
+    @Test fun timeAloneNeverChangesAConfirmedView() {
+        confirm()
+        assertEquals(CameraView.SIDE, feed(68f, 20_000L))
+    }
+
+    @Test fun lostPlayerRestartsTheCandidateClock() {
+        confirm()
         feed(68f, 4000L)
         nowMs += 5000L // player left the frame
         assertEquals(CameraView.SIDE, monitor.onFrame(emptyList(), nowMs))
         assertNull(monitor.angleDeg)
-        assertEquals(CameraView.SIDE, feed(68f, 4000L))
-        assertEquals(CameraView.FRONT, feed(68f, 2000L))
+        feed(68f, 4000L)
+        monitor.onStroke(68f)
+        assertEquals(CameraView.SIDE, monitor.onStroke(68f))
+        feed(68f, 2000L)
+        assertEquals(CameraView.FRONT, monitor.onStroke(68f))
+        assertTrue(monitor.isConfirmed)
     }
 
-    @Test fun resetForgetsTheViewAndStickiness() {
-        feed(0f, 2000L)
-        monitor.sticky = true
+    @Test fun resetForgetsTheViewAndTheConfirmation() {
+        confirm()
         monitor.reset()
         assertNull(monitor.view)
-        assertEquals(false, monitor.sticky)
+        assertFalse(monitor.isConfirmed)
     }
 }

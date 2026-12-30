@@ -61,7 +61,7 @@ class LiveDrillSessionViewTest {
     }
 
     private fun run(
-        view: (() -> CameraView?)?,
+        view: ((Float?) -> CameraView?)?,
         placement: () -> Boolean = { true },
         cueKeyAllowed: (String) -> Boolean = { true }
     ) = Run(
@@ -79,7 +79,7 @@ class LiveDrillSessionViewTest {
 
     @Test fun withoutAViewTheSideNormCues() {
         val none = run(view = null)
-        val unknown = run(view = { null })
+        val unknown = run(view = { _ -> null })
         repeat(3) { none.stroke(); unknown.stroke() }
         assertEquals(3, none.reps.size)
         assertTrue(none.reps.all { rep -> rep.cues.single().metricKey == knee })
@@ -90,7 +90,7 @@ class LiveDrillSessionViewTest {
 
     @Test fun sideViewKeepsTheSidePath() {
         val none = run(view = null)
-        val side = run(view = { CameraView.SIDE })
+        val side = run(view = { _ -> CameraView.SIDE })
         repeat(3) { none.stroke(headDeg = 0f); side.stroke(headDeg = 0f) }
         assertEquals(3, side.reps.size)
         assertEquals(none.reps, side.reps.map { it.copy(cameraView = null) })
@@ -98,7 +98,7 @@ class LiveDrillSessionViewTest {
     }
 
     @Test fun fortyFiveDegreesLearnsThenCuesTheLowFinishOnly() {
-        val run = run(view = { CameraView.FRONT_45 })
+        val run = run(view = { _ -> CameraView.FRONT_45 })
         repeat(6) { run.stroke() }
         assertEquals(6, run.reps.size)
         assertEquals((1..6).map { SamePlaceNorm.Result.Learning(it, 6) }, run.reps.map { it.learning })
@@ -122,7 +122,7 @@ class LiveDrillSessionViewTest {
     }
 
     @Test fun disallowedKeysAreNotMeasuredOrCued() {
-        val run = run(view = { CameraView.FRONT_45 }, cueKeyAllowed = { it != finish })
+        val run = run(view = { _ -> CameraView.FRONT_45 }, cueKeyAllowed = { it != finish })
         repeat(6) { run.stroke() }
         run.stroke(finishY = 0.35f)
         assertNull(run.reps.last().metrics[finish])
@@ -137,7 +137,7 @@ class LiveDrillSessionViewTest {
     }
 
     @Test fun behindIsExcluded() {
-        val run = run(view = { CameraView.BEHIND })
+        val run = run(view = { _ -> CameraView.BEHIND })
         repeat(2) { run.stroke(headDeg = -60f) }
         assertEquals(2, run.reps.size)
         assertFalse(run.reps.any { it.placementOk })
@@ -145,14 +145,14 @@ class LiveDrillSessionViewTest {
     }
 
     /** The head of these strokes reads 36 deg, far from FRONT. */
-    @Test fun strokeThatDisagreesWithTheViewIsExcluded() = assertExcluded(run(view = { CameraView.FRONT }))
+    @Test fun strokeThatDisagreesWithTheViewIsExcluded() = assertExcluded(run(view = { _ -> CameraView.FRONT }))
 
     @Test fun placementProviderStillExcludesFrontViews() =
-        assertExcluded(run(view = { CameraView.FRONT_45 }, placement = { false }))
+        assertExcluded(run(view = { _ -> CameraView.FRONT_45 }, placement = { false }))
 
     @Test fun excludedStrokesDoNotCountForTheNorm() {
         var allowed = false
-        val run = run(view = { CameraView.FRONT_45 }, placement = { allowed })
+        val run = run(view = { _ -> CameraView.FRONT_45 }, placement = { allowed })
         run.stroke()
         allowed = true
         run.stroke()
@@ -161,7 +161,7 @@ class LiveDrillSessionViewTest {
 
     @Test fun aDrillWithoutCuesFromThisViewExcludesTheStrokes() {
         var allowed = false
-        val run = run(view = { CameraView.FRONT_45 }, cueKeyAllowed = { allowed })
+        val run = run(view = { _ -> CameraView.FRONT_45 }, cueKeyAllowed = { allowed })
         assertExcluded(run)
         allowed = true
         run.stroke()
@@ -171,7 +171,7 @@ class LiveDrillSessionViewTest {
     @Test fun aStrokeWithNothingMeasuredIsNeitherPraisedNorClean() {
         // Hand heights only, so hiding the arm leaves nothing to measure.
         val heights = DrillMetrics.HAND_HEIGHT_KEYS
-        val run = run(view = { CameraView.FRONT_45 }, cueKeyAllowed = { it in heights })
+        val run = run(view = { _ -> CameraView.FRONT_45 }, cueKeyAllowed = { it in heights })
         run.stroke(armScore = 0.1f) // while learning: not counted
         assertFalse(run.reps.last().placementOk)
         assertNull(run.reps.last().learning)
@@ -186,8 +186,27 @@ class LiveDrillSessionViewTest {
         assertTrue(run.spoken.isEmpty(), "no praise: ${run.spoken}")
     }
 
+    @Test fun providerGetsTheStrokeAngleBeforePlacementIsAsked() {
+        val calls = mutableListOf<String>()
+        val angles = mutableListOf<Float?>()
+        var allowed = false
+        val run = run(
+            view = { angle ->
+                calls += "view"
+                angles += angle
+                allowed = true // the provider may change the placement verdict
+                CameraView.FRONT_45
+            },
+            placement = { calls += "placement"; allowed }
+        )
+        repeat(2) { run.stroke() }
+        assertEquals(listOf("view", "placement", "view", "placement"), calls)
+        assertTrue(angles.all { it != null && kotlin.math.abs(it - 36f) < 0.5f }, "angles $angles")
+        assertTrue(run.reps.all { it.placementOk })
+    }
+
     @Test fun resetForgetsTheNorm() {
-        val run = run(view = { CameraView.FRONT_45 })
+        val run = run(view = { _ -> CameraView.FRONT_45 })
         repeat(2) { run.stroke() }
         run.session.reset()
         run.stroke()

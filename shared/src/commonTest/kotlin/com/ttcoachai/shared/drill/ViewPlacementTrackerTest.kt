@@ -71,18 +71,72 @@ class ViewPlacementTrackerTest {
         assertTrue(tracker.isStarted)
     }
 
-    @Test fun afterTheStartTheViewIsSticky() {
+    private val facingPhone = headSkeleton(68f, shoulderSepX = 0.2f)
+
+    private fun confirmedSide() {
         feed(headSkeleton(0f), 4000L)
         assertTrue(tracker.isStarted)
-        assertEquals(ViewStatus.SIDE, feed(headSkeleton(68f), 3000L))
-        assertEquals(ViewStatus.FRONT, feed(headSkeleton(68f), 4000L))
-        assertTrue(tracker.isStarted)
+        tracker.onStroke(0f)
+        tracker.onStroke(0f)
     }
 
-    @Test fun bypassStartsAndMakesTheViewSticky() {
-        tracker.bypass()
+    @Test fun startingWhileFacingThePhoneIsCorrectedByTheStrokes() {
+        assertEquals(ViewStatus.FRONT, feed(facingPhone, 6000L))
         assertTrue(tracker.isStarted)
-        assertEquals(ViewStatus.SIDE, feed(headSkeleton(0f), 2000L)) // first verdict is taken at once
-        assertEquals(ViewStatus.SIDE, feed(headSkeleton(68f), 3000L))
+        feed(headSkeleton(0f), 1000L)
+        tracker.onStroke(0f)
+        feed(headSkeleton(0f), 2000L)
+        assertEquals(CameraView.SIDE, tracker.onStroke(0f))
+        assertEquals(ViewStatus.SIDE, tracker.status)
+        assertTrue(tracker.allowsFeedback)
+    }
+
+    @Test fun beforeTwoFittingStrokesTheViewFollowsAfterTheStartAndAfterBypass() {
+        feed(headSkeleton(0f), 4000L)
+        assertEquals(ViewStatus.FRONT, feed(headSkeleton(68f), 3000L))
+        val bypassed = ViewPlacementTracker(aspectRatio = 1f)
+        bypassed.bypass()
+        assertTrue(bypassed.isStarted)
+        repeat(30) { bypassed.onFrame(headSkeleton(0f), it * 100L) }
+        repeat(30) { bypassed.onFrame(headSkeleton(68f), 3000L + it * 100L) }
+        assertEquals(CameraView.FRONT, bypassed.view)
+    }
+
+    @Test fun confirmedSideSurvivesFacingThePhoneWithoutStrokes() {
+        confirmedSide()
+        assertEquals(ViewStatus.SIDE, feed(headSkeleton(68f), 12_000L))
+        assertTrue(tracker.allowsFeedback)
+        // With the shoulders wide open too, the view stays but that moment is not judged.
+        assertEquals(ViewStatus.UNCLEAR, feed(facingPhone, 12_000L))
+        assertEquals(CameraView.SIDE, tracker.view)
+        assertEquals(ViewStatus.SIDE, feed(headSkeleton(0f), 3000L))
+    }
+
+    @Test fun movedPhoneNeedsFourSecondsAndTwoFittingStrokes() {
+        confirmedSide()
+        feed(headSkeleton(36f), 4000L) // the window flips after about 1.5 s: too early
+        tracker.onStroke(36f)
+        assertEquals(CameraView.SIDE, tracker.onStroke(36f))
+        tracker.onStroke(0f)
+        feed(headSkeleton(36f), 3000L)
+        assertEquals(CameraView.SIDE, tracker.onStroke(36f)) // only one stroke fits
+        assertEquals(CameraView.FRONT_45, tracker.onStroke(36f))
+        assertEquals(ViewStatus.FRONT_45, tracker.status)
+    }
+
+    @Test fun oddStrokesWithAnUnchangedWindowChangeNothing() {
+        confirmedSide()
+        feed(headSkeleton(0f), 6000L)
+        tracker.onStroke(68f)
+        assertEquals(CameraView.SIDE, tracker.onStroke(68f))
+        assertEquals(ViewStatus.SIDE, tracker.status)
+    }
+
+    @Test fun strokeWithoutAnAngleChangesNothing() {
+        confirmedSide()
+        feed(headSkeleton(36f), 7000L)
+        tracker.onStroke(36f)
+        assertEquals(CameraView.SIDE, tracker.onStroke(null))
+        assertEquals(CameraView.FRONT_45, tracker.onStroke(36f))
     }
 }
