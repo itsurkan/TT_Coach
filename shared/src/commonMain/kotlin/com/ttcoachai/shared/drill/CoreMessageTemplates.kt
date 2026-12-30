@@ -93,6 +93,24 @@ object CoreMessageTemplates {
                 "Use your forearm more",
             TemplateKey(DrillMetrics.METRIC_ELBOW_WORK, CueDirection.TOO_LOW, FeedbackLang.UA) to
                 "Активніше працюй передпліччям",
+
+            // Hand heights (camera at 45 degrees or in front): the same text both ways.
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.EN) to
+                "Finish with your hand higher",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.UA) to
+                "Завершуй рукою вище",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Finish with your hand higher",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Завершуй рукою вище",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.EN) to
+                "Drop your hand lower before the stroke",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.UA) to
+                "Опускай руку нижче перед ударом",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Drop your hand lower before the stroke",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Опускай руку нижче перед ударом",
         ),
         positiveMessages = mapOf(
             FeedbackLang.EN to "Good rep — keep that rhythm",

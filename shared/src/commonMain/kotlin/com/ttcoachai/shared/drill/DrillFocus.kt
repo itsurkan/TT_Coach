@@ -49,6 +49,16 @@ object DrillFocus {
         focusKeys.flatMap { METRICS_BY_FOCUS[it].orEmpty() }.toSet()
 
     /**
+     * True when [metricKey] may cue under [focusKeys]; empty focus allows everything. The hand
+     * heights ([DrillMetrics.HAND_HEIGHT_KEYS]) belong to [ARM].
+     */
+    fun allows(metricKey: String, focusKeys: Set<String>): Boolean = when {
+        focusKeys.isEmpty() -> true
+        metricKey in DrillMetrics.HAND_HEIGHT_KEYS -> ARM in focusKeys
+        else -> metricKey in metricKeysFor(focusKeys)
+    }
+
+    /**
      * Keeps only the [bands] entries whose key is unlocked by [focusKeys]. Empty [focusKeys]
      * means "no restriction" — [bands] is returned unchanged.
      */

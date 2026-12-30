@@ -28,7 +28,8 @@ package com.ttcoachai.shared.drill
  * voiceStyle.ts's `MetricKey` union additionally has `hip_flexion` (a metric
  * this pipeline never emits, so its phrases are ported here for
  * completeness/future-proofing but [phraseFor] can never be asked for it via
- * a real [FeedbackCue]).
+ * a real [FeedbackCue]). [DrillMetrics.HAND_HEIGHT_KEYS] also have phrases: they are cued from
+ * camera sides without a side norm and are not part of [DrillMetrics.ALL_KEYS].
  */
 object VoicePresetCatalog {
 
@@ -56,6 +57,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("ease off the rotation a touch", "rotate through the ball a bit more"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Finish with your hand higher", "Finish with your hand higher"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Drop your hand lower before the stroke", "Drop your hand lower before the stroke"),
         ),
         praise = listOf(
             "that's the shape!", "yes — that follow-through", "clean — do that again",
@@ -76,6 +79,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("трохи менше крутись", "розкручуйся у мʼяч трохи більше"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Завершуй рукою вище", "Завершуй рукою вище"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Опускай руку нижче перед ударом", "Опускай руку нижче перед ударом"),
         ),
         praise = listOf(
             "оце форма!", "так — оце завершення", "чисто — ще раз так",
@@ -98,6 +103,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("reduce the rotation", "rotate more through the ball"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Finish with your hand higher", "Finish with your hand higher"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Drop your hand lower before the stroke", "Drop your hand lower before the stroke"),
         ),
         praise = listOf("that's the shape", "clean — repeat that", "correct")
     )
@@ -115,6 +122,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("менше обертання тулуба", "більше розкручуйся у мʼяч"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Завершуй рукою вище", "Завершуй рукою вище"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Опускай руку нижче перед ударом", "Опускай руку нижче перед ударом"),
         ),
         praise = listOf("оце форма", "чисто — повтори", "правильно")
     )
@@ -134,6 +143,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("less rotation", "rotate more"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Open your elbow more in the backswing", "Open your elbow more in the backswing"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Use your forearm more", "Use your forearm more"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Finish with your hand higher", "Finish with your hand higher"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Drop your hand lower before the stroke", "Drop your hand lower before the stroke"),
         ),
         praise = listOf("clean", "yes", "good")
     )
@@ -151,6 +162,8 @@ object VoicePresetCatalog {
             DrillMetrics.METRIC_COIL_RATIO to CuePhrases("менше обертання", "більше розкрутки"),
             DrillMetrics.METRIC_ELBOW_WINDUP to CuePhrases("Розкривай лікоть на замаху", "Розкривай лікоть на замаху"),
             DrillMetrics.METRIC_ELBOW_WORK to CuePhrases("Активніше працюй передпліччям", "Активніше працюй передпліччям"),
+            DrillMetrics.METRIC_FINISH_HEIGHT to CuePhrases("Завершуй рукою вище", "Завершуй рукою вище"),
+            DrillMetrics.METRIC_START_HEIGHT to CuePhrases("Опускай руку нижче перед ударом", "Опускай руку нижче перед ударом"),
         ),
         praise = listOf("чисто", "так", "добре")
     )
