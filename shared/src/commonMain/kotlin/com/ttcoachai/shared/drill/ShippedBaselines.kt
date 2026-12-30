@@ -25,41 +25,41 @@ import com.ttcoachai.shared.models.PersonalBaseline
 object ShippedBaselines {
 
     /**
-     * Protocol-derived shipped default bands (production), v6 — KEY-FRAME sampled (2026-11-25): knee/torso/
-     * elbow_windup @ wind-up, shoulder/follow-through @ finish, elbow_work = elbow(wind-up) − elbow(finish).
-     * Provenance: knee 140–165, shoulder 62–86, `elbow_windup` min 150 and `elbow_work` min 70 are USER CHOICES
-     * (2026-11-25, set at the new frames; the old peak-frame overrides knee 120–155 / shoulder 18.6–46.6 are
-     * retired — they were set at the old peak frame and are invalid there). The two lower-only keys use an OPEN
-     * max (`lo..+Infinity`; see [CueSidePolicy.LOWER_ONLY] and [BandBaselineSynthesizer.OPEN_MAX_SIGMA]).
-     * The rest (torso_lean, follow_through_angle_2d, stroke_speed) = protocol clips video_3 + video_4,
-     * MediaPipe-lite @17ms, pooled mean ± 2σ via `ProtocolBandsDerivationHarness`
-     * (.superpowers/sdd/2026-11-23-keyframe-metrics-elbow-work/task-3-report.md). `elbow_angle` is no longer a
-     * key; `coil_ratio` is deliberately ABSENT (no band => that metric stays silent).
+     * Protocol-derived shipped default bands (production), v7. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
+     * (whole-stroke sampling of `knee_bend`/`torso_lean`).
+     *
+     * Provenance:
+     * - `knee_bend`: front leg, median over the whole stroke, pooled mean +-2 SD of 33 strokes from three own
+     *   side-view clips (video_3, video_4 and one uncommitted own clip; 132.5 +- 5.3), rounded outwards.
+     * - `torso_lean`: whole-stroke median; a wide band CHOSEN on the owner's own recordings (three clips give
+     *   33-42, four phone recordings mostly 17-25), so it catches only gross faults.
+     * - `shoulder_angle`, `elbow_windup`, `elbow_work`, `follow_through_angle_2d`: unchanged from v6. The two
+     *   lower-only keys use an OPEN max (`lo..+Infinity`; see [CueSidePolicy.LOWER_ONLY] and
+     *   [BandBaselineSynthesizer.OPEN_MAX_SIGMA]).
+     * - No `stroke_speed`: its band (two clips) was dropped because it became the most frequent cue.
+     *   `coil_ratio` is deliberately ABSENT too (no band => the metric stays silent).
      */
     val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_KNEE_BEND to 140.0..165.0, // USER CHOICE
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..86.0, // USER CHOICE
-        DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY, // USER CHOICE, lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY, // USER CHOICE, lower-only
-        DrillMetrics.METRIC_TORSO_LEAN to 26.91..37.90,
+        DrillMetrics.METRIC_KNEE_BEND to 122.0..143.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 16.0..40.0,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..86.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 68.88..88.10,
-        DrillMetrics.METRIC_STROKE_SPEED to 3.97..5.65,
     )
 
     /**
-     * Bands of the PingSkills "Forehand Counterhit" lesson (coach credited in the lesson: Alois Rosario; who
-     * demonstrates is not captioned): mean ± 2 sample SD, rounded outwards to whole degrees, over 9 strokes of
-     * the side-view part, MediaPipe-lite poses. `knee_bend`/`torso_lean` are valid ONLY with
-     * [PostureSampling.WHOLE_STROKE]. No `stroke_speed` (the clip mixes real speed and slow motion) and no
-     * `coil_ratio`. One clip, one person: provisional.
+     * The v6 shipped bands (wind-up-sampled knee/torso, with `stroke_speed`). Kept ONLY as the "still the old
+     * default" reference for a reseed migration; not comparable with whole-stroke sampling.
      */
-    val FOREHAND_ROSARIO_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_KNEE_BEND to 120.0..141.0,
-        DrillMetrics.METRIC_TORSO_LEAN to 14.0..26.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 129.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 32.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 87.0..98.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 90.0..101.0,
+    val FOREHAND_PROTOCOL_BANDS_V6: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_KNEE_BEND to 140.0..165.0,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..86.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY,
+        DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY,
+        DrillMetrics.METRIC_TORSO_LEAN to 26.91..37.90,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 68.88..88.10,
+        DrillMetrics.METRIC_STROKE_SPEED to 3.97..5.65,
     )
 
     /**
@@ -103,6 +103,9 @@ object ShippedBaselines {
 
     /** Production default bands (seeding + standard-mode fallback). */
     fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_PROTOCOL_BANDS
+
+    /** The movement profile [protocolDefaultBands] must be used with. */
+    const val PROTOCOL_MOVEMENT_PROFILE = MovementProfile.WHOLE_STROKE
 
     val FOREHAND_ANDRII: PersonalBaseline = PersonalBaseline(
         drillType = "forehand_drive",

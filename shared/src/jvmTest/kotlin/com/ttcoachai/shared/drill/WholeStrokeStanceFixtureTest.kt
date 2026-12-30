@@ -13,14 +13,21 @@ import kotlin.test.assertTrue
  */
 class WholeStrokeStanceFixtureTest {
 
-    private fun replay(seq: PoseSequence2D, sampling: PostureSampling): List<RepEvent> {
-        val bands = ShippedBaselines.FOREHAND_ROSARIO_BANDS
+    private val shipped = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
+
+    private fun replay(
+        seq: PoseSequence2D,
+        sampling: PostureSampling = shipped.postureSampling,
+        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.protocolDefaultBands(),
+        hipTravelMaxTorso: Float = shipped.hipTravelMaxTorso
+    ): List<RepEvent> {
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands),
             aspectRatio = seq.aspectRatio,
             rules = emptyList(),
             handedness = Handedness.RIGHT,
             cameraYawDeg = null,
+            hipTravelMaxTorso = hipTravelMaxTorso,
             metricBands = bands,
             postureSampling = sampling
         )
@@ -37,7 +44,7 @@ class WholeStrokeStanceFixtureTest {
         expected: List<Double>,
         direction: CueDirection
     ) {
-        val reps = replay(seq, PostureSampling.WHOLE_STROKE)
+        val reps = replay(seq)
         assertEquals(repCount, reps.size, "placement-ok rep count")
         expected.forEachIndexed { i, value ->
             val rep = reps[firstRep - 1 + i]
@@ -58,6 +65,23 @@ class WholeStrokeStanceFixtureTest {
 
     @Test fun uprightRepsOfRun1CueTooHigh() =
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH)
+
+    @Test fun oldGeneralSetupCuesFewerOfTheNineFaults() {
+        val general = MovementProfile.forKey(MovementProfile.GENERAL)
+        fun old(seq: PoseSequence2D, firstRep: Int, direction: CueDirection): Int {
+            val reps = replay(
+                seq, general.postureSampling, ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V6, general.hipTravelMaxTorso
+            )
+            return reps.drop(firstRep - 1).take(3).count { rep ->
+                rep.cues.any { it.metricKey == DrillMetrics.METRIC_KNEE_BEND && it.direction == direction }
+            }
+        }
+        val cued = old(TestFixturesV2.smokeBS1Mp(), 7, CueDirection.TOO_LOW) +
+            old(TestFixturesV2.smokeRun2Side45Mp(), 11, CueDirection.TOO_LOW) +
+            old(TestFixturesV2.smokeRun1SideMp(), 7, CueDirection.TOO_HIGH)
+        println("OLD_GENERAL cued=$cued of 9")
+        assertTrue(cued < 9, "old General setup cued $cued of 9")
+    }
 
     /** Why whole-stroke sampling exists: at wind-up the back knee looks straight even in a deep squat. */
     @Test fun windupSamplingDoesNotSeeTheDeepSquats() {

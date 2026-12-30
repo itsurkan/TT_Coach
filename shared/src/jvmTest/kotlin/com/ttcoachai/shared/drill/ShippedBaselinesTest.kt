@@ -61,19 +61,27 @@ class ShippedBaselinesTest {
     @Test
     fun protocolBandsAreSaneAndOmitCoilRatio() {
         val b = ShippedBaselines.protocolDefaultBands()
-        assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO, b.keys)
+        assertEquals(
+            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO - DrillMetrics.METRIC_STROKE_SPEED, b.keys
+        )
         assertTrue(DrillMetrics.METRIC_ELBOW_ANGLE !in b.keys)
         for (k in CueSidePolicy.LOWER_ONLY) {
             assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
-        // key-frame set (user-approved 2026-11-25)
-        assertEquals(140.0..165.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        // v7
+        assertEquals(122.0..143.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        assertEquals(16.0..40.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
         assertEquals(62.0..86.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
         assertEquals(150.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
         assertEquals(70.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
-        assertEquals(26.91..37.90, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
         assertEquals(68.88..88.10, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
-        assertEquals(3.97..5.65, b.getValue(DrillMetrics.METRIC_STROKE_SPEED))
+    }
+
+    @Test
+    fun protocolBandsGoWithWholeStrokeSampling() {
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
+        assertEquals(PostureSampling.WHOLE_STROKE, profile.postureSampling)
+        assertEquals(LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO, profile.hipTravelMaxTorso)
     }
 }

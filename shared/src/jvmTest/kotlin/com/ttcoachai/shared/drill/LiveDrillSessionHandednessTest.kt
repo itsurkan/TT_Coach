@@ -1,7 +1,6 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.TestFixturesV2
-import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PoseSequence2D
 import kotlin.math.abs
@@ -14,9 +13,10 @@ class LiveDrillSessionHandednessTest {
 
     private fun live(seq: PoseSequence2D, hand: Handedness): List<RepEvent> {
         val bands = ShippedBaselines.protocolDefaultBands()
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio, rules = emptyList(),
-            handedness = hand, hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL, metricBands = bands
+            handedness = hand, hipTravelMaxTorso = profile.hipTravelMaxTorso, postureSampling = profile.postureSampling, metricBands = bands
         )
         val reps = mutableListOf<RepEvent>()
         session.onRep = { reps += it }

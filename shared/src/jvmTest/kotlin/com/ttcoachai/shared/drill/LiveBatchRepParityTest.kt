@@ -31,10 +31,11 @@ class LiveBatchRepParityTest {
     private fun compare(seq: PoseSequence2D, hand: Handedness): Parity {
         val aspect = seq.aspectRatio
         val bands = ShippedBaselines.protocolDefaultBands()
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val baseline = BandBaselineSynthesizer.fromBands(bands)
         val session = LiveDrillSession(
             baseline = baseline, aspectRatio = aspect, rules = emptyList(), handedness = hand,
-            hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL, metricBands = bands
+            hipTravelMaxTorso = profile.hipTravelMaxTorso, postureSampling = profile.postureSampling, metricBands = bands
         )
         class Live(val ev: RepEvent, val emitTs: Long)
         val live = mutableListOf<Live>()
@@ -44,7 +45,10 @@ class LiveBatchRepParityTest {
 
         val frames = seq.frames
         val medSeq = seq.copy(intervalMs = FrameInterval.median(frames))
-        val batch = MovementRepPipeline(ForehandDriveGeneral.DEFINITION).detectReps(medSeq, hand)
+        val definition = ForehandDriveGeneral.DEFINITION.copy(
+            repValidation = RepValidationConfig(hipTravelMaxTorso = profile.hipTravelMaxTorso)
+        )
+        val batch = MovementRepPipeline(definition).detectReps(medSeq, hand)
         val used = mutableSetOf<Int>()
         var batchOnly = 0
         val errs = mutableListOf<Double>()
@@ -58,7 +62,7 @@ class LiveBatchRepParityTest {
             used += best
             val bm = DrillRepProcessor.computeRep(
                 frames, b, aspect, medSeq.intervalMs, hand, baseline, emptyList(), null,
-                DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG
+                DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG, profile.postureSampling
             ).metrics
             val key = DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D
             val lm = live[best].ev.metrics[key]; val bv = bm[key]
@@ -111,9 +115,10 @@ class LiveBatchRepParityTest {
     @Test fun resetThenReplayGivesIdenticalReps() {
         val seq = TestFixturesV2.smokeBS1Mp()
         val bands = ShippedBaselines.protocolDefaultBands()
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio, rules = emptyList(),
-            hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL, metricBands = bands
+            hipTravelMaxTorso = profile.hipTravelMaxTorso, postureSampling = profile.postureSampling, metricBands = bands
         )
         val reps = mutableListOf<RepEvent>()
         session.onRep = { reps += it }

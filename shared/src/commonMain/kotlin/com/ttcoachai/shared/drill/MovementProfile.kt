@@ -30,6 +30,10 @@ data class MovementProfile(
     }
 
     companion object {
+        /**
+         * Legacy key: user clones of the old General drill keep wind-up sampling and the widened hip tolerance.
+         * The shipped default uses [ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE].
+         */
         const val GENERAL = "general"
         const val WHOLE_STROKE = "whole_stroke"
 

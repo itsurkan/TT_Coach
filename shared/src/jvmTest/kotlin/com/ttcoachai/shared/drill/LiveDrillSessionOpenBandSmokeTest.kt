@@ -1,7 +1,6 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.TestFixturesV2
-import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
 import com.ttcoachai.shared.models.Handedness
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -13,10 +12,11 @@ class LiveDrillSessionOpenBandSmokeTest {
     fun shippedBandsProduceNoNanOrInfiniteCueValues() {
         val seq = TestFixturesV2.smokeBS1Mp()
         val bands = ShippedBaselines.protocolDefaultBands()
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio,
             rules = com.ttcoachai.shared.analysis.BaselineRuleFactory.applyRangeOverrides(emptyList(), bands),
-            handedness = Handedness.RIGHT, hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL,
+            handedness = Handedness.RIGHT, hipTravelMaxTorso = profile.hipTravelMaxTorso, postureSampling = profile.postureSampling,
             metricBands = bands
         )
         val reps = mutableListOf<RepEvent>()

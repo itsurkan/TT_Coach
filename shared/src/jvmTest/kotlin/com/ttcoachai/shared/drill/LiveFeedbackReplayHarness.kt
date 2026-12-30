@@ -23,14 +23,14 @@ import kotlin.test.Test
  *
  * Properties (forwarded by shared/build.gradle.kts):
  * - `ttc.replay.json`   pose JSON, absolute or relative to the repo root (required to run)
- * - `ttc.replay.drill`  `general` (default) | `rosario`
+ * - `ttc.replay.drill`  `general` (default: shipped bands and profile) | `general_v6` (the old General drill)
  * - `ttc.replay.gate`   `on` (default) | `off`
  * - `ttc.replay.hand`   `R` (default) | `L`
  * - `ttc.replay.bands`  `key=lo:hi,key=lo:hi` (`inf` allowed for hi); replaces the drill's bands
  * - `ttc.replay.view`   `off` (default) | `auto`
  *
  * Run: `./gradlew :shared:jvmTest --tests "com.ttcoachai.shared.drill.LiveFeedbackReplayHarness" \
- *   -Pttc.replay.json=<pose.json> [-Pttc.replay.drill=rosario]`
+ *   -Pttc.replay.json=<pose.json> [-Pttc.replay.drill=general_v6]`
  */
 class LiveFeedbackReplayHarness {
 
@@ -45,14 +45,14 @@ class LiveFeedbackReplayHarness {
         val file = File(path).let { if (it.isAbsolute) it else File("../$path") }
         require(file.exists()) { "Missing pose JSON: ${file.absolutePath}" }
 
-        val drill = option("ttc.replay.drill", "general", "rosario")
+        val drill = option("ttc.replay.drill", "general", "general_v6")
         val gateOn = option("ttc.replay.gate", "on", "off") == "on"
         val handedness = if (option("ttc.replay.hand", "R", "L") == "L") Handedness.LEFT else Handedness.RIGHT
         val profile = MovementProfile.forKey(
-            if (drill == "rosario") MovementProfile.WHOLE_STROKE else MovementProfile.GENERAL
+            if (drill == "general_v6") MovementProfile.GENERAL else ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE
         )
         val bands = System.getProperty("ttc.replay.bands")?.takeIf { it.isNotBlank() }?.let { parseBands(it) }
-            ?: if (drill == "rosario") ShippedBaselines.FOREHAND_ROSARIO_BANDS
+            ?: if (drill == "general_v6") ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V6
             else ShippedBaselines.protocolDefaultBands()
 
         val viewAuto = option("ttc.replay.view", "off", "auto") == "auto"
