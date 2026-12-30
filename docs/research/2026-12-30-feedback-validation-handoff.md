@@ -150,6 +150,8 @@ Proposed rule (by estimated angle, not implemented):
 | 10–25° | Shift knee, lean, shoulder (front) or follow-through (behind) |
 | Beyond 25°, either way | No feedback; ask to move the phone side-on |
 
+The 10–25° range means changing the current placement gate (enter above 20°, return below 15°, absolute value).
+
 7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already uses the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
 
 ## YouTube lesson poses
@@ -159,8 +161,9 @@ Poses of 41 of the 58 videos are in draft [PR #6](https://github.com/itsurkan/TT
 - 669 shots of 4 s or longer; 249 with legs visible (33 videos). Only a few contain continuous side-view forehand drives usable for the app. Views were named by looking at the frames.
 - General drill as shipped: 0 clean strokes of 68 across four coaches' own drives (`lLsepKnpWOE` 35, `EmYKJLEgSxE` 9, `GLDK9kKicGc` 15, lesson clip 9).
 - Lesson drill on the other three coaches: 0 clean of 56.
+- The totals differ because General allows more hip travel: it counts 15 strokes in `GLDK9kKicGc`, the lesson drill 12 (35 + 9 + 12 = 56).
 
-Norms built from the other coaches, tested on the coach left out:
+Norms built from the other coaches (without the topspin lesson), tested on the coach left out. Denominators are smaller because this run had the camera gate on, so strokes before it opens are not counted.
 
 | Coach left out | Clean strokes | Note |
 |---|---|---|
