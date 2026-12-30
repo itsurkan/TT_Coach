@@ -62,9 +62,9 @@ object CoreMessageTemplates {
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_HIGH, FeedbackLang.UA) to
                 "Завершення пряміше, ніж зазвичай — дай руці скластися раніше",
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_LOW, FeedbackLang.EN) to
-                "Shorter follow-through than your usual — swing through and finish higher",
+                "Keep your elbow more open at the finish",
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_LOW, FeedbackLang.UA) to
-                "Завершення коротше, ніж зазвичай — проведи крізь мʼяч і закінчи вище",
+                "Не згинай так сильно лікоть у кінці удару",
 
             TemplateKey(DrillMetrics.METRIC_STROKE_SPEED, CueDirection.TOO_HIGH, FeedbackLang.EN) to
                 "Swinging faster than your usual — ease off and stay smooth",

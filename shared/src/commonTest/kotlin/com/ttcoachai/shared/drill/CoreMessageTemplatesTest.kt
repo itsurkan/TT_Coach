@@ -52,7 +52,7 @@ class CoreMessageTemplatesTest {
             FeedbackLang.EN
         )
         assertFalse(msg == fallback, "follow_through_angle_2d TOO_LOW EN must be dedicated, not fallback")
-        assertTrue("finish higher" in msg, "expected distinctive phrase in: $msg")
+        assertTrue("Keep your elbow more open at the finish" in msg, "expected distinctive phrase in: $msg")
     }
 
     @Test
@@ -66,7 +66,7 @@ class CoreMessageTemplatesTest {
             FeedbackLang.UA
         )
         assertFalse(msg == fallback, "follow_through_angle_2d TOO_LOW UA must be dedicated, not fallback")
-        assertTrue("закінчи вище" in msg, "expected distinctive phrase in: $msg")
+        assertTrue("Не згинай так сильно лікоть у кінці удару" in msg, "expected distinctive phrase in: $msg")
     }
 
     @Test

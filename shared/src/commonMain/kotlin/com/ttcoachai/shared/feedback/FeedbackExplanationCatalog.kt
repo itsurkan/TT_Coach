@@ -63,15 +63,15 @@ object FeedbackExplanationCatalog {
         CorrectionType.FOLLOW_THROUGH to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Follow-Through",
-                whatItChecks = "Whether you continue the racket's path up and forward after contact, instead of stopping the swing right at the ball. With the phone in front of you it checks how high your hand finishes.",
-                whyItMatters = "Cutting the swing short at contact reduces the spin and control you put on the ball and often signals you decelerated into the shot rather than through it.",
-                howToFix = "Keep brushing the ball up and forward after contact and let the racket finish naturally near your opposite shoulder, instead of stopping the arm the instant it touches the ball."
+                whatItChecks = "How open your elbow is at the end of the stroke, compared with the drill's reference: some drills fold the arm at the finish, others keep it open. With the phone in front of you it checks how high your hand finishes.",
+                whyItMatters = "The finish shows what the arm did through the ball. A finish that changes from stroke to stroke makes the direction and spin of the ball harder to control.",
+                howToFix = "Follow the cue: keep the elbow more open if it folds too much, or let the arm fold sooner if it stays too straight. Let the movement run on after contact instead of stopping at the ball."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Проведення (follow-through)",
-                whatItChecks = "Чи продовжуєш ти рух ракетки вгору-вперед після контакту, замість того щоб зупиняти удар одразу біля м'яча. Коли телефон стоїть спереду, перевіряється, наскільки високо завершує рука.",
-                whyItMatters = "Обрив руху одразу на контакті зменшує обертання й контроль над м'ячем і часто означає, що ти сповільнився в ударі, а не пройшов крізь нього.",
-                howToFix = "Продовжуй \"проводити\" м'яч вгору-вперед після контакту й дай ракетці природно завершити рух біля протилежного плеча, замість того щоб різко зупиняти руку на контакті."
+                whatItChecks = "Наскільки розкритий лікоть у кінці удару порівняно з еталоном вправи: в одних вправах рука в кінці складається, в інших лишається відкритою. Коли телефон стоїть спереду, перевіряється, наскільки високо завершує рука.",
+                whyItMatters = "Кінець удару показує, що рука робила крізь м'яч. Якщо щоразу завершувати по-різному, напрямок і обертання м'яча важче контролювати.",
+                howToFix = "Роби так, як каже підказка: не згинай лікоть так сильно, якщо він складається забагато, або дай руці скластися раніше, якщо вона лишається надто прямою. Не зупиняй руку біля м'яча — дай руху продовжитись після контакту."
             )
         ),
         CorrectionType.CONTACT_HEIGHT to mapOf(
