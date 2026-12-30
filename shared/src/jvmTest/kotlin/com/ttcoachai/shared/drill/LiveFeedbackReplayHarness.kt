@@ -15,6 +15,9 @@ import kotlin.test.Test
  * measured and what would have been said. Voice-busy handling and the drill's focus filter are not
  * modelled (use `ttc.replay.bands` to restrict the bands).
  *
+ * With `ttc.replay.view=auto` a [ViewPlacementTracker] replaces the monitor and gate, and its view is
+ * passed to the session (no focus filter: every view cue is allowed).
+ *
  * Not a regression test: it asserts nothing about tuning and prints one line when
  * `ttc.replay.json` is absent.
  *
@@ -24,6 +27,7 @@ import kotlin.test.Test
  * - `ttc.replay.gate`   `on` (default) | `off`
  * - `ttc.replay.hand`   `R` (default) | `L`
  * - `ttc.replay.bands`  `key=lo:hi,key=lo:hi` (`inf` allowed for hi); replaces the drill's bands
+ * - `ttc.replay.view`   `off` (default) | `auto`
  *
  * Run: `./gradlew :shared:jvmTest --tests "com.ttcoachai.shared.drill.LiveFeedbackReplayHarness" \
  *   -Pttc.replay.json=<pose.json> [-Pttc.replay.drill=rosario]`
@@ -51,7 +55,9 @@ class LiveFeedbackReplayHarness {
             ?: if (drill == "rosario") ShippedBaselines.FOREHAND_ROSARIO_BANDS
             else ShippedBaselines.protocolDefaultBands()
 
-        replay(PoseJsonV2Parser.parse(file.readText()), file.name, drill, bands, profile, handedness, gateOn)
+        val viewAuto = option("ttc.replay.view", "off", "auto") == "auto"
+
+        replay(PoseJsonV2Parser.parse(file.readText()), file.name, drill, bands, profile, handedness, gateOn, viewAuto)
     }
 
     private fun replay(
@@ -61,12 +67,14 @@ class LiveFeedbackReplayHarness {
         bands: Map<String, ClosedRange<Double>>,
         profile: MovementProfile,
         handedness: Handedness,
-        gateOn: Boolean
+        gateOn: Boolean,
+        viewAuto: Boolean
     ) {
         println("=== Replay: $fileName ===")
         println(
             "frames=${seq.frames.size} intervalMs=${seq.intervalMs} aspect=${fmt(seq.aspectRatio)} " +
                 "drill=$drill hand=$handedness gate=${if (gateOn) "on" else "off"} " +
+                "view=${if (viewAuto) "auto" else "off"} " +
                 "hip=${profile.hipTravelMaxTorso} posture=${profile.postureSampling}"
         )
         println("bands: " + bands.entries.joinToString(" ") { (k, v) -> "$k=${fmt(v.start)}:${fmt(v.endInclusive)}" })
@@ -74,6 +82,8 @@ class LiveFeedbackReplayHarness {
         val monitor = CameraPlacementMonitor(seq.aspectRatio)
         val gate = PlacementGate()
         if (!gateOn) gate.bypass()
+        val tracker = if (viewAuto) ViewPlacementTracker(seq.aspectRatio) else null
+        if (!gateOn) tracker?.bypass()
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands),
             aspectRatio = seq.aspectRatio,
@@ -82,8 +92,11 @@ class LiveFeedbackReplayHarness {
             lang = FeedbackLang.EN,
             hipTravelMaxTorso = profile.hipTravelMaxTorso,
             metricBands = bands,
-            placementProvider = { !gateOn || monitor.state != PlacementState.NOT_SIDE_ON },
-            postureSampling = profile.postureSampling
+            placementProvider = {
+                !gateOn || (tracker?.allowsFeedback ?: (monitor.state != PlacementState.NOT_SIDE_ON))
+            },
+            postureSampling = profile.postureSampling,
+            viewProvider = tracker?.let { { it.view } }
         )
         val reps = mutableListOf<RepEvent>()
         session.onRep = { reps += it }
@@ -92,6 +105,8 @@ class LiveFeedbackReplayHarness {
         val placements = mutableListOf<String>()
         var lastPlacement: PlacementState? = null
         var gateStartMs: Long? = null
+        val statuses = mutableListOf<String>()
+        var lastStatus: ViewStatus? = null
         for (frame in seq.frames) {
             val placement = monitor.onFrame(frame.keypoints, frame.timestampMs)
             if (placement != lastPlacement) {
@@ -99,32 +114,47 @@ class LiveFeedbackReplayHarness {
                 lastPlacement = placement
             }
             gate.update(placement, frame.timestampMs)
-            if (gate.state != GateState.STARTED) continue
+            if (tracker != null) {
+                val status = tracker.onFrame(frame.keypoints, frame.timestampMs)
+                if (status != lastStatus) {
+                    statuses += "${frame.timestampMs} $status"
+                    lastStatus = status
+                }
+            }
+            val started = tracker?.isStarted ?: (gate.state == GateState.STARTED)
+            if (!started) continue
             if (gateStartMs == null) gateStartMs = frame.timestampMs
             spoken += session.onFrame(frame.keypoints, frame.timestampMs)
         }
 
         println("gate start ms: ${gateStartMs ?: "never"}")
         println("placement changes: " + placements.joinToString("; "))
+        if (tracker != null) println("view status changes: " + statuses.joinToString("; "))
 
         println("--- reps ---")
         reps.forEachIndexed { i, rep ->
             val metrics = rep.metrics.entries.joinToString(" ") { (k, v) -> "$k=${fmt(v)}" }
             val cues = rep.cues.joinToString(", ") { "${it.metricKey} ${it.direction}" }
-            println("#${i + 1} peakMs=${rep.peakMs} ${if (rep.placementOk) "ok" else "excluded"} $metrics | cues: $cues")
+            val view = rep.cameraView?.let { " view=$it" } ?: ""
+            val learning = rep.learning?.let { " learning ${it.collected}/${it.needed}" } ?: ""
+            println(
+                "#${i + 1} peakMs=${rep.peakMs} ${if (rep.placementOk) "ok" else "excluded"}$view$learning " +
+                    "$metrics | cues: $cues"
+            )
         }
 
-        val scored = reps.filter { it.placementOk }
+        val scored = reps.filter { it.placementOk && it.learning == null }
         val clean = scored.count { it.cues.isEmpty() }
         println(
-            "reps=${reps.size} clean=$clean flagged=${scored.size - clean} excluded=${reps.size - scored.size}"
+            "reps=${reps.size} clean=$clean flagged=${scored.size - clean} " +
+                "learning=${reps.count { it.learning != null }} excluded=${reps.count { !it.placementOk }}"
         )
         val cueCounts = scored.flatMap { it.cues }.groupingBy { "${it.metricKey} ${it.direction}" }.eachCount()
         println("cue counts: " + cueCounts.entries.joinToString(", ") { "${it.key}=${it.value}" })
 
         println("--- metrics over placementOk reps ---")
-        for (key in DrillMetrics.ALL_KEYS) {
-            val values = scored.mapNotNull { it.metrics[key] }.sorted()
+        for (key in DrillMetrics.ALL_KEYS + DrillMetrics.HAND_HEIGHT_KEYS) {
+            val values = reps.filter { it.placementOk }.mapNotNull { it.metrics[key] }.sorted()
             if (values.isEmpty()) continue
             val n = values.size
             val mean = values.average()

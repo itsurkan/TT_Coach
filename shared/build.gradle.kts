@@ -65,7 +65,8 @@ tasks.withType<Test>().configureEach {
     listOf(
         "ttc.calib.json", "ttc.calib.minReps", "ttc.calib.yaw",
         "ttc.dump.json", "ttc.dump.out", "ttc.bands.json",
-        "ttc.replay.json", "ttc.replay.drill", "ttc.replay.gate", "ttc.replay.hand", "ttc.replay.bands"
+        "ttc.replay.json", "ttc.replay.drill", "ttc.replay.gate", "ttc.replay.hand", "ttc.replay.bands",
+        "ttc.replay.view"
     ).forEach { key ->
         project.findProperty(key)?.let { systemProperty(key, it.toString()) }
     }
