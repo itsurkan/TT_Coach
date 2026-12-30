@@ -3,6 +3,8 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.BaselineRule
 import com.ttcoachai.shared.analysis.AngleCalculations2D
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
+import com.ttcoachai.shared.analysis.CameraView
+import com.ttcoachai.shared.analysis.CameraViewEstimator
 import com.ttcoachai.shared.analysis.FrameInterval
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.models.Handedness
@@ -65,7 +67,16 @@ class LiveDrillSession(
      */
     private val placementProvider: () -> Boolean = { true },
     /** Where `knee_bend`/`torso_lean` are sampled; see [PostureSampling]. */
-    private val postureSampling: PostureSampling = PostureSampling.WINDUP
+    private val postureSampling: PostureSampling = PostureSampling.WINDUP,
+    /**
+     * Camera side right now, queried once per rep at emit time (see [ViewPlacementTracker]). Null
+     * provider or null view = side camera assumed. Otherwise the stroke's own head angle must agree
+     * with the view, BEHIND is never judged, and FRONT_45 / FRONT strokes are judged against the
+     * player's own first strokes ([SamePlaceNorm]) instead of the drill's side norm.
+     */
+    private val viewProvider: (() -> CameraView?)? = null,
+    /** Keys the drill may cue from FRONT_45 / FRONT (focus chips, user settings). */
+    private val cueKeyAllowed: (String) -> Boolean = { true }
 ) {
     private val rules: List<BaselineRule> = BaselineRuleFactory.applyRangeOverrides(rules, metricBands)
 
@@ -116,6 +127,9 @@ class LiveDrillSession(
     /** Whole-session direction/banding memory (see [LiveSessionRepEvidence]). */
     private val evidence = LiveSessionRepEvidence()
 
+    /** Own-stroke norms for the camera sides without a side norm; spans the whole session. */
+    private val samePlaceNorm = SamePlaceNorm()
+
     private var latest: List<Keypoint2D>? = null
 
     companion object {
@@ -140,6 +154,7 @@ class LiveDrillSession(
         seenUntilMs = Long.MIN_VALUE
         trimmedAny = false
         evidence.reset()
+        samePlaceNorm.reset()
         cadence.reset()
         latest = null
     }
@@ -190,20 +205,8 @@ class LiveDrillSession(
                 continue
             }
             if (stabilized) {
-                val computed = DrillRepProcessor.computeRep(
-                    frames = frames,
-                    stroke = stroke,
-                    aspectRatio = aspectRatio,
-                    intervalMs = intervalMs,
-                    handedness = handedness,
-                    baseline = baseline,
-                    rules = rules,
-                    cameraYawOverride = cameraYawDeg,
-                    maxCameraYawDeg = maxCameraYawDeg,
-                    postureSampling = postureSampling
-                )
-                val rep = if (placementProvider()) computed
-                          else computed.copy(placementOk = false, cues = emptyList())
+                val view = viewProvider?.invoke()
+                val (rep, learning) = judge(stroke, view, intervalMs)
                 val atMs = frames[stroke.endFrame].timestampMs
                 // Mark processed exactly once, whether or not feedback is spoken, so
                 // cadence.offer fires once per rep — matching the batch analyzer.
@@ -222,10 +225,13 @@ class LiveDrillSession(
                         ].keypoints,
                         metrics = rep.metrics,
                         cues = rep.cues,
-                        generatedCues = rep.cues.filter(cueFilter)
+                        generatedCues = rep.cues.filter(cueFilter),
+                        cameraView = view,
+                        learning = learning
                     )
                 )
-                val spoken = DrillRepProcessor.emitRepFeedback(
+                // A learning stroke says nothing and leaves the cadence untouched.
+                val spoken = if (learning != null) null else DrillRepProcessor.emitRepFeedback(
                     rep, atMs, cadence, lang, cuesForCadence = rep.cues.filter(cueFilter)
                 )
                 if (spoken != null) feedback += spoken
@@ -240,6 +246,48 @@ class LiveDrillSession(
         trim(minNeededIndex)
 
         return feedback
+    }
+
+    /** Metrics and cues of one settled stroke, seen from [view]. */
+    private fun judge(
+        stroke: Stroke2D,
+        view: CameraView?,
+        intervalMs: Long
+    ): Pair<RepAnalysis, SamePlaceNorm.Result.Learning?> {
+        fun sideRep() = DrillRepProcessor.computeRep(
+            frames = frames,
+            stroke = stroke,
+            aspectRatio = aspectRatio,
+            intervalMs = intervalMs,
+            handedness = handedness,
+            baseline = baseline,
+            rules = rules,
+            cameraYawOverride = cameraYawDeg,
+            maxCameraYawDeg = maxCameraYawDeg,
+            postureSampling = postureSampling
+        )
+        fun excluded() = sideRep().copy(placementOk = false, cues = emptyList()) to null
+
+        if (!placementProvider()) return excluded()
+        if (view == null) return sideRep() to null
+        val angle = CameraViewEstimator.estimateForStroke(frames, stroke, aspectRatio)
+        if (angle == null || view == CameraView.BEHIND || !CameraViewEstimator.isConsistent(angle, view)) {
+            return excluded()
+        }
+        if (view == CameraView.SIDE) return sideRep() to null
+
+        // No yaw correction and no drill norm from here: plain aspect, whole-stroke posture.
+        val rules = ViewCuePolicy.samePlaceRules(view)
+        val metrics = (
+            StrokeMetrics.compute(
+                frames, stroke, handedness, aspectRatio, intervalMs,
+                postureSampling = PostureSampling.WHOLE_STROKE
+            ) + HandHeightMetrics.compute(frames, stroke, handedness, aspectRatio)
+            ).filterKeys { it in rules && cueKeyAllowed(it) }
+        val result = samePlaceNorm.offer(view, angle, metrics)
+        val cues = (result as? SamePlaceNorm.Result.Judged)?.cues.orEmpty()
+        val rep = RepAnalysis(stroke, metrics, cues, cameraYawDeg = null, placementOk = true)
+        return rep to result as? SamePlaceNorm.Result.Learning
     }
 
     /**
@@ -300,5 +348,9 @@ public data class RepEvent(
     val metrics: Map<String, Double> = emptyMap(),
     val cues: List<FeedbackCue> = emptyList(),
     /** [cues] after the caller's chip filter, before cadence — the input to [classify]. */
-    val generatedCues: List<FeedbackCue> = emptyList()
+    val generatedCues: List<FeedbackCue> = emptyList(),
+    /** Camera side the rep was judged from; null without a view provider or before a verdict. */
+    val cameraView: CameraView? = null,
+    /** Set when the rep was only used to learn the own-stroke norm and was not judged. */
+    val learning: SamePlaceNorm.Result.Learning? = null
 )
