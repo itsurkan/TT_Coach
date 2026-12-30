@@ -423,16 +423,7 @@ class ExerciseEditorActivity : BaseActivity() {
         for (row in advancedRows) {
             val fromText = findViewById<android.widget.EditText>(row.fromId).text?.toString()?.trim().orEmpty()
             val toText = findViewById<android.widget.EditText>(row.toId).text?.toString()?.trim().orEmpty()
-            val from = fromText.toFloatOrNull() ?: continue
-            if (toText.isEmpty()) {
-                // Lower-only metrics: a blank "to" is a valid OPEN max. Other rows need both fields.
-                if (row.jsonKey in com.ttcoachai.shared.drill.CueSidePolicy.LOWER_ONLY) {
-                    bands[row.jsonKey] = from to Float.POSITIVE_INFINITY
-                }
-                continue
-            }
-            val to = toText.toFloatOrNull() ?: continue
-            bands[row.jsonKey] = from to to
+            bands[row.jsonKey] = bandFromFieldTexts(row.jsonKey, fromText, toText) ?: continue
         }
         return com.ttcoachai.util.PerPhaseTargetsCodec.encode(bands)
     }
@@ -447,14 +438,11 @@ class ExerciseEditorActivity : BaseActivity() {
         // TrainingActivity's live-path decode read the same JSON format one way, not two.
         val parsed = com.ttcoachai.util.PerPhaseTargetsCodec.parse(perPhaseTargetsJson)
         for (row in advancedRows) {
-            val (from, to) = parsed[row.jsonKey] ?: continue
-            findViewById<android.widget.EditText>(row.fromId).setText(formatBandValue(from))
-            findViewById<android.widget.EditText>(row.toId).setText(if (to.isInfinite()) "" else formatBandValue(to))
+            val (from, to) = bandFieldTexts(parsed[row.jsonKey] ?: continue)
+            findViewById<android.widget.EditText>(row.fromId).setText(from)
+            findViewById<android.widget.EditText>(row.toId).setText(to)
         }
     }
-
-    private fun formatBandValue(value: Float): String =
-        if (value == kotlin.math.floor(value)) value.toInt().toString() else value.toString()
 
     // endregion
 
