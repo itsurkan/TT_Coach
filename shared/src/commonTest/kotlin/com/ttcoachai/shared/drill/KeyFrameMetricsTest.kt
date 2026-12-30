@@ -37,7 +37,8 @@ class KeyFrameMetricsTest {
         val theta = if (i <= 9) windupTheta(i) else finishTheta(i)
         val h = if (i <= 9) 0.4f else 0.1f
         val kp = MutableList(17) { Keypoint2D(0.5f + ox, 0.5f, 0.9f) }
-        fun set(idx: Int, x: Float, y: Float, s: Float = 0.9f) { kp[idx] = Keypoint2D(x + ox, y, s) }
+        // shifted up so the ankles (y 1.1 in rig coordinates) stay inside the picture
+        fun set(idx: Int, x: Float, y: Float, s: Float = 0.9f) { kp[idx] = Keypoint2D(x + ox, y - 0.15f, s) }
         set(Coco17.NOSE, 0.45f, 0.2f)
         set(Coco17.LEFT_SHOULDER, 0.5f, 0.3f); set(Coco17.RIGHT_SHOULDER, 0.5f, 0.3f)
         set(Coco17.RIGHT_ELBOW, 0.5f, 0.5f)

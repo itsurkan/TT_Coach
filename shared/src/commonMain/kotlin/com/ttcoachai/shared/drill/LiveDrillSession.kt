@@ -274,12 +274,21 @@ class LiveDrillSession(
         )
         fun excluded() = sideRep().copy(placementOk = false, cues = emptyList()) to null
 
+        // A side stroke with none of the drill's metrics measured is not judged: no praise, not clean.
+        fun judgedSideRep(): Pair<RepAnalysis, SamePlaceNorm.Result.Learning?> {
+            val rep = sideRep()
+            // Rhythm rules are keyed by phase name, not by a metric, so they do not count here.
+            val wanted = rules.map { it.metricKey }.filter { it in DrillMetrics.ALL_KEYS && cueKeyAllowed(it) }
+            val unmeasured = wanted.isNotEmpty() && wanted.none { it in rep.metrics }
+            return (if (unmeasured) rep.copy(placementOk = false, cues = emptyList()) else rep) to null
+        }
+
         if (!placementProvider()) return excluded()
-        if (view == null) return sideRep() to null
+        if (view == null) return judgedSideRep()
         if (angle == null || view == CameraView.BEHIND || !CameraViewEstimator.isConsistent(angle, view)) {
             return excluded()
         }
-        if (view == CameraView.SIDE) return sideRep() to null
+        if (view == CameraView.SIDE) return judgedSideRep()
         if (!ViewCuePolicy.hasCues(view, cueKeyAllowed)) return excluded()
 
         // No yaw correction and no drill norm from here: plain aspect, whole-stroke posture.

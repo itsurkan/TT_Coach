@@ -29,7 +29,8 @@ class WholeStrokePostureSamplingTest {
         (0 until 25).map { i ->
             val right = handedness == Handedness.RIGHT
             val kp = MutableList(17) { Keypoint2D(0.5f, 0.5f, 0.9f) }
-            fun set(idx: Int, x: Double, y: Double, s: Float = 0.9f) { kp[idx] = Keypoint2D(x.toFloat(), y.toFloat(), s) }
+            // shifted up so the ankles (y about 1.1 in rig coordinates) stay inside the picture
+            fun set(idx: Int, x: Double, y: Double, s: Float = 0.9f) { kp[idx] = Keypoint2D(x.toFloat(), (y - 0.15).toFloat(), s) }
             val shoulderX = 0.5 + 0.4 * tan(rad(lean(i)))
             val wristX = if (i <= 4) 0.2 else if (i == 10) 0.8 else 0.5
             set(Coco17.NOSE, shoulderX + 0.05, 0.2)

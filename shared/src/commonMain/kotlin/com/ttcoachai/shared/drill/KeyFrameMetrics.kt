@@ -13,7 +13,8 @@ import kotlin.math.abs
  * FINISH ([StrokeKeyFrames.finishFrame]) for shoulder/follow-through. With
  * [PostureSampling.WHOLE_STROKE], knee (front leg) and torso are instead the median over the whole
  * stroke, and are omitted if no stroke frame yields a value. ONE function feeds live,
- * calibration and batch paths (via [StrokeMetrics]). Keys are OMITTED when unmeasurable.
+ * calibration and batch paths (via [StrokeMetrics]). Keys are OMITTED when unmeasurable;
+ * knee_bend also when fewer than [MIN_KNEE_COVERAGE_PERCENT] of its frames gave a value.
  *
  * Key-frame value = median over every frame whose REAL timestamp is within +-[KEY_FRAME_WINDOW_MS] of the key
  * frame's timestamp of the per-frame (score-gated, sanity-bounded) value; clamped to the frames
@@ -23,6 +24,9 @@ object KeyFrameMetrics {
 
     /** Half-width of the key-frame sampling window, in ms of real timestamps. */
     const val KEY_FRAME_WINDOW_MS = 100L
+
+    /** Below this share of frames with a seen leg, the few left do not describe the stroke's legs. */
+    const val MIN_KNEE_COVERAGE_PERCENT = 60
 
     private val WINDUP_SPECS = listOf(CoreMetricSpecs.ELBOW_WINDUP, kneeSpec(), torsoSpec())
     private val FINISH_SPECS = listOf(shoulderSpec(), CoreMetricSpecs.FOLLOW_THROUGH)
@@ -103,6 +107,9 @@ object KeyFrameMetrics {
             for ((k, v) in MovementMetrics.extractAtFrame(frame, handedness, xScale, specs, minScore)) {
                 byKey.getOrPut(k) { mutableListOf() }.add(v)
             }
+        }
+        byKey[DrillMetrics.METRIC_KNEE_BEND]?.let {
+            if (it.size * 100 < frames.size * MIN_KNEE_COVERAGE_PERCENT) byKey.remove(DrillMetrics.METRIC_KNEE_BEND)
         }
         return byKey.mapValues { (_, v) -> SignalMath.median(v) }
     }
