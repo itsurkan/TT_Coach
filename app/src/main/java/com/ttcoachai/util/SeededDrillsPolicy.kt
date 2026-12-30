@@ -15,10 +15,13 @@ object SeededDrillsPolicy {
 
     const val SEED_ANDRII_ID = "custom_seed_forehand_andrii"
     const val SEED_GENERAL_ID = "custom_seed_forehand_general"
-    /** The retired lesson drill; the id survives only so [retireRosarioSeed] can delete the row. */
-    const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
+    const val SEED_DRIVE_LOW_ARM_ID = "custom_seed_forehand_drive_low"
+    const val SEED_DRIVE_HIGH_ARM_ID = "custom_seed_forehand_drive_high"
 
-    const val SEED_DRIVE_ID = "custom_seed_forehand_drive"
+    /** The retired lesson drill; the id survives only so [retireRemovedSeeds] can delete the row. */
+    const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
+    /** The single pooled drive drill of earlier test builds, replaced by the two drive drills. */
+    private const val SEED_POOLED_DRIVE_ID = "custom_seed_forehand_drive"
 
     /** Names General was seeded with before it was renamed to the topspin drill. */
     private val OLD_GENERAL_NAMES = setOf("Forehand Drive General", "Накат справа General")
@@ -61,28 +64,42 @@ object SeededDrillsPolicy {
     )
 
     /**
-     * The forehand drive row is added once per install (flag `seeded_drills_v7`), so a deleted row stays deleted,
+     * The two drive rows are added once per install (flag `seeded_drills_v8`), so a deleted row stays deleted,
      * except into an empty table: the same rule as General ([shouldSeed], L-39).
      */
-    fun shouldSeedDrive(v7FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v7FlagSet || tableWasEmpty
+    fun shouldSeedDrives(v8FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v8FlagSet || tableWasEmpty
 
     /**
-     * Inserts the forehand drive row unless it exists. [perPhaseTargetsJson] must be the encoded
-     * `ShippedBaselines.FOREHAND_DRIVE_BANDS`, valid only with [MovementProfile.WHOLE_STROKE].
-     * The list is newest first, so the row is stamped just before General to sit right below it.
+     * Inserts the lower-arm and higher-arm drive rows unless they exist. The two JSONs must be the encoded
+     * `ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS` and `FOREHAND_DRIVE_HIGH_ARM_BANDS`, valid only with
+     * [MovementProfile.WHOLE_STROKE]. The list is newest first, so the rows are stamped just before General:
+     * it stays on top, then the lower arm, then the higher arm.
      */
-    suspend fun seedDrive(repo: CustomDrillRepository, name: String, nowMs: Long, perPhaseTargetsJson: String) {
-        val createdAtMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 1 } ?: nowMs
-        val row = CustomDrillEntity(
-            drillType = SEED_DRIVE_ID,
+    suspend fun seedDrives(
+        repo: CustomDrillRepository,
+        lowArmName: String,
+        highArmName: String,
+        nowMs: Long,
+        lowArmJson: String,
+        highArmJson: String
+    ) {
+        val lowArmAtMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 1 } ?: nowMs
+        fun row(id: String, name: String, createdAtMs: Long, json: String) = CustomDrillEntity(
+            drillType = id,
             name = name,
-            baseTemplate = SEED_DRIVE_ID,
+            baseTemplate = id,
             createdAtMs = createdAtMs,
             referenceType = "standard",
-            perPhaseTargetsJson = perPhaseTargetsJson,
+            perPhaseTargetsJson = json,
             movementProfile = MovementProfile.WHOLE_STROKE,
         )
-        seedMissing(repo, listOf(row))
+        seedMissing(
+            repo,
+            listOf(
+                row(SEED_DRIVE_LOW_ARM_ID, lowArmName, lowArmAtMs, lowArmJson),
+                row(SEED_DRIVE_HIGH_ARM_ID, highArmName, lowArmAtMs - 1, highArmJson),
+            )
+        )
     }
 
     /**
@@ -287,9 +304,11 @@ object SeededDrillsPolicy {
         for (updated in renameGeneralToTopspin(rows, newName)) repo.save(updated)
     }
 
-    /** Deletes ONLY the retired lesson drill row (even if user-edited). No-op if absent. */
-    suspend fun retireRosarioSeed(repo: CustomDrillRepository) {
-        if (repo.get(SEED_ROSARIO_ID) != null) repo.delete(SEED_ROSARIO_ID)
+    /** Deletes ONLY the retired lesson and pooled drive rows (even if user-edited). No-op if absent. */
+    suspend fun retireRemovedSeeds(repo: CustomDrillRepository) {
+        for (id in listOf(SEED_ROSARIO_ID, SEED_POOLED_DRIVE_ID)) {
+            if (repo.get(id) != null) repo.delete(id)
+        }
     }
 
     /** v2 migration: deletes ONLY the retired Andrii seed row (even if user-edited). No-op if absent. */

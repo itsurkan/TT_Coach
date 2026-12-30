@@ -20,12 +20,15 @@ object DrillReferenceResolver {
     )
 
     /**
-     * Default bands for a drill id with no row behind it: the topspin set for General, the forehand drive set
-     * for anything else. Both are sampled with `ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE`.
+     * Default bands for a drill id with no row behind it: a built-in drill's own set, else the pooled forehand
+     * drive set (technique unknown). All are sampled with `ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE`.
      */
-    fun defaultBandsFor(exerciseId: String?): Map<String, ClosedRange<Double>> =
-        if (exerciseId == SeededDrillsPolicy.SEED_GENERAL_ID) ShippedBaselines.protocolDefaultBands()
-        else ShippedBaselines.FOREHAND_DRIVE_BANDS
+    fun defaultBandsFor(exerciseId: String?): Map<String, ClosedRange<Double>> = when (exerciseId) {
+        SeededDrillsPolicy.SEED_GENERAL_ID -> ShippedBaselines.protocolDefaultBands()
+        SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID -> ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS
+        SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID -> ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS
+        else -> ShippedBaselines.FOREHAND_DRIVE_BANDS
+    }
 
     fun resolveDrillSetup(
         referenceTypeExtraPresent: Boolean,

@@ -503,66 +503,83 @@ class SeededDrillsPolicyTest {
     }
 
     @Test
-    fun retireRosarioSeedDeletesOnlyThatRow() = runBlocking {
+    fun retireRemovedSeedsDeletesOnlyThoseRows() = runBlocking {
         val dao = FakeCustomDrillDao()
         dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_ROSARIO_ID).copy(name = "Edited"))
+        dao.upsert(seedRow("{}", "custom_seed_forehand_drive").copy(name = "Edited"))
+        dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID))
         dao.upsert(seedRow("{}", "custom_1700000000"))
         val repo = CustomDrillRepository(dao)
-        SeededDrillsPolicy.retireRosarioSeed(repo)
-        SeededDrillsPolicy.retireRosarioSeed(repo)
-        assertEquals(setOf("custom_1700000000"), dao.rows.keys)
+        SeededDrillsPolicy.retireRemovedSeeds(repo)
+        SeededDrillsPolicy.retireRemovedSeeds(repo)
+        assertEquals(setOf(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID, "custom_1700000000"), dao.rows.keys)
     }
 
-    // --- forehand drive drill (seeded_drills_v7) ---
+    // --- the two forehand drive drills (seeded_drills_v8) ---
 
-    private val drive = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_BANDS)
+    private val low = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS)
+    private val high = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS)
 
-    private suspend fun seedDrive(repo: CustomDrillRepository, nowMs: Long = 5000L) =
-        SeededDrillsPolicy.seedDrive(repo, "Forehand Drive", nowMs, PerPhaseTargetsCodec.encode(drive))
+    private suspend fun seedDrives(repo: CustomDrillRepository, nowMs: Long = 5000L) =
+        SeededDrillsPolicy.seedDrives(
+            repo, "Low", "High", nowMs, PerPhaseTargetsCodec.encode(low), PerPhaseTargetsCodec.encode(high)
+        )
 
-    @Test fun driveIsSeededOnceOrIntoAnEmptyTable() {
-        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = false, tableWasEmpty = false))
-        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = false, tableWasEmpty = true))
-        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = true, tableWasEmpty = true))
-        assertFalse(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = true, tableWasEmpty = false))
+    @Test fun drivesAreSeededOnceOrIntoAnEmptyTable() {
+        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = false, tableWasEmpty = false))
+        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = false, tableWasEmpty = true))
+        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = true, tableWasEmpty = true))
+        assertFalse(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = true, tableWasEmpty = false))
     }
 
-    @Test fun driveRowIsAStandardWholeStrokeDrillWithItsBands() = runBlocking {
+    @Test fun driveRowsAreStandardWholeStrokeDrillsWithTheirOwnBands() = runBlocking {
         val dao = FakeCustomDrillDao()
-        seedDrive(CustomDrillRepository(dao))
-        val row = dao.rows.getValue("custom_seed_forehand_drive")
-        assertEquals("Forehand Drive", row.name)
-        assertEquals(row.drillType, row.baseTemplate)
-        assertEquals("standard", row.referenceType)
-        assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
-        assertEquals(5000L, row.createdAtMs)
-        val bands = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
-        assertEquals(drive, bands)
-        assertEquals(95f to 118f, bands.getValue("follow_through_angle_2d"))
-        assertEquals(Float.POSITIVE_INFINITY, bands.getValue("elbow_work").second)
-        assertFalse("shoulder_angle" in bands)
+        seedDrives(CustomDrillRepository(dao))
+        assertEquals(setOf("custom_seed_forehand_drive_low", "custom_seed_forehand_drive_high"), dao.rows.keys)
+        for ((id, name, bands) in listOf(
+            Triple("custom_seed_forehand_drive_low", "Low", low),
+            Triple("custom_seed_forehand_drive_high", "High", high)
+        )) {
+            val row = dao.rows.getValue(id)
+            assertEquals(name, row.name)
+            assertEquals(id, row.baseTemplate)
+            assertEquals("standard", row.referenceType)
+            assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
+            assertEquals(bands, PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson))
+        }
     }
 
-    /** The list is newest first, so an older stamp keeps General above the new drill. */
-    @Test fun driveRowSortsRightBelowGeneral() = runBlocking {
+    /** The list is newest first: General, then the lower arm, then the higher arm. */
+    @Test fun driveRowsSortRightBelowGeneralLowThenHigh() = runBlocking {
         val dao = FakeCustomDrillDao()
         dao.upsert(seedRow("{}").copy(createdAtMs = 3000L))
-        seedDrive(CustomDrillRepository(dao), nowMs = 9000L)
-        assertEquals(2999L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_ID).createdAtMs)
+        seedDrives(CustomDrillRepository(dao), nowMs = 9000L)
+        assertEquals(2999L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID).createdAtMs)
+        assertEquals(2998L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID).createdAtMs)
+    }
+
+    @Test fun driveRowsKeepLowAboveHighWithoutGeneral() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        seedDrives(CustomDrillRepository(dao), nowMs = 9000L)
+        assertEquals(9000L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID).createdAtMs)
+        assertEquals(8999L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID).createdAtMs)
     }
 
     @Test fun driveSeedingKeepsAnExistingRow() = runBlocking {
         val dao = FakeCustomDrillDao()
-        dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_DRIVE_ID).copy(name = "Edited"))
-        seedDrive(CustomDrillRepository(dao))
-        assertEquals("Edited", dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_ID).name)
+        dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID).copy(name = "Edited"))
+        seedDrives(CustomDrillRepository(dao))
+        assertEquals("Edited", dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID).name)
+        assertEquals("High", dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID).name)
     }
 
-    /** Migrations aimed at General alone never touch the new row. */
-    @Test fun generalMigrationsLeaveTheDriveRowAlone() {
-        val row = seedRow(PerPhaseTargetsCodec.encode(drive), SeededDrillsPolicy.SEED_DRIVE_ID)
-        assertTrue(SeededDrillsPolicy.reseedBands(listOf(row), drive, curB).isEmpty())
-        assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).isEmpty())
+    /** Migrations aimed at General alone never touch the drive rows. */
+    @Test fun generalMigrationsLeaveTheDriveRowsAlone() {
+        for (id in listOf(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID, SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID)) {
+            val row = seedRow(PerPhaseTargetsCodec.encode(low), id)
+            assertTrue(SeededDrillsPolicy.reseedBands(listOf(row), low, curB).isEmpty())
+            assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).isEmpty())
+        }
     }
 
     // --- General is the topspin drill: default names are renamed, the player's own name stays ---

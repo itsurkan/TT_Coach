@@ -31,14 +31,17 @@ class DrillReferenceResolverTest {
     }
 
     @Test
-    fun missingGeneralRowGetsTheTopspinBandsAnythingElseTheDriveBands() {
-        assertEquals(
-            com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands(),
-            DrillReferenceResolver.defaultBandsFor("custom_seed_forehand_general")
-        )
-        val drive = com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_BANDS
+    fun missingSeededRowGetsItsOwnBandsAnythingElseThePooledDriveBands() {
+        val shipped = com.ttcoachai.shared.drill.ShippedBaselines
+        for ((id, bands) in listOf(
+            "custom_seed_forehand_general" to shipped.protocolDefaultBands(),
+            "custom_seed_forehand_drive_low" to shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
+            "custom_seed_forehand_drive_high" to shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,
+        )) {
+            assertEquals(id, bands, DrillReferenceResolver.defaultBandsFor(id))
+        }
         for (id in listOf("custom_seed_forehand_drive", "custom_1700000000", "forehand_drive", null)) {
-            assertEquals(id, drive, DrillReferenceResolver.defaultBandsFor(id))
+            assertEquals(id, shipped.FOREHAND_DRIVE_BANDS, DrillReferenceResolver.defaultBandsFor(id))
         }
     }
 }
