@@ -116,5 +116,9 @@ fun stateForMode(mode: EditorMode, source: EditorState?, copySuffix: String): Ed
 fun movementProfileForSave(mode: EditorMode, loadedProfile: String?): String? =
     if (mode == EditorMode.NEW) null else loadedProfile
 
+/** `sharedCommunityId` to persist: only EDIT is the published drill; a new drill or a copy is private. */
+fun sharedCommunityIdForSave(mode: EditorMode, loadedId: String?): String? =
+    if (mode == EditorMode.EDIT) loadedId else null
+
 /** Whether the given reference type requires a personal-baseline calibration before use. */
 fun isCalibrationRequired(referenceType: String): Boolean = referenceType == REFERENCE_BASELINE

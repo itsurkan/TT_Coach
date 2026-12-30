@@ -181,4 +181,16 @@ class ExerciseEditorLogicTest {
         assertNull(movementProfileForSave(EditorMode.NEW, "whole_stroke"))
         assertNull(movementProfileForSave(EditorMode.CLONE, null))
     }
+
+    @Test
+    fun sharedCommunityIdForSave_editKeepsTheLoadedId() {
+        assertEquals("abc", sharedCommunityIdForSave(EditorMode.EDIT, "abc"))
+        assertNull(sharedCommunityIdForSave(EditorMode.EDIT, null))
+    }
+
+    @Test
+    fun sharedCommunityIdForSave_newAndCloneArePrivate() {
+        assertNull(sharedCommunityIdForSave(EditorMode.NEW, "abc"))
+        assertNull(sharedCommunityIdForSave(EditorMode.CLONE, "abc"))
+    }
 }
