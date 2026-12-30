@@ -12,6 +12,7 @@ import type { Phase } from './drillMetrics'
 export type MetricKey =
   | 'elbow_angle' | 'shoulder_angle' | 'knee_bend' | 'torso_lean' | 'shoulder_tilt' | 'hip_flexion'
   | 'follow_through_angle_2d' | 'stroke_speed' | 'coil_ratio' | 'elbow_windup' | 'elbow_work'
+  | 'finish_height' | 'start_height'
 
 /**
  * The coachable metrics (drive both the table and the voice), fixed order for tie stability.
@@ -19,6 +20,7 @@ export type MetricKey =
  * `coil_ratio` are new derived-metric keys added to the type (and given `cues` phrases below,
  * for the Kotlin `VoicePresetCatalog` port) but are not yet wired into this viewer's live
  * grading pipeline (decideRepCues/exercise focus areas) — that wiring is a separate task.
+ * `finish_height`/`start_height` are Android-only cues for non-side cameras and are not graded here.
  */
 export const VOICE_METRIC_KEYS: MetricKey[] = [
   'elbow_angle', 'shoulder_angle', 'knee_bend', 'torso_lean', 'shoulder_tilt', 'hip_flexion',
@@ -86,6 +88,8 @@ const PLAYFUL_EN: PhraseSet = {
     coil_ratio: { up: 'ease off the rotation a touch', down: 'rotate through the ball a bit more' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
+    finish_height: { up: 'Finish with your hand higher', down: 'Finish with your hand higher' },
+    start_height: { up: 'Drop your hand lower before the stroke', down: 'Drop your hand lower before the stroke' },
   },
   phaseCues: {
     elbow_angle: {
@@ -124,6 +128,8 @@ const PLAYFUL_UK: PhraseSet = {
     coil_ratio: { up: 'трохи менше крутись', down: 'розкручуйся у мʼяч трохи більше' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
+    finish_height: { up: 'Завершуй рукою вище', down: 'Завершуй рукою вище' },
+    start_height: { up: 'Опускай руку нижче перед ударом', down: 'Опускай руку нижче перед ударом' },
   },
   phaseCues: {
     elbow_angle: {
@@ -163,6 +169,8 @@ const STRICT_EN: PhraseSet = {
     coil_ratio: { up: 'reduce the rotation', down: 'rotate more through the ball' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
+    finish_height: { up: 'Finish with your hand higher', down: 'Finish with your hand higher' },
+    start_height: { up: 'Drop your hand lower before the stroke', down: 'Drop your hand lower before the stroke' },
   },
   phaseCues: {
     elbow_angle: {
@@ -201,6 +209,8 @@ const STRICT_UK: PhraseSet = {
     coil_ratio: { up: 'менше обертання тулуба', down: 'більше розкручуйся у мʼяч' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
+    finish_height: { up: 'Завершуй рукою вище', down: 'Завершуй рукою вище' },
+    start_height: { up: 'Опускай руку нижче перед ударом', down: 'Опускай руку нижче перед ударом' },
   },
   phaseCues: {
     elbow_angle: {
@@ -240,6 +250,8 @@ const EFFICIENT_EN: PhraseSet = {
     coil_ratio: { up: 'less rotation', down: 'rotate more' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
+    finish_height: { up: 'Finish with your hand higher', down: 'Finish with your hand higher' },
+    start_height: { up: 'Drop your hand lower before the stroke', down: 'Drop your hand lower before the stroke' },
   },
   phaseCues: {
     elbow_angle: {
@@ -278,6 +290,8 @@ const EFFICIENT_UK: PhraseSet = {
     coil_ratio: { up: 'менше обертання', down: 'більше розкрутки' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
+    finish_height: { up: 'Завершуй рукою вище', down: 'Завершуй рукою вище' },
+    start_height: { up: 'Опускай руку нижче перед ударом', down: 'Опускай руку нижче перед ударом' },
   },
   phaseCues: {
     elbow_angle: {
