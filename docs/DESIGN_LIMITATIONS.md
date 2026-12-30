@@ -911,7 +911,7 @@ Rep state: **EXCLUDED** = `placementOk=false`; **CLEAN** = no generated cue on a
 Accuracy = clean/(clean+flagged)×100; per-rep score 100/0. Excluded reps are not scored and not counted in
 `totalHits`; a live-only "N reps ignored — camera not side-on" summary shows them (not persisted). The verdict
 is persisted per `RepPoseCapture`. Known, deferred: a session where every rep was excluded saves as
-0 strokes / 0% accuracy (not "not judged"). The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
+0 strokes / 0% accuracy (not "not judged"); accuracy averages and trends leave such a session out. The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
 finding of inconsistent Review numbers.
 **Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
 
