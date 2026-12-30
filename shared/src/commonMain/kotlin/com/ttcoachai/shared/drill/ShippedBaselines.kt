@@ -40,8 +40,11 @@ object ShippedBaselines {
      * - `shoulder_angle`, `elbow_windup`, `elbow_work`, `follow_through_angle_2d`: unchanged from v6. The two
      *   lower-only keys use an OPEN max (`lo..+Infinity`; see [CueSidePolicy.LOWER_ONLY] and
      *   [BandBaselineSynthesizer.OPEN_MAX_SIGMA]).
+     * - `shoulder_turn` (lower-only, open max): minimum = mean of the per-clip medians minus 2 robust SD
+     *   (within-clip MAD x 1.4826 and between-clip spread), rounded. 34 strokes of three own side clips, clip
+     *   medians 48, 50, 62; one non-stroke (player leaving the frame) and one stroke with a cut-off finish
+     *   were dropped before computing.
      * - No `stroke_speed`: its band (two clips) was dropped because it became the most frequent cue.
-     *   `shoulder_turn` is deliberately ABSENT too (no band => the metric stays silent).
      */
     val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_KNEE_BEND to 122.0..143.0,
@@ -50,6 +53,7 @@ object ShippedBaselines {
         DrillMetrics.METRIC_ELBOW_WINDUP to 150.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_ELBOW_WORK to 70.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 68.88..88.10,
+        DrillMetrics.METRIC_SHOULDER_TURN to 33.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -114,7 +118,10 @@ object ShippedBaselines {
      * means +- 2 * sqrt(mean within-lesson variance + variance between lesson means).
      * - Check (3 degree deadband): own lessons 18/18 clean, the higher-arm lesson 0/23.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - No `stroke_speed`, no `shoulder_turn`.
+     * - `shoulder_turn` (lower-only): 18 strokes of `GLDK9kKicGc` (median 40) and `EmYKJLEgSxE` (29), same formula
+     *   as in [FOREHAND_PROTOCOL_BANDS]. The two coaches turn very differently, so the low limit catches only
+     *   strokes with almost no turn.
+     * - No `stroke_speed`.
      *
      * PROVISIONAL, narrow because it is the norm of TWO people. 13 side strokes of five other lessons
      * (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked) pass
@@ -127,6 +134,7 @@ object ShippedBaselines {
         DrillMetrics.METRIC_TORSO_LEAN to 8.0..29.0,
         DrillMetrics.METRIC_ELBOW_WINDUP to 153.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_TURN to 17.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -136,7 +144,9 @@ object ShippedBaselines {
      * tracking glitch (shoulder 16-17 degrees) dropped. Band = mean +- 2 SD.
      * - Check (3 degree deadband): own lesson 22/23 clean, the two lower-arm lessons 0/18.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - No `stroke_speed`, no `shoulder_turn`.
+     * - `shoulder_turn` (lower-only): 23 strokes of three side scenes of `lLsepKnpWOE` (medians 53, 54, 51), same
+     *   formula as in [FOREHAND_PROTOCOL_BANDS].
+     * - No `stroke_speed`.
      *
      * PROVISIONAL, narrow because it is the norm of ONE person; otherwise the limits of
      * [FOREHAND_DRIVE_LOW_ARM_BANDS] apply (L-64).
@@ -148,6 +158,7 @@ object ShippedBaselines {
         DrillMetrics.METRIC_TORSO_LEAN to 14.0..21.0,
         DrillMetrics.METRIC_ELBOW_WINDUP to 156.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_ELBOW_WORK to 43.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_TURN to 35.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -157,7 +168,9 @@ object ShippedBaselines {
      *
      * Provenance: 43 strokes (10, 9, 24), every coach weighing the same, same formula as
      * [FOREHAND_DRIVE_LOW_ARM_BANDS]. It mixes two techniques, so it has NO `shoulder_angle` (the coaches
-     * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`, no `shoulder_turn`.
+     * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`. No `shoulder_turn` either, so it stays
+     * silent: the coaches' medians are 29, 40 and 53 degrees, and with an unknown technique no single minimum
+     * fits them.
      */
     val FOREHAND_DRIVE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_ELBOW_WINDUP to 154.0..Double.POSITIVE_INFINITY, // lower-only

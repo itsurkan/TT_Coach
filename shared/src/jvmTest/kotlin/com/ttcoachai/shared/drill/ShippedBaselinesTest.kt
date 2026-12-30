@@ -59,13 +59,11 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun protocolBandsAreSaneAndOmitShoulderTurn() {
+    fun protocolBandsAreSaneAndOmitStrokeSpeed() {
         val b = ShippedBaselines.protocolDefaultBands()
-        assertEquals(
-            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_SHOULDER_TURN - DrillMetrics.METRIC_STROKE_SPEED, b.keys
-        )
+        assertEquals(DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_STROKE_SPEED, b.keys)
         assertTrue(DrillMetrics.METRIC_ELBOW_ANGLE !in b.keys)
-        for (k in CueSidePolicy.LOWER_ONLY - DrillMetrics.METRIC_SHOULDER_TURN) {
+        for (k in CueSidePolicy.LOWER_ONLY) {
             assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
@@ -76,6 +74,7 @@ class ShippedBaselinesTest {
         assertEquals(150.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
         assertEquals(70.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
         assertEquals(68.88..88.10, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
+        assertEquals(33.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_SHOULDER_TURN))
     }
 
     @Test
@@ -100,14 +99,14 @@ class ShippedBaselinesTest {
     fun lowArmDriveBands() = assertDriveBands(
         ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS,
         shoulder = 54.0..73.0, knee = 123.0..134.0, finishElbow = 98.0..113.0, lean = 8.0..29.0,
-        minWindup = 153.0, minWork = 50.0
+        minWindup = 153.0, minWork = 50.0, minTurn = 17.0
     )
 
     @Test
     fun highArmDriveBands() = assertDriveBands(
         ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS,
         shoulder = 81.0..99.0, knee = 109.0..122.0, finishElbow = 104.0..118.0, lean = 14.0..21.0,
-        minWindup = 156.0, minWork = 43.0
+        minWindup = 156.0, minWork = 43.0, minTurn = 35.0
     )
 
     /** The two drive drills differ by the upper arm and the legs, so those bands must not meet. */
@@ -130,7 +129,8 @@ class ShippedBaselinesTest {
         finishElbow: ClosedRange<Double>,
         lean: ClosedRange<Double>,
         minWindup: Double,
-        minWork: Double
+        minWork: Double,
+        minTurn: Double
     ) {
         assertEquals(
             mapOf(
@@ -140,6 +140,7 @@ class ShippedBaselinesTest {
                 DrillMetrics.METRIC_TORSO_LEAN to lean,
                 DrillMetrics.METRIC_ELBOW_WINDUP to minWindup..Double.POSITIVE_INFINITY,
                 DrillMetrics.METRIC_ELBOW_WORK to minWork..Double.POSITIVE_INFINITY,
+                DrillMetrics.METRIC_SHOULDER_TURN to minTurn..Double.POSITIVE_INFINITY,
             ),
             bands
         )
