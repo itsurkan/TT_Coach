@@ -84,10 +84,15 @@ object MovementCalibrator {
             } else null
         }
         if (placed.size < minRepCount && placed.size < strokes.size && strokes.size >= minRepCount) {
+            val count = "Only ${placed.size} of ${strokes.size} reps"
             throw DrillCalibrator.CameraPlacementException(
-                "Only ${placed.size} of ${strokes.size} reps had the camera within " +
-                    "${maxCameraYawDeg.roundToInt()}° of the side view (need $minRepCount) — " +
-                    "reposition the camera and re-record calibration"
+                if (checkView) {
+                    "$count were filmed from the side (need $minRepCount) — " +
+                        "put the camera at your side and re-record calibration"
+                } else {
+                    "$count had the camera within ${maxCameraYawDeg.roundToInt()}° of the side view " +
+                        "(need $minRepCount) — reposition the camera and re-record calibration"
+                }
             )
         }
 

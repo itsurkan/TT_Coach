@@ -292,8 +292,7 @@ class LiveCalibrationActivity : AppCompatActivity() {
                 minRepCount = MIN_REP_COUNT,
                 // No override: let CameraAngleEstimator resolve yaw per rep from the footage
                 // itself, so a genuinely misplaced camera actually trips CalibrationOutcome.
-                // PlacementError instead of being silently accepted (unlike LiveDrillActivity's
-                // dev-tool hardcode of 0f).
+                // PlacementError instead of being silently accepted.
                 cameraYawDeg = null,
                 // A baseline is a side-view norm: refuse a camera the head shows is not at the side.
                 requireSideView = true

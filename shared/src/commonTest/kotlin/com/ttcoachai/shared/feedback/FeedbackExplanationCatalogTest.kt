@@ -103,4 +103,13 @@ class FeedbackExplanationCatalogTest {
             }
         }
     }
+
+    @Test
+    fun elbowWindupAlsoExplainsTheHandCue() {
+        for ((lang, hand) in listOf(FeedbackLang.EN to "hand", FeedbackLang.UA to "рук")) {
+            val text = FeedbackExplanationCatalog.explain(CorrectionType.ELBOW_WINDUP, lang)
+            assertTrue(hand in text.whyItMatters.lowercase(), "$lang: ${text.whyItMatters}")
+            assertTrue(hand in text.howToFix.lowercase(), "$lang: ${text.howToFix}")
+        }
+    }
 }

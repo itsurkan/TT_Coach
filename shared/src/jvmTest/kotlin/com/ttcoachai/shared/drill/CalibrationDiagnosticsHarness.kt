@@ -3,6 +3,8 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
+import com.ttcoachai.shared.analysis.CameraView
+import com.ttcoachai.shared.analysis.CameraViewEstimator
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.io.PoseJsonV2Parser
 import com.ttcoachai.shared.models.Handedness
@@ -19,9 +21,10 @@ import kotlin.test.assertTrue
 /**
  * Reusable JVM diagnostic harness: runs ANY schema-v2 pose JSON through the SAME
  * calibration path `LiveCalibrationActivity` uses (`DrillCalibrator.calibrateChecked`,
- * minRepCount=10, handedness RIGHT, cameraYawDeg=null i.e. per-rep auto-estimate) and
+ * minRepCount=10, handedness RIGHT, cameraYawDeg=null i.e. per-rep auto-estimate,
+ * requireSideView=true; a `ttc.calib.yaw` override turns the side-view check off) and
  * prints WHY reps are dropped at every pipeline stage — detect -> ForwardStrokeFilter
- * -> RepFilter -> LocomotionFilter -> yaw gate -> BaselineDeriver's 2-sigma outlier
+ * -> RepFilter -> LocomotionFilter -> yaw gate + side-view check -> BaselineDeriver's 2-sigma outlier
  * exclusion -> final calibrateChecked outcome.
  *
  * Not a regression test: it takes no fixture of its own and asserts nothing beyond
@@ -65,6 +68,7 @@ class CalibrationDiagnosticsHarness {
 
         val seq = PoseJsonV2Parser.parse(file.readText())
         val handedness = Handedness.RIGHT
+        val requireSideView = yawOverride == null
 
         printHeader(seq)
 
@@ -95,6 +99,7 @@ class CalibrationDiagnosticsHarness {
             val yawEstimated: Float?,
             val yawUsed: Float,
             val passesYawGate: Boolean,
+            val passesSideCheck: Boolean,
             val metrics: Map<String, Double>,
             val phases: Map<String, Double>
         )
@@ -108,6 +113,12 @@ class CalibrationDiagnosticsHarness {
             val passesYawGate = (yawOverride ?: yawEstimated)?.let {
                 abs(it) <= DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG
             } ?: false
+
+            val cameraAngle = CameraViewEstimator.estimateForStroke(
+                seq.frames, stroke, seq.aspectRatio, handedness
+            )
+            val passesSideCheck = cameraAngle != null &&
+                CameraViewEstimator.isConsistent(cameraAngle, CameraView.SIDE)
 
             // CameraAngleEstimator is known to saturate up to 90° on non-protocol footage
             // (DESIGN_LIMITATIONS L-25), past ViewGeometry.MAX_YAW_DEG (60° — the hard math
@@ -139,21 +150,22 @@ class CalibrationDiagnosticsHarness {
                     "endFrame=${stroke.endFrame} peakTimestampMs=$peakTimestampMs " +
                     "yawEstimated=$yawEstStr yawUsed=${"%.1f".format(yawUsed)}$fallbackNote$clampNote " +
                     "passesYawGate=$passesYawGate " +
+                    "cameraAngle=${cameraAngle?.let { "%.1f".format(it) } ?: "null"} passesSideCheck=$passesSideCheck " +
                     "forward_swing_ms=${"%.1f".format(forwardSwingMs)} stroke_total_ms=${"%.1f".format(strokeTotalMs)} " +
                     metricsStr
             )
 
-            RepInfo(index, stroke, yawEstimated, yawUsed, passesYawGate, metrics, phases)
+            RepInfo(index, stroke, yawEstimated, yawUsed, passesYawGate, passesSideCheck, metrics, phases)
         }
 
-        // === Outlier diagnostics over the yaw-passing reps (reproduces BaselineDeriver's
+        // === Outlier diagnostics over the gated reps (reproduces BaselineDeriver's
         // private isOutlier logic per-key so we can see WHICH key kicks each rep out) ===
-        val gatedReps = repInfos.filter { it.passesYawGate }
+        val gatedReps = repInfos.filter { it.passesYawGate && (!requireSideView || it.passesSideCheck) }
         println()
-        println("=== Outlier diagnostics (yaw-passing reps: ${gatedReps.size}/${repInfos.size}) ===")
+        println("=== Outlier diagnostics (gated reps: ${gatedReps.size}/${repInfos.size}) ===")
 
         if (gatedReps.isEmpty()) {
-            println("(no yaw-passing reps — nothing to compute stats over)")
+            println("(no gated reps — nothing to compute stats over)")
         } else {
             val metricStats = statsPerKey(gatedReps.map { it.metrics })
             val phaseStats = statsPerKey(gatedReps.map { it.phases })
@@ -195,7 +207,7 @@ class CalibrationDiagnosticsHarness {
         println()
         println("=== BaselineDeriver.deriveFromMetrics ground truth (minRepCount=1) ===")
         if (gatedReps.isEmpty()) {
-            println("(no yaw-passing reps — cannot call deriveFromMetrics, it requires >= 1 rep)")
+            println("(no gated reps — cannot call deriveFromMetrics, it requires >= 1 rep)")
         } else {
             val derived = BaselineDeriver.deriveFromMetrics(
                 repMetrics = gatedReps.map { it.metrics },
@@ -208,7 +220,7 @@ class CalibrationDiagnosticsHarness {
             )
             println(
                 "repCount=${derived.repCount} excludedRepIndices=${derived.excludedRepIndices} " +
-                    "(indices are into the ${gatedReps.size} yaw-passing reps list, not the original stroke list) " +
+                    "(indices are into the ${gatedReps.size} gated reps list, not the original stroke list) " +
                     "qualityScore=${"%.3f".format(derived.qualityScore)}"
             )
         }
@@ -218,7 +230,8 @@ class CalibrationDiagnosticsHarness {
         println("=== DrillCalibrator.calibrateChecked (the real calibration path) ===")
         println(
             "params: drillType=forehand_drive_rtm createdAtMs=1 handedness=RIGHT " +
-                "minRepCount=$minRepCount cameraYawDeg=${yawOverride ?: "null (per-rep auto-estimate)"}"
+                "minRepCount=$minRepCount cameraYawDeg=${yawOverride ?: "null (per-rep auto-estimate)"} " +
+                "requireSideView=$requireSideView"
         )
         val outcome = DrillCalibrator.calibrateChecked(
             sequence = seq,
@@ -226,7 +239,8 @@ class CalibrationDiagnosticsHarness {
             createdAtMs = 1L,
             handedness = handedness,
             minRepCount = minRepCount,
-            cameraYawDeg = yawOverride
+            cameraYawDeg = yawOverride,
+            requireSideView = requireSideView
         )
         when (outcome) {
             is CalibrationOutcome.Success -> {
