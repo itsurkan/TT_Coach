@@ -256,7 +256,8 @@ object SeededDrillsPolicy {
      * profile is still [MovementProfile.GENERAL], which makes it run once without a flag. User clones are not
      * touched. Stored `knee_bend`/`torso_lean` move to [newBands] even if edited (the old numbers described
      * another leg and moment); blanked ones stay blank. `stroke_speed` is removed only if still the [v6Bands]
-     * default. Returns only rows that changed.
+     * default. A row without a `shoulder_turn` band gets the one in [newBands] (no released build stored that
+     * key, so absent cannot mean blanked). Returns only rows that changed.
      */
     fun upgradeGeneralToWholeStroke(
         existing: List<CustomDrillEntity>,
@@ -274,6 +275,9 @@ object SeededDrillsPolicy {
             val oldSpeed = v6Bands[DrillMetrics.METRIC_STROKE_SPEED]
             if (speed != null && oldSpeed != null && sameBand(speed, oldSpeed)) {
                 bands.remove(DrillMetrics.METRIC_STROKE_SPEED)
+            }
+            newBands[DrillMetrics.METRIC_SHOULDER_TURN]?.let {
+                bands.getOrPut(DrillMetrics.METRIC_SHOULDER_TURN) { it }
             }
             row.copy(
                 perPhaseTargetsJson = PerPhaseTargetsCodec.encode(bands),

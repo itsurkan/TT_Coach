@@ -83,6 +83,21 @@ class PerPhaseTargetsCodecTest {
     }
 
     @Test
+    fun builtInBandsRoundTripWithTheirOpenShoulderTurn() {
+        val shipped = com.ttcoachai.shared.drill.ShippedBaselines
+        for (set in listOf(
+            shipped.FOREHAND_PROTOCOL_BANDS,
+            shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
+            shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,
+        )) {
+            val bands = set.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+            val parsed = PerPhaseTargetsCodec.parse(PerPhaseTargetsCodec.encode(bands))
+            assertEquals(bands, parsed)
+            assertEquals(Float.POSITIVE_INFINITY, parsed.getValue(DrillMetrics.METRIC_SHOULDER_TURN).second)
+        }
+    }
+
+    @Test
     fun decimalValuesSurviveRoundTrip() {
         val encoded = PerPhaseTargetsCodec.encode(mapOf(DrillMetrics.METRIC_STROKE_SPEED to (3.25f to 6.8f)))
         val parsed = PerPhaseTargetsCodec.parse(encoded)

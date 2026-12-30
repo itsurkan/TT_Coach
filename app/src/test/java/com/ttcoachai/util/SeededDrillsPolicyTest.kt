@@ -451,6 +451,28 @@ class SeededDrillsPolicyTest {
     }
 
     @Test
+    fun upgradeAddsTheShoulderTurnMinimum() {
+        val out = upgrade(general(v6B))
+        assertEquals(33f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
+    }
+
+    @Test
+    fun upgradeKeepsAUserShoulderTurn() {
+        val out = upgrade(general(v6B + ("shoulder_turn" to (20f to Float.POSITIVE_INFINITY))))
+        assertEquals(20f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
+    }
+
+    @Test
+    fun userEditedOldRowKeepsItsEditsThroughTheWholeChain() {
+        val out = fullChain(general(v5B + ("shoulder_angle" to (20f to 50f)) + ("follow_through_angle_2d" to (60f to 70f))))
+        assertEquals(
+            v7B + ("shoulder_angle" to (20f to 50f)) + ("follow_through_angle_2d" to (60f to 70f)) -
+                "stroke_speed",
+            bandsOf(out)
+        )
+    }
+
+    @Test
     fun cloneIsNotUpgraded() {
         val clone = general(v6B, "custom_1700000000")
         assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(clone), v7B, v6B).isEmpty())

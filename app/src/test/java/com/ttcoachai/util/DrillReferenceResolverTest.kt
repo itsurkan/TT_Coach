@@ -31,6 +31,22 @@ class DrillReferenceResolverTest {
     }
 
     @Test
+    fun builtInDefaultsCarryTheOpenShoulderTurnMinimumAndThePooledOnesNone() {
+        for ((id, minimum) in listOf(
+            "custom_seed_forehand_general" to 33.0,
+            "custom_seed_forehand_drive_low" to 17.0,
+            "custom_seed_forehand_drive_high" to 35.0,
+        )) {
+            assertEquals(
+                id,
+                minimum..Double.POSITIVE_INFINITY,
+                DrillReferenceResolver.defaultBandsFor(id)["shoulder_turn"]
+            )
+        }
+        assertEquals(null, DrillReferenceResolver.defaultBandsFor(null)["shoulder_turn"])
+    }
+
+    @Test
     fun missingSeededRowGetsItsOwnBandsAnythingElseThePooledDriveBands() {
         val shipped = com.ttcoachai.shared.drill.ShippedBaselines
         for ((id, bands) in listOf(
