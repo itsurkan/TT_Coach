@@ -238,13 +238,13 @@ The owner wants 2–3 more precise drills with narrower ranges. Not built.
 
 Method: side view; norm = mean ± 2 SD of the other recordings in the group, 3° dead zone, tested on the recording left out.
 
-- The finish elbow separates two types: 71–91° on the owner's recordings (arm folds), 104–132° on other coaches (arm stays open).
-- Own norm applied to four coaches: 0 of 74 strokes clean.
-- Norm of the four coaches, tested on the one left out: `GLDK9kKicGc` 8/10, `EmYKJLEgSxE` 9/9, `lLsepKnpWOE` 23/24, `_D0FurWO_l0` (topspin) 22/31; 62 of 74 clean.
-- The coaches' pooled norm is wide (shoulder 44–120, knee 94–140): types alone do not give narrow ranges, one player's own baseline does.
+- The finish elbow separates two types: 71–91° on the owner's recordings (arm folds), 104–110° (medians) on three coaches' drives (arm stays open).
+- Own norm applied to three coaches: 0 of 43 strokes clean.
+- Norm of the three coaches, tested on the one left out: `GLDK9kKicGc` 9/10, `EmYKJLEgSxE` 7/9, `lLsepKnpWOE` 2/24 (shoulder at the finish 89° against 62–65° for the others); 18 of 43 clean. One shared "open arm" norm does not hold yet. Adding the topspin lesson `_D0FurWO_l0` gives 62 of 74, but only because it widens the bands.
+- The coaches' pooled norm is wide (shoulder 38–113, knee 99–145): types alone do not give narrow ranges, one player's own baseline does.
 - The owner's recordings also split by lean: 33–42 (`video_3`, `video_4`, own clip) vs 14–30 (smokeB_s1, run2). One group's norm applied to the other gives 0 clean. Unknown whether this is technique or camera position, so build no drill on it before new recordings.
 
-Next: two drills by stroke type (folding arm, open arm), then check with 4–5 club players.
+Next: record 4–5 club players side-on first; build an "open arm" drill only if their strokes agree on a norm.
 
 ## Video sources
 
@@ -298,7 +298,7 @@ New drill: bands = mean ± 2 SD of at least 8 clean strokes, no speed/coil bands
 3. If normal strokes get praise or silence and faults get the right cue, the change is confirmed; otherwise fix the bands.
 4. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
 5. Get the authors' permission before relying on the candidate lessons.
-6. Then the two drills by stroke type (see [Open idea](#open-idea-drills-by-stroke-type)).
+6. Then decide on drills by stroke type (see [Open idea](#open-idea-drills-by-stroke-type)).
 
 ## Known leftovers
 
