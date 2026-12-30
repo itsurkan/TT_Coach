@@ -110,7 +110,6 @@ class ExerciseEditorActivity : BaseActivity() {
         setupModeChrome()
         wireInteractions()
         loadInitialState()
-        loadBaselineHints()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -200,6 +199,9 @@ class ExerciseEditorActivity : BaseActivity() {
             }
             bindState(resolved)
             binding.btnEditorPrimary.isEnabled = true
+            // Both depend on the profile, known only once the source row is loaded.
+            labelWholeStrokeRows()
+            loadBaselineHints()
         }
     }
 
@@ -219,6 +221,16 @@ class ExerciseEditorActivity : BaseActivity() {
         updateStrictnessLabel(state.strictnessX)
 
         decodeAdvancedTargets(state.perPhaseTargetsJson)
+    }
+
+    private fun labelWholeStrokeRows() {
+        val profile = loadedEntity?.movementProfile
+        if (isWholeStrokeRow(DrillMetrics.METRIC_KNEE_BEND, profile)) {
+            binding.tvRowKneesStrike.setText(R.string.exercise_editor_row_knees_whole_stroke)
+        }
+        if (isWholeStrokeRow(DrillMetrics.METRIC_TORSO_LEAN, profile)) {
+            binding.tvRowTorsoStrike.setText(R.string.exercise_editor_row_torso_whole_stroke)
+        }
     }
 
     /**
@@ -242,6 +254,7 @@ class ExerciseEditorActivity : BaseActivity() {
             } ?: return@launch
 
             for (row in advancedRows) {
+                if (isWholeStrokeRow(row.jsonKey, loadedEntity?.movementProfile)) continue
                 val band = BaselineHintBand.compute(baseline.metricStats[row.jsonKey]) ?: continue
                 findViewById<android.widget.EditText>(row.fromId).hint = band.first.toString()
                 findViewById<android.widget.EditText>(row.toId).hint = band.second.toString()

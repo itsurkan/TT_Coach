@@ -181,4 +181,14 @@ class ExerciseEditorLogicTest {
         assertNull(movementProfileForSave(EditorMode.NEW, "whole_stroke"))
         assertNull(movementProfileForSave(EditorMode.CLONE, null))
     }
+
+    @Test
+    fun onlyKneeAndTorsoOfAWholeStrokeDrillAreWholeStrokeRows() {
+        for (key in listOf("knee_bend", "torso_lean")) {
+            assertTrue(isWholeStrokeRow(key, "whole_stroke"))
+            assertFalse(isWholeStrokeRow(key, "general"))
+            assertFalse(isWholeStrokeRow(key, null))
+        }
+        assertFalse(isWholeStrokeRow("shoulder_angle", "whole_stroke"))
+    }
 }

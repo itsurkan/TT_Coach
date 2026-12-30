@@ -1033,6 +1033,8 @@
     <string name="exercise_editor_row_shoulder_strike">Shoulder · finish (°)</string>
     <string name="exercise_editor_row_knees_strike">Knees · wind-up (°)</string>
     <string name="exercise_editor_row_torso_strike">Torso tilt · wind-up (°)</string>
+    <string name="exercise_editor_row_knees_whole_stroke">Front knee · whole stroke (°)</string>
+    <string name="exercise_editor_row_torso_whole_stroke">Torso tilt · whole stroke (°)</string>
     <string name="exercise_editor_row_elbow_finish">Follow-through · finish (°)</string>
     <string name="exercise_editor_row_stroke_speed">Stroke speed (torso-lengths/s)</string>
     <string name="exercise_editor_row_body_rotation">Body rotation (ratio)</string>

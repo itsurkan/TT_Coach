@@ -1,5 +1,9 @@
 package com.ttcoachai.ui
 
+import com.ttcoachai.shared.drill.DrillMetrics
+import com.ttcoachai.shared.drill.MovementProfile
+import com.ttcoachai.shared.drill.PostureSampling
+
 /**
  * Pure, Android-free helper logic for the Exercise editor screens (10c New / 10d Clone/Edit).
  * Kept in its own file with no Android / org.json imports so it is unit-testable on the JVM
@@ -118,3 +122,12 @@ fun movementProfileForSave(mode: EditorMode, loadedProfile: String?): String? =
 
 /** Whether the given reference type requires a personal-baseline calibration before use. */
 fun isCalibrationRequired(referenceType: String): Boolean = referenceType == REFERENCE_BASELINE
+
+/**
+ * True for the rows a drill with [movementProfile] measures over the whole stroke (front knee, torso lean).
+ * They get their own label and no personal-baseline hint: the baseline holds wind-up values.
+ */
+fun isWholeStrokeRow(metricKey: String, movementProfile: String?): Boolean =
+    MovementProfile.forKey(movementProfile).postureSampling == PostureSampling.WHOLE_STROKE &&
+        (metricKey == DrillMetrics.METRIC_KNEE_BEND || metricKey == DrillMetrics.METRIC_TORSO_LEAN)
+
