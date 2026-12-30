@@ -1,6 +1,7 @@
 package com.ttcoachai.managers
 
 import android.content.Context
+import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.models.AnalysisResult
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.Keypoint2D
@@ -258,5 +259,24 @@ class TrainingStateManagerTest {
         assertEquals(1, stateManager.getRepPoses().size)
         assertEquals(1, stateManager.getExcludedReps())
     }
-}
 
+    @Test
+    fun testAddRepPosesStoresCameraViewAndKeepsItWhenFlagged() {
+        val pose = listOf(Keypoint2D(0f, 0f, 1f))
+        stateManager.addRepPoses(1L, pose, pose, cameraView = CameraView.FRONT_45)
+        stateManager.flagLatestRepPose(CorrectionType.POSTURE)
+
+        assertEquals(CameraView.FRONT_45, stateManager.getRepPoses().single().cameraView)
+    }
+
+    @Test
+    fun testAnglesAreTrueOnlyFromTheSideOrUnknownView() {
+        fun capture(view: CameraView?) = RepPoseCapture(1L, emptyList(), emptyList(), cameraView = view)
+
+        assertTrue(capture(null).anglesAreTrue)
+        assertTrue(capture(CameraView.SIDE).anglesAreTrue)
+        assertFalse(capture(CameraView.FRONT_45).anglesAreTrue)
+        assertFalse(capture(CameraView.FRONT).anglesAreTrue)
+        assertFalse(capture(CameraView.BEHIND).anglesAreTrue)
+    }
+}

@@ -100,4 +100,28 @@ class CameraViewMonitorTest {
         assertNull(monitor.view)
         assertFalse(monitor.isConfirmed)
     }
+
+    @Test fun confirmedBehindFollowsTheWindowAtOnce() {
+        confirm(-60f)
+        assertEquals(CameraView.SIDE, feed(0f, 3500L))
+        assertFalse(monitor.isConfirmed)
+        assertEquals(CameraView.SIDE, monitor.onStroke(0f))
+    }
+
+    @Test fun confirmedViewWithoutCuesFollowsTheWindowAtOnce() {
+        val noFront = CameraViewMonitor(1f, Handedness.RIGHT) { it != CameraView.FRONT }
+        var t = 0L
+        fun feedNoFront(angle: Float) = repeat(35) {
+            noFront.onFrame(headSkeleton(angle), t)
+            t += 100L
+        }
+        feedNoFront(68f)
+        noFront.onStroke(68f)
+        noFront.onStroke(68f)
+        assertTrue(noFront.isConfirmed)
+        feedNoFront(0f)
+        assertEquals(CameraView.SIDE, noFront.view)
+        assertFalse(noFront.isConfirmed)
+        assertEquals(CameraView.SIDE, noFront.onStroke(0f))
+    }
 }

@@ -47,11 +47,21 @@ class LiveDrillSessionViewTest {
     }
 
     /** One drive up to [finishY] and a slow way back, too slow to be a stroke. */
-    private fun Run.stroke(finishY: Float = 0.25f, headDeg: Float = 36f, armScore: Float = 1f) {
+    private fun Run.stroke(
+        finishY: Float = 0.25f,
+        headDeg: Float = 36f,
+        armScore: Float = 1f,
+        /** Only every 4th frame has the left shoulder, too few for a stroke angle. */
+        sparseShoulder: Boolean = false
+    ) {
         fun feed(progress: Float) {
             val x = 0.50f + 0.22f * progress
             val y = 0.55f + (finishY - 0.55f) * progress
-            spoken += session.onFrame(keypoints(x, y, headDeg, armScore), nowMs)
+            val kp = keypoints(x, y, headDeg, armScore).toMutableList()
+            if (sparseShoulder && (nowMs / 100L) % 4L != 0L) {
+                kp[Coco17.LEFT_SHOULDER] = kp[Coco17.LEFT_SHOULDER].copy(score = 0.1f)
+            }
+            spoken += session.onFrame(kp, nowMs)
             nowMs += 100L
         }
         repeat(10) { feed(0f) }
@@ -211,5 +221,21 @@ class LiveDrillSessionViewTest {
         run.session.reset()
         run.stroke()
         assertEquals(SamePlaceNorm.Result.Learning(1, 6), run.reps.last().learning)
+    }
+
+    @Test fun sideStrokeWithoutAnAngleFallsBackToTheYawCheck() {
+        val angles = mutableListOf<Float?>()
+        val run = run(view = { angle -> angles += angle; CameraView.SIDE })
+        repeat(2) { run.stroke(headDeg = 0f, sparseShoulder = true) }
+        assertEquals(listOf<Float?>(null, null), angles)
+        assertTrue(run.reps.all { it.placementOk && it.cues.single().metricKey == knee }, "${run.reps}")
+    }
+
+    @Test fun frontStrokeWithoutAnAngleIsExcluded() {
+        val run = run(view = { _ -> CameraView.FRONT })
+        repeat(2) { run.stroke(headDeg = 68f, sparseShoulder = true) }
+        assertEquals(2, run.reps.size)
+        assertTrue(run.reps.none { it.placementOk })
+        assertTrue(run.spoken.isEmpty())
     }
 }

@@ -6,6 +6,7 @@
 package com.ttcoachai.managers
 
 import android.content.Context
+import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.drill.RepState
 import com.ttcoachai.shared.models.AnalysisResult
 import com.ttcoachai.shared.models.CorrectionType
@@ -41,8 +42,13 @@ data class RepPoseCapture(
     val verdict: RepState? = null,
     /** 1-based ordinal of this rep among the session's recorded reps (the carousel keeps only the
      *  last 10, so list position != stroke number). 0 = unknown (legacy persisted rows). */
-    val repNumber: Int = 0
+    val repNumber: Int = 0,
+    /** Camera side the stroke was filmed from; null (legacy row or unknown) counts as the side. */
+    val cameraView: CameraView? = null,
 ) {
+    /** Joint angles in the 2D picture are true only from the side. */
+    val anglesAreTrue: Boolean get() = cameraView == null || cameraView == CameraView.SIDE
+
     /** The number to show in "Rep N": the true session ordinal when known, else the 1-based list [position]. */
     fun displayNumber(position: Int): Int = if (repNumber > 0) repNumber else position
 
@@ -182,8 +188,9 @@ class TrainingStateManager internal constructor(private val context: Context) {
         end: List<Keypoint2D>,
         generatedTypes: Set<CorrectionType> = emptySet(),
         verdict: RepState? = null,
+        cameraView: CameraView? = null,
     ) = synchronized(lock) {
-        repPoseHistory.add(RepPoseCapture(atMs, start, end, generatedTypes = generatedTypes, verdict = verdict, repNumber = ++recordedRepCount))
+        repPoseHistory.add(RepPoseCapture(atMs, start, end, generatedTypes = generatedTypes, verdict = verdict, repNumber = ++recordedRepCount, cameraView = cameraView))
         if (repPoseHistory.size > 10) {
             repPoseHistory.removeAt(0)
         }

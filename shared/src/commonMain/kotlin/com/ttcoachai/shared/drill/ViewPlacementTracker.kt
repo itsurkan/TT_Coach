@@ -8,12 +8,18 @@ import com.ttcoachai.shared.models.Keypoint2D
 enum class ViewStatus { UNKNOWN, SIDE, FRONT_45, FRONT, BEHIND }
 
 /**
- * Camera side ([CameraViewMonitor]) and the start gate in one place. The session starts once the same status out of SIDE / FRONT_45 / FRONT held
- * for `holdMs`, or on [bypass]. The camera side stays provisional after that until strokes confirm
- * it (see [CameraViewMonitor]). Not thread-safe: call from one thread.
+ * Camera side ([CameraViewMonitor]) and the start gate in one place. The session starts once a view
+ * with cues ([hasCues]) held for `holdMs`, or on [bypass]. The camera side stays provisional after
+ * that until strokes confirm it (see [CameraViewMonitor]). Not thread-safe: call from one thread.
  */
-class ViewPlacementTracker(aspectRatio: Float, handedness: Handedness, holdMs: Long = 1500L) {
-    private val viewMonitor = CameraViewMonitor(aspectRatio, handedness)
+class ViewPlacementTracker(
+    aspectRatio: Float,
+    handedness: Handedness,
+    holdMs: Long = 1500L,
+    /** Whether the drill can cue anything from that view; read on every call, may change mid-session. */
+    private val hasCues: (CameraView) -> Boolean = { view -> ViewCuePolicy.hasCues(view) { true } }
+) {
+    private val viewMonitor = CameraViewMonitor(aspectRatio, handedness, hasCues)
     private val gate = PlacementGate(holdMs)
     private var lastFrameMs = 0L
 
@@ -24,13 +30,13 @@ class ViewPlacementTracker(aspectRatio: Float, handedness: Handedness, holdMs: L
 
     val isStarted: Boolean get() = gate.state == GateState.STARTED
 
-    val allowsFeedback: Boolean get() = status != ViewStatus.BEHIND
+    val allowsFeedback: Boolean get() = view?.let(hasCues) ?: true
 
     fun onFrame(keypoints: List<Keypoint2D>, timestampMs: Long): ViewStatus {
         lastFrameMs = timestampMs
         viewMonitor.onFrame(keypoints, timestampMs)
         refreshStatus()
-        gate.update(status != ViewStatus.UNKNOWN && status != ViewStatus.BEHIND, timestampMs)
+        gate.update(view?.let(hasCues) == true, timestampMs)
         return status
     }
 

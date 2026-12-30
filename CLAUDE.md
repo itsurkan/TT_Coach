@@ -303,7 +303,9 @@ Second built-in editable drill (`custom_seed_forehand_rosario`, seeded once via 
 ## View-aware forehand drill (2026-12-30)
 
 One drill; `CameraViewEstimator` (signed shoulders, head only towards front) + `CameraViewMonitor` + `ViewPlacementTracker`:
-the camera side is provisional until two strokes fit it, then changes only on strokes.
+the camera side is provisional until two strokes fit it, then changes only on strokes (a side the drill has no
+cues for is left at once, and the session does not start by itself from it).
+A metric left blank in the editor stays silent from every side (`DrillFocus.mayCue`).
 Views: side (drill's norm, all cues); 45° front (own first 6 strokes: hand finish/start height, lean, elbow wind-up);
 front (own strokes: hand heights only); behind (no feedback, asks to move the phone).
 Own norm = `SamePlaceNorm`, allowed cues = `ViewCuePolicy`, hand heights = `HandHeightMetrics`.

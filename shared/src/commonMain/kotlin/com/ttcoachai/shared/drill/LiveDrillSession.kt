@@ -73,8 +73,9 @@ class LiveDrillSession(
      * [placementProvider], with the stroke's own camera angle (null when unmeasurable), so the
      * provider can re-check the side ([ViewPlacementTracker.onStroke]). Null
      * provider or null view = side camera assumed. Otherwise the stroke's own camera angle must agree
-     * with the view, BEHIND is never judged, and FRONT_45 / FRONT strokes are judged against the
-     * player's own first strokes ([SamePlaceNorm]) instead of the drill's side norm.
+     * with the view (a SIDE stroke without an angle relies on the yaw check alone), BEHIND is never
+     * judged, and FRONT_45 / FRONT strokes are judged against the player's own first strokes
+     * ([SamePlaceNorm]) instead of the drill's side norm.
      */
     private val viewProvider: ((strokeAngleDeg: Float?) -> CameraView?)? = null,
     /** Keys the drill may cue from FRONT_45 / FRONT (focus chips, user settings). */
@@ -284,7 +285,8 @@ class LiveDrillSession(
         }
 
         if (!placementProvider()) return excluded()
-        if (view == null) return judgedSideRep()
+        // Without a stroke angle a side rep still has its own yaw check.
+        if (view == null || (view == CameraView.SIDE && angle == null)) return judgedSideRep()
         if (angle == null || view == CameraView.BEHIND || !CameraViewEstimator.isConsistent(angle, view)) {
             return excluded()
         }

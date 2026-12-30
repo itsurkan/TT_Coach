@@ -197,6 +197,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
         val flagged: Boolean
         val verdict: RepVerdict?
         var repNumber = index + 1
+        var showAngle = true
 
         if (usingPoseBuffer) {
             val capture = repPoseCaptures.getOrNull(index) ?: return
@@ -206,6 +207,7 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             flagged = correctionType in capture.generatedTypes
             verdict = null
             repNumber = capture.displayNumber(index + 1)
+            showAngle = capture.anglesAreTrue
         } else {
             val frames = repLandmarks.getOrNull(index)
             if (frames.isNullOrEmpty()) return
@@ -215,8 +217,8 @@ class FeedbackExplanationSheet : BottomSheetDialogFragment() {
             verdict = verdicts.getOrNull(index)
         }
 
-        binding.poseSnapshotStart.setSnapshot(startFrame, correctionType)
-        binding.poseSnapshotEnd.setSnapshot(endFrame, correctionType)
+        binding.poseSnapshotStart.setSnapshot(startFrame, correctionType, showAngle)
+        binding.poseSnapshotEnd.setSnapshot(endFrame, correctionType, showAngle)
         binding.tvSnapshotLabelStart.text = getString(R.string.feedback_snapshot_label_start)
         binding.tvSnapshotLabelEnd.text = getString(R.string.feedback_snapshot_label_end)
 

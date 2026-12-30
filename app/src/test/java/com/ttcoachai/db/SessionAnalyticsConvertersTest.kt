@@ -1,10 +1,12 @@
 package com.ttcoachai.db
 
 import com.ttcoachai.managers.RepPoseCapture
+import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.FocusArea
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.Keypoint2D
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -118,5 +120,23 @@ class SessionAnalyticsConvertersTest {
     fun nullOrBlankRepCapturesJson_returnsEmpty() {
         assertTrue(SessionAnalyticsConverters.jsonToRepCaptures(null).isEmpty())
         assertTrue(SessionAnalyticsConverters.jsonToRepCaptures("").isEmpty())
+    }
+
+    @Test
+    fun repCaptures_cameraView_roundTripsAndUnknownReadsAsNull() {
+        fun capture(view: CameraView?) = RepPoseCapture(
+            atMs = 1L, start = listOf(Keypoint2D(0f, 0f, 1f)), end = listOf(Keypoint2D(0f, 0f, 1f)),
+            cameraView = view
+        )
+        fun roundTrip(json: String) = SessionAnalyticsConverters.jsonToRepCaptures(json).single().cameraView
+
+        val front = SessionAnalyticsConverters.repCapturesToJson(listOf(capture(CameraView.FRONT)))
+        assertEquals(CameraView.FRONT, roundTrip(front))
+
+        val none = SessionAnalyticsConverters.repCapturesToJson(listOf(capture(null)))
+        assertTrue("cameraView" !in none)
+        assertNull(roundTrip(none))
+
+        assertNull(roundTrip(front.replace("\"FRONT\"", "\"SIDEWAYS\"")))
     }
 }

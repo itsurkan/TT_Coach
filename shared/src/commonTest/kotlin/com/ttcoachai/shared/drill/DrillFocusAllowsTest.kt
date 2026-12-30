@@ -24,4 +24,24 @@ class DrillFocusAllowsTest {
         assertFalse(DrillFocus.allows(DrillMetrics.METRIC_TORSO_LEAN, setOf(DrillFocus.ARM)))
         assertTrue(DrillFocus.allows(DrillMetrics.METRIC_ELBOW_WINDUP, setOf(DrillFocus.ARM)))
     }
+
+    private val normKeys = setOf(DrillMetrics.METRIC_KNEE_BEND)
+
+    @Test fun aMetricWithoutANormMayNotCue() {
+        assertFalse(DrillFocus.mayCue(DrillMetrics.METRIC_TORSO_LEAN, emptySet(), normKeys))
+        assertTrue(DrillFocus.mayCue(DrillMetrics.METRIC_KNEE_BEND, emptySet(), normKeys))
+    }
+
+    @Test fun handHeightsNeedNoNorm() {
+        for (key in DrillMetrics.HAND_HEIGHT_KEYS) {
+            assertTrue(DrillFocus.mayCue(key, emptySet(), emptySet()), key)
+        }
+    }
+
+    @Test fun focusStillRefuses() {
+        assertFalse(DrillFocus.mayCue(DrillMetrics.METRIC_KNEE_BEND, setOf(DrillFocus.ARM), normKeys))
+        for (key in DrillMetrics.HAND_HEIGHT_KEYS) {
+            assertFalse(DrillFocus.mayCue(key, setOf(DrillFocus.LEGS), normKeys), key)
+        }
+    }
 }
