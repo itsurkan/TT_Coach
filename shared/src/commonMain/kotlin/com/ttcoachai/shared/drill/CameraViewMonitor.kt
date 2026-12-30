@@ -2,12 +2,13 @@ package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.CameraViewEstimator
+import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.Keypoint2D
 
 /**
- * Rolling camera-side verdict over the head samples of the last [WINDOW_MS]
+ * Rolling camera-side verdict over the shoulder and head samples of the last [WINDOW_MS]
  * (see [CameraViewEstimator]). Ready at >= [MIN_SAMPLES] samples spanning >= [MIN_SPAN_MS].
- * An angle "fits" a view when it is within the view's bounds widened by [LEAVE_SLACK_DEG].
+ * An angle "fits" a view when it is consistent with it with a slack of [LEAVE_SLACK_DEG].
  *
  * Provisional (at first): [view] follows the window at once, as soon as the angle no longer fits.
  * The first seconds are often wrong because the player is still walking into position.
@@ -19,10 +20,10 @@ import com.ttcoachai.shared.models.Keypoint2D
  * left the frame) [view] keeps its last value and the candidate clock resets.
  * Not thread-safe: call from one thread.
  */
-class CameraViewMonitor(private val aspectRatio: Float) {
+class CameraViewMonitor(private val aspectRatio: Float, private val handedness: Handedness) {
 
     private val timestamps = ArrayDeque<Long>()
-    private val samples = ArrayDeque<CameraViewEstimator.HeadSample>()
+    private val samples = ArrayDeque<CameraViewEstimator.ViewSample>()
 
     var view: CameraView? = null
         private set
@@ -41,7 +42,7 @@ class CameraViewMonitor(private val aspectRatio: Float) {
 
     fun onFrame(keypoints: List<Keypoint2D>, timestampMs: Long): CameraView? {
         lastFrameMs = timestampMs
-        CameraViewEstimator.headSample(keypoints, aspectRatio)?.let {
+        CameraViewEstimator.viewSample(keypoints, aspectRatio)?.let {
             timestamps.addLast(timestampMs)
             samples.addLast(it)
         }
@@ -50,7 +51,7 @@ class CameraViewMonitor(private val aspectRatio: Float) {
             samples.removeFirst()
         }
         val ready = samples.size >= MIN_SAMPLES && timestamps.last() - timestamps.first() >= MIN_SPAN_MS
-        angleDeg = if (ready) CameraViewEstimator.angleDeg(samples) else null
+        angleDeg = if (ready) CameraViewEstimator.angleDeg(samples, handedness) else null
         val angle = angleDeg
         val current = view
         when {

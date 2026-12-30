@@ -2,6 +2,7 @@ package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.headSkeleton
+import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.Keypoint2D
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +12,7 @@ import kotlin.test.assertTrue
 class ViewPlacementTrackerTest {
 
     private var nowMs = 0L
-    private val tracker = ViewPlacementTracker(aspectRatio = 1f)
+    private val tracker = ViewPlacementTracker(aspectRatio = 1f, handedness = Handedness.RIGHT)
 
     private fun feed(kp: List<Keypoint2D>, durationMs: Long): ViewStatus {
         var status = tracker.status
@@ -39,14 +40,14 @@ class ViewPlacementTrackerTest {
     }
 
     @Test fun changeOfStatusRestartsTheHold() {
-        val slow = ViewPlacementTracker(aspectRatio = 1f, holdMs = 3000L)
+        val slow = ViewPlacementTracker(aspectRatio = 1f, handedness = Handedness.RIGHT, holdMs = 3000L)
         var t = 0L
         fun feedSlow(angle: Float, durationMs: Long) = repeat((durationMs / 100L).toInt()) {
             slow.onFrame(headSkeleton(angle), t)
             t += 100L
         }
-        feedSlow(0f, 2600L) // SIDE from 1.5 s; the window keeps it until about 4 s
-        feedSlow(68f, 2000L)
+        feedSlow(0f, 1700L) // SIDE from 1.5 s; the window keeps it until about 4 s
+        feedSlow(68f, 3000L)
         assertEquals(ViewStatus.FRONT, slow.status)
         assertFalse(slow.isStarted, "SIDE and FRONT time must not add up")
         feedSlow(68f, 3000L)
@@ -59,19 +60,13 @@ class ViewPlacementTrackerTest {
         assertFalse(tracker.allowsFeedback)
     }
 
-    @Test fun headSaysSideButShouldersDoNotIsUnclear() {
-        val wideShoulders = headSkeleton(0f, shoulderSepX = 0.2f)
-        assertEquals(ViewStatus.UNCLEAR, feed(wideShoulders, 6000L))
-        assertFalse(tracker.isStarted)
-        assertFalse(tracker.allowsFeedback)
-    }
-
-    @Test fun wideShouldersAreExpectedFromTheFront() {
-        assertEquals(ViewStatus.FRONT, feed(headSkeleton(68f, shoulderSepX = 0.2f), 4000L))
+    @Test fun theShouldersDecideNotAHeadTurnedToThePhone() {
+        assertEquals(ViewStatus.SIDE, feed(headSkeleton(68f, chestDeg = 0f), 6000L))
+        assertTrue(tracker.allowsFeedback)
         assertTrue(tracker.isStarted)
     }
 
-    private val facingPhone = headSkeleton(68f, shoulderSepX = 0.2f)
+    private val facingPhone = headSkeleton(68f)
 
     private fun confirmedSide() {
         feed(headSkeleton(0f), 4000L)
@@ -94,7 +89,7 @@ class ViewPlacementTrackerTest {
     @Test fun beforeTwoFittingStrokesTheViewFollowsAfterTheStartAndAfterBypass() {
         feed(headSkeleton(0f), 4000L)
         assertEquals(ViewStatus.FRONT, feed(headSkeleton(68f), 3000L))
-        val bypassed = ViewPlacementTracker(aspectRatio = 1f)
+        val bypassed = ViewPlacementTracker(aspectRatio = 1f, handedness = Handedness.RIGHT)
         bypassed.bypass()
         assertTrue(bypassed.isStarted)
         repeat(30) { bypassed.onFrame(headSkeleton(0f), it * 100L) }
@@ -104,12 +99,9 @@ class ViewPlacementTrackerTest {
 
     @Test fun confirmedSideSurvivesFacingThePhoneWithoutStrokes() {
         confirmedSide()
-        assertEquals(ViewStatus.SIDE, feed(headSkeleton(68f), 12_000L))
-        assertTrue(tracker.allowsFeedback)
-        // With the shoulders wide open too, the view stays but that moment is not judged.
-        assertEquals(ViewStatus.UNCLEAR, feed(facingPhone, 12_000L))
+        assertEquals(ViewStatus.SIDE, feed(facingPhone, 12_000L))
         assertEquals(CameraView.SIDE, tracker.view)
-        assertEquals(ViewStatus.SIDE, feed(headSkeleton(0f), 3000L))
+        assertTrue(tracker.allowsFeedback)
     }
 
     @Test fun movedPhoneNeedsFourSecondsAndTwoFittingStrokes() {

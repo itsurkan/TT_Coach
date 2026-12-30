@@ -20,11 +20,20 @@ fun putHead(kp: MutableList<Keypoint2D>, angleDeg: Float, torso: Float = 0.25f, 
     kp[Coco17.NOSE] = Keypoint2D(earMidX + facing * cos(raw) * 0.115f * torso, 0.20f, score)
 }
 
-/** A standing skeleton (torso 0.25, aspect 1) with a narrow, side-on looking pair of shoulders. */
-fun headSkeleton(angleDeg: Float, facing: Float = 1f, shoulderSepX: Float = 0.02f): List<Keypoint2D> {
+/** Writes shoulders into [kp] so that the signed shoulder reading is [chestDeg] (+ = chest to the camera). */
+fun putShoulders(kp: MutableList<Keypoint2D>, chestDeg: Float, torso: Float = 0.25f) {
+    val sep = sin(chestDeg * PI.toFloat() / 180f) * CameraViewEstimator.SHOULDERS_TO_TORSO_RATIO * torso
+    kp[Coco17.LEFT_SHOULDER] = Keypoint2D(0.5f + sep / 2f, 0.30f, 1f)
+    kp[Coco17.RIGHT_SHOULDER] = Keypoint2D(0.5f - sep / 2f, 0.30f, 1f)
+}
+
+/**
+ * A standing skeleton (torso 0.25, aspect 1) whose head reads [angleDeg] and whose shoulders read
+ * [chestDeg]; by default both say the same.
+ */
+fun headSkeleton(angleDeg: Float, facing: Float = 1f, chestDeg: Float = angleDeg): List<Keypoint2D> {
     val kp = MutableList(17) { Keypoint2D(0.5f, 0.5f, 1f) }
-    kp[Coco17.LEFT_SHOULDER] = Keypoint2D(0.5f - shoulderSepX / 2f, 0.30f, 1f)
-    kp[Coco17.RIGHT_SHOULDER] = Keypoint2D(0.5f + shoulderSepX / 2f, 0.30f, 1f)
+    putShoulders(kp, chestDeg)
     kp[Coco17.LEFT_HIP] = Keypoint2D(0.49f, 0.55f, 1f)
     kp[Coco17.RIGHT_HIP] = Keypoint2D(0.51f, 0.55f, 1f)
     putHead(kp, angleDeg, facing = facing)

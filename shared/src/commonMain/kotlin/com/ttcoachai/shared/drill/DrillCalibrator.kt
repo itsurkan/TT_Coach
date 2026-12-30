@@ -53,7 +53,7 @@ object DrillCalibrator {
          *  torso-lengths (walking). ≤ 0 disables. On by default so a walking step is not
          *  calibrated as a stroke. */
         hipTravelMaxTorso: Float = LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO,
-        /** Also reject reps whose head angle is not a side view (see [MovementCalibrator]). */
+        /** Also reject reps whose camera angle is not a side view (see [MovementCalibrator]). */
         requireSideView: Boolean = false
     ): PersonalBaseline {
         val definition = ForehandDrive.DEFINITION.copy(

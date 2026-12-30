@@ -1,22 +1,20 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.CameraView
+import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.Keypoint2D
 
-/** What the app knows about the camera position. UNCLEAR: head and shoulders disagree. */
-enum class ViewStatus { UNKNOWN, SIDE, FRONT_45, FRONT, BEHIND, UNCLEAR }
+/** What the app knows about the camera position. */
+enum class ViewStatus { UNKNOWN, SIDE, FRONT_45, FRONT, BEHIND }
 
 /**
- * Camera side ([CameraViewMonitor]), the shoulder check ([CameraPlacementMonitor]) and the start
- * gate in one place. The session starts once the same status out of SIDE / FRONT_45 / FRONT held
+ * Camera side ([CameraViewMonitor]) and the start gate in one place. The session starts once the same status out of SIDE / FRONT_45 / FRONT held
  * for `holdMs`, or on [bypass]. The camera side stays provisional after that until strokes confirm
  * it (see [CameraViewMonitor]). Not thread-safe: call from one thread.
  */
-class ViewPlacementTracker(aspectRatio: Float, holdMs: Long = 1500L) {
-    private val viewMonitor = CameraViewMonitor(aspectRatio)
-    private val shoulderMonitor = CameraPlacementMonitor(aspectRatio)
+class ViewPlacementTracker(aspectRatio: Float, handedness: Handedness, holdMs: Long = 1500L) {
+    private val viewMonitor = CameraViewMonitor(aspectRatio, handedness)
     private val gate = PlacementGate(holdMs)
-    private var shoulders = PlacementState.UNKNOWN
     private var lastFrameMs = 0L
 
     var status: ViewStatus = ViewStatus.UNKNOWN
@@ -26,17 +24,13 @@ class ViewPlacementTracker(aspectRatio: Float, holdMs: Long = 1500L) {
 
     val isStarted: Boolean get() = gate.state == GateState.STARTED
 
-    val allowsFeedback: Boolean get() = status != ViewStatus.BEHIND && status != ViewStatus.UNCLEAR
+    val allowsFeedback: Boolean get() = status != ViewStatus.BEHIND
 
     fun onFrame(keypoints: List<Keypoint2D>, timestampMs: Long): ViewStatus {
         lastFrameMs = timestampMs
         viewMonitor.onFrame(keypoints, timestampMs)
-        shoulders = shoulderMonitor.onFrame(keypoints, timestampMs)
         refreshStatus()
-        gate.update(
-            status == ViewStatus.SIDE || status == ViewStatus.FRONT_45 || status == ViewStatus.FRONT,
-            timestampMs
-        )
+        gate.update(status != ViewStatus.UNKNOWN && status != ViewStatus.BEHIND, timestampMs)
         return status
     }
 
@@ -58,8 +52,7 @@ class ViewPlacementTracker(aspectRatio: Float, holdMs: Long = 1500L) {
     private fun refreshStatus() {
         val next = when (view) {
             null -> ViewStatus.UNKNOWN
-            CameraView.SIDE ->
-                if (shoulders == PlacementState.NOT_SIDE_ON) ViewStatus.UNCLEAR else ViewStatus.SIDE
+            CameraView.SIDE -> ViewStatus.SIDE
             CameraView.FRONT_45 -> ViewStatus.FRONT_45
             CameraView.FRONT -> ViewStatus.FRONT
             CameraView.BEHIND -> ViewStatus.BEHIND

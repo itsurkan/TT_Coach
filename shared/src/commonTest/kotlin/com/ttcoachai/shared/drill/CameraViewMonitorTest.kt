@@ -2,6 +2,7 @@ package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.headSkeleton
+import com.ttcoachai.shared.models.Handedness
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,7 +12,7 @@ import kotlin.test.assertNull
 class CameraViewMonitorTest {
 
     private var nowMs = 0L
-    private val monitor = CameraViewMonitor(aspectRatio = 1f)
+    private val monitor = CameraViewMonitor(aspectRatio = 1f, handedness = Handedness.RIGHT)
 
     /** Feeds [angle] every 100 ms for [durationMs]. */
     private fun feed(angle: Float, durationMs: Long): CameraView? {
@@ -53,7 +54,7 @@ class CameraViewMonitorTest {
 
     @Test fun smallExcursionOverTheBoundaryDoesNotSwitch() {
         feed(0f, 2000L)
-        assertEquals(CameraView.SIDE, feed(28f, 6000L)) // 25 + 4 deg slack
+        assertEquals(CameraView.SIDE, feed(11f, 6000L)) // 10 + 2 deg slack
     }
 
     private fun confirm(angle: Float = 0f) {

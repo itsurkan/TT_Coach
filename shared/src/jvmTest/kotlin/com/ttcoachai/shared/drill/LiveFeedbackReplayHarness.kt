@@ -82,7 +82,7 @@ class LiveFeedbackReplayHarness {
         val monitor = CameraPlacementMonitor(seq.aspectRatio)
         val gate = PlacementGate()
         if (!gateOn) gate.bypass()
-        val tracker = if (viewAuto) ViewPlacementTracker(seq.aspectRatio) else null
+        val tracker = if (viewAuto) ViewPlacementTracker(seq.aspectRatio, handedness) else null
         if (!gateOn) tracker?.bypass()
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands),

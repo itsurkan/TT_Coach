@@ -70,9 +70,9 @@ class LiveDrillSession(
     private val postureSampling: PostureSampling = PostureSampling.WINDUP,
     /**
      * Camera side right now. Called once per settled stroke at emit time, before
-     * [placementProvider], with the stroke's own head angle (null when unmeasurable), so the
+     * [placementProvider], with the stroke's own camera angle (null when unmeasurable), so the
      * provider can re-check the side ([ViewPlacementTracker.onStroke]). Null
-     * provider or null view = side camera assumed. Otherwise the stroke's own head angle must agree
+     * provider or null view = side camera assumed. Otherwise the stroke's own camera angle must agree
      * with the view, BEHIND is never judged, and FRONT_45 / FRONT strokes are judged against the
      * player's own first strokes ([SamePlaceNorm]) instead of the drill's side norm.
      */
@@ -208,7 +208,7 @@ class LiveDrillSession(
             }
             if (stabilized) {
                 val angle = viewProvider?.let {
-                    CameraViewEstimator.estimateForStroke(frames, stroke, aspectRatio)
+                    CameraViewEstimator.estimateForStroke(frames, stroke, aspectRatio, handedness)
                 }
                 val view = viewProvider?.invoke(angle)
                 val (rep, learning) = judge(stroke, view, angle, intervalMs)
@@ -253,7 +253,7 @@ class LiveDrillSession(
         return feedback
     }
 
-    /** Metrics and cues of one settled stroke with head angle [angle], seen from [view]. */
+    /** Metrics and cues of one settled stroke with camera angle [angle], seen from [view]. */
     private fun judge(
         stroke: Stroke2D,
         view: CameraView?,

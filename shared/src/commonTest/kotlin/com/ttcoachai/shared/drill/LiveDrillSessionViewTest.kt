@@ -2,6 +2,7 @@ package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.putHead
+import com.ttcoachai.shared.analysis.putShoulders
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PersonalBaseline
@@ -22,8 +23,7 @@ class LiveDrillSessionViewTest {
     private fun keypoints(wristX: Float, wristY: Float, headDeg: Float, armScore: Float = 1f): List<Keypoint2D> {
         val kp = MutableList(17) { Keypoint2D(0.5f, 0.5f, 1f) }
         putHead(kp, headDeg)
-        kp[Coco17.LEFT_SHOULDER] = Keypoint2D(0.49f, 0.30f, 1f)
-        kp[Coco17.RIGHT_SHOULDER] = Keypoint2D(0.51f, 0.30f, 1f)
+        putShoulders(kp, headDeg)
         kp[Coco17.LEFT_HIP] = Keypoint2D(0.49f, 0.55f, 1f)
         kp[Coco17.RIGHT_HIP] = Keypoint2D(0.51f, 0.55f, 1f)
         kp[Coco17.RIGHT_WRIST] = Keypoint2D(wristX, wristY, 1f)

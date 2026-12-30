@@ -35,8 +35,9 @@ import kotlin.math.roundToInt
  * "Insufficient valid reps" instead) — a baseline built from a badly placed camera
  * would poison every later feedback session.
  *
- * With `requireSideView`, a rep without a yaw override also needs a head angle consistent with the
- * side view ([CameraViewEstimator]); the shoulder check alone accepts some 45 degree and rear views.
+ * With `requireSideView`, a rep without a yaw override also needs a camera angle consistent with the
+ * side view ([CameraViewEstimator], signed shoulders); the unsigned yaw estimate alone accepts some
+ * 45 degree and rear views.
  */
 object MovementCalibrator {
 
@@ -51,7 +52,7 @@ object MovementCalibrator {
         /** Explicit camera-yaw override applied to all reps; null → per-rep auto-estimate. */
         cameraYawDeg: Float? = null,
         maxCameraYawDeg: Float = DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG,
-        /** Also check the head angle (ignored with a [cameraYawDeg] override). */
+        /** Also check the camera side (ignored with a [cameraYawDeg] override). */
         requireSideView: Boolean = false
     ): PersonalBaseline {
         require(maxCameraYawDeg <= ViewGeometry.MAX_YAW_DEG) {
@@ -70,13 +71,15 @@ object MovementCalibrator {
         }
         // Null yaw = placement unverifiable → excluded exactly like over-yaw
         // (conservatism: an unverifiable rep must not enter a baseline).
-        fun headSaysSide(stroke: Stroke2D): Boolean {
-            val angle = CameraViewEstimator.estimateForStroke(sequence.frames, stroke, sequence.aspectRatio)
+        fun isSideView(stroke: Stroke2D): Boolean {
+            val angle = CameraViewEstimator.estimateForStroke(
+                sequence.frames, stroke, sequence.aspectRatio, handedness
+            )
             return angle != null && CameraViewEstimator.isConsistent(angle, CameraView.SIDE)
         }
-        val checkHead = requireSideView && cameraYawDeg == null
+        val checkView = requireSideView && cameraYawDeg == null
         val placed = strokesWithYaw.mapNotNull { (stroke, yaw) ->
-            if (yaw != null && abs(yaw) <= maxCameraYawDeg && (!checkHead || headSaysSide(stroke))) {
+            if (yaw != null && abs(yaw) <= maxCameraYawDeg && (!checkView || isSideView(stroke))) {
                 stroke to yaw
             } else null
         }
