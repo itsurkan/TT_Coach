@@ -3,9 +3,12 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.frameIntervalMs
 import com.ttcoachai.shared.analysis.BaselineDeriver
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
+import com.ttcoachai.shared.analysis.CameraView
+import com.ttcoachai.shared.analysis.CameraViewEstimator
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.models.PoseSequence2D
+import com.ttcoachai.shared.models.Stroke2D
 import com.ttcoachai.shared.models.ViewGeometry
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -31,6 +34,9 @@ import kotlin.math.roundToInt
  * (if even the unfiltered stroke count was short, deriveFromMetrics reports
  * "Insufficient valid reps" instead) — a baseline built from a badly placed camera
  * would poison every later feedback session.
+ *
+ * With `requireSideView`, a rep without a yaw override also needs a head angle consistent with the
+ * side view ([CameraViewEstimator]); the shoulder check alone accepts some 45 degree and rear views.
  */
 object MovementCalibrator {
 
@@ -44,7 +50,9 @@ object MovementCalibrator {
         pipeline: MovementRepPipeline = MovementRepPipeline(definition),
         /** Explicit camera-yaw override applied to all reps; null → per-rep auto-estimate. */
         cameraYawDeg: Float? = null,
-        maxCameraYawDeg: Float = DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG
+        maxCameraYawDeg: Float = DrillCalibrator.DEFAULT_MAX_CAMERA_YAW_DEG,
+        /** Also check the head angle (ignored with a [cameraYawDeg] override). */
+        requireSideView: Boolean = false
     ): PersonalBaseline {
         require(maxCameraYawDeg <= ViewGeometry.MAX_YAW_DEG) {
             "maxCameraYawDeg must be <= ViewGeometry.MAX_YAW_DEG (${ViewGeometry.MAX_YAW_DEG}°), " +
@@ -62,8 +70,15 @@ object MovementCalibrator {
         }
         // Null yaw = placement unverifiable → excluded exactly like over-yaw
         // (conservatism: an unverifiable rep must not enter a baseline).
+        fun headSaysSide(stroke: Stroke2D): Boolean {
+            val angle = CameraViewEstimator.estimateForStroke(sequence.frames, stroke, sequence.aspectRatio)
+            return angle != null && CameraViewEstimator.isConsistent(angle, CameraView.SIDE)
+        }
+        val checkHead = requireSideView && cameraYawDeg == null
         val placed = strokesWithYaw.mapNotNull { (stroke, yaw) ->
-            if (yaw != null && abs(yaw) <= maxCameraYawDeg) stroke to yaw else null
+            if (yaw != null && abs(yaw) <= maxCameraYawDeg && (!checkHead || headSaysSide(stroke))) {
+                stroke to yaw
+            } else null
         }
         if (placed.size < minRepCount && placed.size < strokes.size && strokes.size >= minRepCount) {
             throw DrillCalibrator.CameraPlacementException(

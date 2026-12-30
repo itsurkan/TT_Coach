@@ -52,7 +52,9 @@ object DrillCalibrator {
         /** Locomotion gate (L-30): drop reps whose hip-mid travels more than this many
          *  torso-lengths (walking). ≤ 0 disables. On by default so a walking step is not
          *  calibrated as a stroke. */
-        hipTravelMaxTorso: Float = LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO
+        hipTravelMaxTorso: Float = LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO,
+        /** Also reject reps whose head angle is not a side view (see [MovementCalibrator]). */
+        requireSideView: Boolean = false
     ): PersonalBaseline {
         val definition = ForehandDrive.DEFINITION.copy(
             id = drillType,
@@ -67,7 +69,8 @@ object DrillCalibrator {
             outlierSigmaThreshold = outlierSigmaThreshold,
             pipeline = MovementRepPipeline(definition, detector.asMovementDetector()),
             cameraYawDeg = cameraYawDeg,
-            maxCameraYawDeg = maxCameraYawDeg
+            maxCameraYawDeg = maxCameraYawDeg,
+            requireSideView = requireSideView
         )
     }
 
@@ -88,7 +91,8 @@ object DrillCalibrator {
         outlierSigmaThreshold: Double = 2.0,
         detector: StrokeDetector2D = StrokeDetector2D(),
         cameraYawDeg: Float? = null,
-        maxCameraYawDeg: Float = DEFAULT_MAX_CAMERA_YAW_DEG
+        maxCameraYawDeg: Float = DEFAULT_MAX_CAMERA_YAW_DEG,
+        requireSideView: Boolean = false
     ): CalibrationOutcome {
         return try {
             val baseline = calibrate(
@@ -100,7 +104,8 @@ object DrillCalibrator {
                 outlierSigmaThreshold = outlierSigmaThreshold,
                 detector = detector,
                 cameraYawDeg = cameraYawDeg,
-                maxCameraYawDeg = maxCameraYawDeg
+                maxCameraYawDeg = maxCameraYawDeg,
+                requireSideView = requireSideView
             )
             CalibrationOutcome.Success(baseline)
         } catch (e: CameraPlacementException) {
