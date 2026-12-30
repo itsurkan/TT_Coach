@@ -83,7 +83,7 @@ class DrillActionsTest {
 
     @Test
     fun wholeStrokeDrill_cannotBeShared_butCanStillBeUnshared() {
-        val e = ex("custom_seed_forehand_rosario").copy(movementProfile = MovementProfile.WHOLE_STROKE)
+        val e = ex("custom_seed_forehand_general").copy(movementProfile = MovementProfile.WHOLE_STROKE)
         assertFalse(DrillActions.canShareToCommunity(e, isShared = false))
         assertTrue(DrillActions.canUnshare(e, isShared = true))
         assertTrue(DrillActions.canEdit(e))

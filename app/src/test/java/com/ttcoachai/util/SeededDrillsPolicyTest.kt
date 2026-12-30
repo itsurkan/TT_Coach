@@ -58,7 +58,7 @@ class SeededDrillsPolicyTest {
         assertEquals(SeededDrillsPolicy.SEED_GENERAL_ID, general.drillType)
         assertEquals("Forehand Drive General", general.name)
         assertEquals("standard", general.referenceType)
-        assertEquals("general", general.movementProfile)
+        assertEquals("whole_stroke", general.movementProfile)
         assertEquals("{}", general.perPhaseTargetsJson)
     }
 
@@ -198,7 +198,7 @@ class SeededDrillsPolicyTest {
         for ((k, v) in newB) assertEquals(v, r.getValue(k))
         assertEquals(83.50f to 122.88f, r.getValue("elbow_angle"))
         assertEquals(18.6f to 46.6f, r.getValue("shoulder_angle"))
-        // v4: protocolDefaultBands knee override is now 120-155 (was 130-160); a v2 row merged via the current defaults lands there
+        // v4: protocolDefaultBands knee override is now 120-155 (was 130-160); a v2 row merged via the v6 defaults lands on v5 here
         assertEquals(120f to 155f, r.getValue("knee_bend"))
         assertFalse("coil_ratio" in r)
     }
@@ -258,7 +258,8 @@ class SeededDrillsPolicyTest {
     // --- v5: key-frame bands (open-max lower-only keys) ---
 
     private val v5B = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V5)
-    private val curB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+    // v2-v5 migrations keep migrating towards the set they were written for (v6).
+    private val curB = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V6)
     private val newKeys = curB.filterKeys { it == "elbow_windup" || it == "elbow_work" }
     private val inf = Float.POSITIVE_INFINITY
 
@@ -400,59 +401,115 @@ class SeededDrillsPolicyTest {
         assertTrue(migrateAll(repo.getAll()).isEmpty())
     }
 
-    // --- Lesson drill (flag seeded_drills_v6) ---
+    // --- General drill moves to whole-stroke measurement; lesson drill removed ---
 
-    private val rosarioBands = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_ROSARIO_BANDS)
+    private val sb = com.ttcoachai.shared.drill.ShippedBaselines
+    private val profiles = com.ttcoachai.shared.drill.MovementProfile
+    private val v6B = curB
+    private val v7B = pairs(sb.protocolDefaultBands())
 
-    private fun rosario(json: String = PerPhaseTargetsCodec.encode(rosarioBands)) =
-        SeededDrillsPolicy.buildRosarioEntity("Forehand Drive Alois Rosario", nowMs = 5L, perPhaseTargetsJson = json)
+    private fun general(bands: Map<String, Pair<Float, Float>>, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) =
+        seedRow(PerPhaseTargetsCodec.encode(bands), id).copy(movementProfile = profiles.GENERAL)
+
+    private fun upgrade(row: CustomDrillEntity) =
+        SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).singleOrNull() ?: row
+
+    private fun bandsOf(row: CustomDrillEntity) = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
 
     @Test
-    fun rosarioEntityCarriesWholeStrokeProfileAndTrainsUncalibrated() {
-        val e = rosario()
-        assertEquals("custom_seed_forehand_rosario", e.drillType)
-        assertEquals(SeededDrillsPolicy.SEED_ROSARIO_ID, e.baseTemplate)
-        assertEquals("Forehand Drive Alois Rosario", e.name)
-        assertEquals("standard", e.referenceType)
-        assertEquals(com.ttcoachai.shared.drill.MovementProfile.WHOLE_STROKE, e.movementProfile)
-        assertEquals(5L, e.createdAtMs)
+    fun defaultGeneralRowMovesToNewSetAndProfile() {
+        val out = upgrade(general(v6B))
+        assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
+        assertEquals(v7B, bandsOf(out))
     }
 
     @Test
-    fun rosarioSeedsOnceThenOnlyIntoAnEmptyTable() {
-        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = false, tableWasEmpty = false))
-        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = false, tableWasEmpty = true))
-        assertFalse(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = true, tableWasEmpty = false))
-        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = true, tableWasEmpty = true))
-    }
-
-    @Test
-    fun rosarioSeedDoesNotClobberExistingRow() = runBlocking {
-        val dao = FakeCustomDrillDao()
-        dao.upsert(rosario().copy(name = "My renamed drill"))
-        SeededDrillsPolicy.seedMissing(CustomDrillRepository(dao), listOf(rosario()))
-        assertEquals("My renamed drill", dao.rows.getValue(SeededDrillsPolicy.SEED_ROSARIO_ID).name)
-    }
-
-    @Test
-    fun rosarioBandsRoundTripIncludingOpenMax() {
-        val parsed = PerPhaseTargetsCodec.parse(rosario().perPhaseTargetsJson)
-        assertEquals(rosarioBands, parsed)
-        assertEquals(Float.POSITIVE_INFINITY, parsed.getValue("elbow_windup").second)
-        assertEquals(Float.POSITIVE_INFINITY, parsed.getValue("elbow_work").second)
-    }
-
-    @Test
-    fun keyFrameV5MigrationIsNoOpOnRosarioRow() {
-        val sb = com.ttcoachai.shared.drill.ShippedBaselines
-        val dm = com.ttcoachai.shared.drill.DrillMetrics
-        val changed = SeededDrillsPolicy.migrateKeyFrameV5(
-            listOf(rosario()),
-            pairs(sb.protocolDefaultBands()),
-            listOf(pairs(sb.FOREHAND_PROTOCOL_BANDS_V5), pairs(sb.FOREHAND_PROTOCOL_BANDS_V3), pairs(sb.FOREHAND_PROTOCOL_BANDS_V2)),
-            deadKeys = setOf(dm.METRIC_ELBOW_ANGLE),
-            addedKeys = setOf(dm.METRIC_ELBOW_WINDUP, dm.METRIC_ELBOW_WORK)
+    fun editedKneeIsReplacedButOtherEditsAndFieldsStay() {
+        val row = general(v6B + ("knee_bend" to (100f to 110f)) + ("shoulder_angle" to (20f to 50f)))
+            .copy(name = "Mine", focusCsv = "LEGS", referenceType = "baseline", strictnessX = 1.5f)
+        val out = upgrade(row)
+        assertEquals(v7B.getValue("knee_bend"), bandsOf(out).getValue("knee_bend"))
+        assertEquals(20f to 50f, bandsOf(out).getValue("shoulder_angle"))
+        assertEquals(
+            row.copy(perPhaseTargetsJson = out.perPhaseTargetsJson, movementProfile = profiles.WHOLE_STROKE),
+            out
         )
-        assertTrue(changed.isEmpty())
+    }
+
+    @Test
+    fun blankedKneeAndLeanStayBlank() {
+        val out = upgrade(general(v6B - "knee_bend" - "torso_lean"))
+        assertFalse("knee_bend" in bandsOf(out))
+        assertFalse("torso_lean" in bandsOf(out))
+        assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
+    }
+
+    @Test
+    fun editedStrokeSpeedIsKept() {
+        val out = upgrade(general(v6B + ("stroke_speed" to (2f to 9f))))
+        assertEquals(2f to 9f, bandsOf(out).getValue("stroke_speed"))
+    }
+
+    @Test
+    fun cloneIsNotUpgraded() {
+        val clone = general(v6B, "custom_1700000000")
+        assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(clone), v7B, v6B).isEmpty())
+    }
+
+    @Test
+    fun secondRunIsNoOp() {
+        val once = upgrade(general(v6B + ("knee_bend" to (100f to 110f))))
+        val editedAfter = once.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(v7B + ("knee_bend" to (90f to 99f))))
+        assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(once, editedAfter), v7B, v6B).isEmpty())
+    }
+
+    /** Same order and arguments as TTCoachApplication. */
+    private fun fullChain(start: CustomDrillEntity): CustomDrillEntity {
+        var row = start
+        fun step(f: (List<CustomDrillEntity>) -> List<CustomDrillEntity>) { row = f(listOf(row)).singleOrNull() ?: row }
+        step { SeededDrillsPolicy.reseedBands(it, pairs(sb.defaultBands()), v6B) }
+        step { SeededDrillsPolicy.reseedBands(it, pairs(sb.FOREHAND_PROTOCOL_BANDS_V2), v6B) }
+        step {
+            SeededDrillsPolicy.reseedBands(
+                it,
+                pairs(sb.FOREHAND_PROTOCOL_BANDS_V3).filterKeys { k -> k == "knee_bend" },
+                v6B.filterKeys { k -> k == "knee_bend" }
+            )
+        }
+        step {
+            SeededDrillsPolicy.migrateKeyFrameV5(
+                it, v6B, allOld, setOf("elbow_angle"), setOf("elbow_windup", "elbow_work")
+            )
+        }
+        step { SeededDrillsPolicy.upgradeGeneralToWholeStroke(it, v7B, v6B) }
+        return row
+    }
+
+    @Test
+    fun fullChainFromOldEraRowsEndsAtTheNewSet() {
+        for (old in listOf(oldB, v2B, v3B, v5B)) {
+            val out = fullChain(general(old))
+            assertEquals(v7B, bandsOf(out))
+            assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
+        }
+    }
+
+    @Test
+    fun freshRowPassesThroughTheWholeChainUnchanged() {
+        val fresh = SeededDrillsPolicy.buildSeedEntities(names, 1L, PerPhaseTargetsCodec.encode(v7B)).single()
+        val out = fullChain(fresh)
+        assertEquals(v7B, bandsOf(out))
+        assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
+    }
+
+    @Test
+    fun retireRosarioSeedDeletesOnlyThatRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_ROSARIO_ID).copy(name = "Edited"))
+        dao.upsert(seedRow("{}", "custom_1700000000"))
+        val repo = CustomDrillRepository(dao)
+        SeededDrillsPolicy.retireRosarioSeed(repo)
+        SeededDrillsPolicy.retireRosarioSeed(repo)
+        assertEquals(setOf("custom_1700000000"), dao.rows.keys)
     }
 }

@@ -2,12 +2,12 @@ package com.ttcoachai.util
 
 import com.ttcoachai.models.CustomDrillEntity
 import com.ttcoachai.repository.CustomDrillRepository
+import com.ttcoachai.shared.drill.DrillMetrics
 import com.ttcoachai.shared.drill.MovementProfile
 
 /**
- * Seeds two editable CustomDrillEntity rows (General and the lesson drill) on first run (and after any
- * destructive-migration DB wipe) so the app ships with trainable forehand drills instead of the old hardcoded
- * unlocked Exercise entries (docs/superpowers/specs/2026-07-27-no-calibration-shipped-baseline-design.md
+ * Seeds the editable General CustomDrillEntity row on first run (and after any destructive-migration DB
+ * wipe) so the app ships with a trainable forehand drill instead of the old hardcoded unlocked Exercise entries (docs/superpowers/specs/2026-07-27-no-calibration-shipped-baseline-design.md
  * §2). Pure decision + entity-construction logic; the Android-specific bits (flag storage,
  * localized name resolution) live at the call site (TTCoachApplication.onCreate()).
  */
@@ -15,6 +15,7 @@ object SeededDrillsPolicy {
 
     const val SEED_ANDRII_ID = "custom_seed_forehand_andrii"
     const val SEED_GENERAL_ID = "custom_seed_forehand_general"
+    /** The retired lesson drill; the id survives only so [retireRosarioSeed] can delete the row. */
     const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
 
     data class SeedNames(val generalName: String)
@@ -33,8 +34,8 @@ object SeededDrillsPolicy {
     /**
      * The General seed row (the Andrii seed was retired 2026-11-22 — [SEED_ANDRII_ID] survives only
      * so the v2 migration can delete it): `referenceType = "standard"` (no calibration gate — the whole point of
-     * this spec) and the SAME [perPhaseTargetsJson] (encoded `ShippedBaselines.protocolDefaultBands()`) — General differs ONLY by [SEED_GENERAL_ID]'s `movementProfile = "general"`
-     * (Task G/H reads this to widen the locomotion gate). `baseTemplate` is self-referential
+     * this spec). [perPhaseTargetsJson] must be the encoded `ShippedBaselines.protocolDefaultBands()`, which are
+     * valid only together with [MovementProfile.WHOLE_STROKE]. `baseTemplate` is self-referential
      * (own drillType), matching how every other NEW-mode custom drill is created
      * (ExerciseEditorActivity.onPrimaryClicked, EditorMode.NEW branch).
      */
@@ -50,30 +51,9 @@ object SeededDrillsPolicy {
             createdAtMs = nowMs,
             referenceType = "standard",
             perPhaseTargetsJson = perPhaseTargetsJson,
-            movementProfile = MovementProfile.GENERAL,
+            movementProfile = MovementProfile.WHOLE_STROKE,
         ),
     )
-
-    /**
-     * The lesson drill "Forehand Drive Alois Rosario" (flag `seeded_drills_v6`). [perPhaseTargetsJson] must be the
-     * encoded `ShippedBaselines.FOREHAND_ROSARIO_BANDS`: those bands are valid only together with
-     * [MovementProfile.WHOLE_STROKE].
-     */
-    fun buildRosarioEntity(name: String, nowMs: Long, perPhaseTargetsJson: String) = CustomDrillEntity(
-        drillType = SEED_ROSARIO_ID,
-        name = name,
-        baseTemplate = SEED_ROSARIO_ID,
-        createdAtMs = nowMs,
-        referenceType = "standard",
-        perPhaseTargetsJson = perPhaseTargetsJson,
-        movementProfile = MovementProfile.WHOLE_STROKE,
-    )
-
-    /**
-     * Existing installs get the lesson drill once; a deleted row does not come back, except into an empty
-     * table (same limitation as [shouldSeed], L-39).
-     */
-    fun shouldSeedRosario(v6FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v6FlagSet || tableWasEmpty
 
     /**
      * Idempotent insert: writes only the [entities] whose `drillType` has no existing row —
@@ -102,6 +82,11 @@ object SeededDrillsPolicy {
 
     private const val BAND_TOLERANCE = 1e-3f
 
+    private fun sameBand(a: Pair<Float, Float>, b: Pair<Float, Float>): Boolean =
+        kotlin.math.abs(a.first - b.first) <= BAND_TOLERANCE && kotlin.math.abs(a.second - b.second) <= BAND_TOLERANCE
+
+    private val WHOLE_STROKE_KEYS = listOf(DrillMetrics.METRIC_KNEE_BEND, DrillMetrics.METRIC_TORSO_LEAN)
+
     /**
      * Pure per-metric merge. For each seeded row in [existing]: a stored band equal (within
      * [BAND_TOLERANCE], parsed numbers not strings) to [oldDefaults] for that key is replaced by
@@ -122,10 +107,7 @@ object SeededDrillsPolicy {
             var changed = false
             for ((key, band) in stored) {
                 val old = oldDefaults[key]
-                if (old != null &&
-                    kotlin.math.abs(old.first - band.first) <= BAND_TOLERANCE &&
-                    kotlin.math.abs(old.second - band.second) <= BAND_TOLERANCE
-                ) {
+                if (old != null && sameBand(old, band)) {
                     changed = true
                     newDefaults[key]?.let { merged[key] = it }
                 } else {
@@ -220,6 +202,50 @@ object SeededDrillsPolicy {
     ) {
         val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
         for (updated in reseedBands(rows, oldDefaults, newDefaults)) repo.save(updated)
+    }
+
+    /**
+     * Moves the seeded General row to whole-stroke leg and lean measurement. Applies only while the row's
+     * profile is still [MovementProfile.GENERAL], which makes it run once without a flag. User clones are not
+     * touched. Stored `knee_bend`/`torso_lean` move to [newBands] even if edited (the old numbers described
+     * another leg and moment); blanked ones stay blank. `stroke_speed` is removed only if still the [v6Bands]
+     * default. Returns only rows that changed.
+     */
+    fun upgradeGeneralToWholeStroke(
+        existing: List<CustomDrillEntity>,
+        newBands: Map<String, Pair<Float, Float>>,
+        v6Bands: Map<String, Pair<Float, Float>>
+    ): List<CustomDrillEntity> = existing
+        .filter { it.drillType == SEED_GENERAL_ID && it.movementProfile == MovementProfile.GENERAL }
+        .map { row ->
+            val bands = LinkedHashMap(PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson))
+            for (key in WHOLE_STROKE_KEYS) {
+                val new = newBands[key]
+                if (key in bands && new != null) bands[key] = new
+            }
+            val speed = bands[DrillMetrics.METRIC_STROKE_SPEED]
+            val oldSpeed = v6Bands[DrillMetrics.METRIC_STROKE_SPEED]
+            if (speed != null && oldSpeed != null && sameBand(speed, oldSpeed)) {
+                bands.remove(DrillMetrics.METRIC_STROKE_SPEED)
+            }
+            row.copy(
+                perPhaseTargetsJson = PerPhaseTargetsCodec.encode(bands),
+                movementProfile = MovementProfile.WHOLE_STROKE
+            )
+        }
+
+    suspend fun upgradeGeneralToWholeStroke(
+        repo: CustomDrillRepository,
+        newBands: Map<String, Pair<Float, Float>>,
+        v6Bands: Map<String, Pair<Float, Float>>
+    ) {
+        val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
+        for (updated in upgradeGeneralToWholeStroke(rows, newBands, v6Bands)) repo.save(updated)
+    }
+
+    /** Deletes ONLY the retired lesson drill row (even if user-edited). No-op if absent. */
+    suspend fun retireRosarioSeed(repo: CustomDrillRepository) {
+        if (repo.get(SEED_ROSARIO_ID) != null) repo.delete(SEED_ROSARIO_ID)
     }
 
     /** v2 migration: deletes ONLY the retired Andrii seed row (even if user-edited). No-op if absent. */
