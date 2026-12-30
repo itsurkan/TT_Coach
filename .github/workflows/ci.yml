@@ -61,3 +61,41 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+  # Kotlin default arguments are not exported to Swift, so a signature change in
+  # shared/ can break the iOS app while every JVM test stays green. Compile it.
+  ios-build:
+    name: iOS app (compile)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: iosApp
+        run: xcodegen generate
+
+      # Unsigned arm64 Simulator build (shared/ has no x64 Simulator target).
+      # The ONNX models are not in git; compiling does not need them.
+      - name: Build app
+        working-directory: iosApp
+        run: >
+          xcodebuild build
+          -project TTCoach.xcodeproj
+          -scheme TTCoach
+          -configuration Debug
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64
+          ONLY_ACTIVE_ARCH=NO
+          CODE_SIGNING_ALLOWED=NO

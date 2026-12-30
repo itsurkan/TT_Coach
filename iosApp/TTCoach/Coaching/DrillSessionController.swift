@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import CoreVideo
 import TTCoachShared
 
@@ -137,7 +138,7 @@ final class DrillSessionController: ObservableObject {
         }
 
         // Kotlin defaults aren't exported to Swift — pass everything explicitly,
-        // using the same values as the Kotlin signature defaults.
+        // using the Kotlin signature defaults except requireSideView.
         // Use calibrateChecked() for safe exception handling (M2.1).
         let outcome = DrillCalibrator.shared.calibrateChecked(
             sequence: makeSequence(),
@@ -148,7 +149,8 @@ final class DrillSessionController: ObservableObject {
             outlierSigmaThreshold: 2.0,
             detector: defaultDetector(),
             cameraYawDeg: nil,        // per-rep auto-estimate from the PRE-stroke window
-            maxCameraYawDeg: DrillCalibrator.shared.DEFAULT_MAX_CAMERA_YAW_DEG
+            maxCameraYawDeg: DrillCalibrator.shared.DEFAULT_MAX_CAMERA_YAW_DEG,
+            requireSideView: true     // a personal baseline is a side-view norm
         )
 
         // Pattern-match on CalibrationOutcome sealed class (M2.1).
@@ -265,10 +267,16 @@ final class DrillSessionController: ObservableObject {
             rules: BaselineRuleFactory.shared.defaultRules(baseline: baseline),
             handedness: handedness,
             lang: lang,
-            cadence: FeedbackCadencePolicy(minIntervalMs: 3000, maxIntervalMs: 5000),
+            cadence: FeedbackCadencePolicy(
+                minIntervalMs: 3000,
+                maxIntervalMs: 5000,
+                modeProvider: { CadenceMode.interval },
+                isVoiceBusy: { KotlinBoolean(bool: false) }
+            ),
             detector: defaultDetector(),
             cameraYawDeg: nil,        // per-rep auto-estimate (player moves their feet)
-            maxCameraYawDeg: DrillCalibrator.shared.DEFAULT_MAX_CAMERA_YAW_DEG
+            maxCameraYawDeg: DrillCalibrator.shared.DEFAULT_MAX_CAMERA_YAW_DEG,
+            hipTravelMaxTorso: LocomotionFilter.shared.DEFAULT_MAX_TRAVEL_TORSO
         )
         let report = analyzer.analyze(sequence: makeSequence())
 
