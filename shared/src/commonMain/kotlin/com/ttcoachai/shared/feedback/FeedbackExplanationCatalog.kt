@@ -63,13 +63,13 @@ object FeedbackExplanationCatalog {
         CorrectionType.FOLLOW_THROUGH to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Follow-Through",
-                whatItChecks = "Whether you continue the racket's path up and forward after contact, instead of stopping the swing right at the ball.",
+                whatItChecks = "Whether you continue the racket's path up and forward after contact, instead of stopping the swing right at the ball. With the phone in front of you it checks how high your hand finishes.",
                 whyItMatters = "Cutting the swing short at contact reduces the spin and control you put on the ball and often signals you decelerated into the shot rather than through it.",
                 howToFix = "Keep brushing the ball up and forward after contact and let the racket finish naturally near your opposite shoulder, instead of stopping the arm the instant it touches the ball."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Проведення (follow-through)",
-                whatItChecks = "Чи продовжуєш ти рух ракетки вгору-вперед після контакту, замість того щоб зупиняти удар одразу біля м'яча.",
+                whatItChecks = "Чи продовжуєш ти рух ракетки вгору-вперед після контакту, замість того щоб зупиняти удар одразу біля м'яча. Коли телефон стоїть спереду, перевіряється, наскільки високо завершує рука.",
                 whyItMatters = "Обрив руху одразу на контакті зменшує обертання й контроль над м'ячем і часто означає, що ти сповільнився в ударі, а не пройшов крізь нього.",
                 howToFix = "Продовжуй \"проводити\" м'яч вгору-вперед після контакту й дай ракетці природно завершити рух біля протилежного плеча, замість того щоб різко зупиняти руку на контакті."
             )
@@ -119,13 +119,13 @@ object FeedbackExplanationCatalog {
         CorrectionType.ELBOW_WINDUP to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Elbow at wind-up",
-                whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing.",
+                whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing. With the phone in front of you it checks how low your hand goes before the stroke.",
                 whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed.",
                 howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Лікоть на замаху",
-                whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару.",
+                whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару. Коли телефон стоїть спереду, перевіряється, наскільки низько опускається рука перед ударом.",
                 whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості.",
                 howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч."
             )
