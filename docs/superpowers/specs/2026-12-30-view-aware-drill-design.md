@@ -91,7 +91,7 @@ What the player hears: from the front, the app asks for six normal strokes, then
 
 | Scenes | Judged / criticised before | Judged / criticised now |
 |---|---|---|
-| behind, 6 | 32 / 32 | session does not start, no cues |
+| behind, 6 | 32 / 32 | session does not start by itself; after "Start anyway" still no cues |
 | 45 deg front, 15 | 24 / 24 | from the 45 deg norm 41 / 1; plus 4 / 4 where the coach's head looked "side" |
 | front, 27 | 8 / 8 (started on 5 of 27) | 93 / 11 |
 | side, 23 | 109 / 108 | 107 / 106 with the drill's norm (other coaches against one coach's bands, as before); 4 / 0 with the own norm |
@@ -103,7 +103,7 @@ What the player hears: from the front, the app asks for six normal strokes, then
   so short sessions from the front give little.
 - Own side recordings (both drills, 212 strokes judged before): 189 the same verdict, 2 different,
   15 now silent (head turned to the phone, mostly right after the start), 6 before the start (the
-  start is up to 3.4 s later or earlier).
+  start moves: up to 3.4 s later on one recording, up to 5.8 s earlier on another).
 - Built-in faults after 8 good strokes, virtual camera, shipped code:
   - low finish named in 7 of 7 to 8 of 8 strokes at 30 and 45 deg (both clips; one stroke missed
     at 30 deg on one clip);

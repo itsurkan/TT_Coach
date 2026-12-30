@@ -185,7 +185,7 @@ Limits:
 - Hand finish height differs between coaches (−0.18 to +0.39), so its norm must be personal or wide.
 - The app does not separate forehand from backhand. At the time of this check it refused to start unless the camera looked side-on; for what it does now see the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md).
 
-Recommendation: ONE drill that finds the camera side in the first seconds and switches the set of cues, not three drills. Side stays the default advice because only it shows the elbow.
+This was built as one drill that finds the camera side and switches the set of cues; side stays the default advice because only it shows the legs, the finish elbow and the drill's own norm (see the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md)).
 
 ## YouTube lesson poses
 
