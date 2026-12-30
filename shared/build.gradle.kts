@@ -57,13 +57,15 @@ android {
     }
 }
 
-// CalibrationDiagnosticsHarness / CalibrationExperimentDump (jvmTest) read these as system
-// properties; forward them from Gradle project properties (-Pttc.calib.json=... etc.) and
-// make their println output visible without needing --info.
+// CalibrationDiagnosticsHarness / CalibrationExperimentDump / LiveFeedbackReplayHarness (jvmTest)
+// read these as system properties; forward them from Gradle project properties
+// (-Pttc.calib.json=..., -Pttc.replay.json=... etc.) and make their println output visible
+// without needing --info.
 tasks.withType<Test>().configureEach {
     listOf(
         "ttc.calib.json", "ttc.calib.minReps", "ttc.calib.yaw",
-        "ttc.dump.json", "ttc.dump.out", "ttc.bands.json"
+        "ttc.dump.json", "ttc.dump.out", "ttc.bands.json",
+        "ttc.replay.json", "ttc.replay.drill", "ttc.replay.gate", "ttc.replay.hand", "ttc.replay.bands"
     ).forEach { key ->
         project.findProperty(key)?.let { systemProperty(key, it.toString()) }
     }
