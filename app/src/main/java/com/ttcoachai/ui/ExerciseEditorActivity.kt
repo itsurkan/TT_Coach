@@ -92,7 +92,7 @@ class ExerciseEditorActivity : BaseActivity() {
             AdvancedRow(R.id.et_torso_strike_from, R.id.et_torso_strike_to, DrillMetrics.METRIC_TORSO_LEAN),
             AdvancedRow(R.id.et_elbow_finish_from, R.id.et_elbow_finish_to, DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D),
             AdvancedRow(R.id.et_stroke_speed_from, R.id.et_stroke_speed_to, DrillMetrics.METRIC_STROKE_SPEED),
-            AdvancedRow(R.id.et_body_rotation_from, R.id.et_body_rotation_to, DrillMetrics.METRIC_COIL_RATIO),
+            AdvancedRow(R.id.et_body_rotation_from, R.id.et_body_rotation_to, DrillMetrics.METRIC_SHOULDER_TURN),
         )
     }
 

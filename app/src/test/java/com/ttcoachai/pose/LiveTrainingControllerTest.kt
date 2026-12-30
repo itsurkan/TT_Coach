@@ -92,10 +92,10 @@ class LiveTrainingControllerTest {
     }
 
     @Test
-    fun mapMetricToCorrectionType_coilRatio_isBodyRotation() {
+    fun mapMetricToCorrectionType_shoulderTurn_isBodyRotation() {
         assertEquals(
             CorrectionType.BODY_ROTATION,
-            LiveTrainingController.mapMetricToCorrectionType("coil_ratio")
+            LiveTrainingController.mapMetricToCorrectionType("shoulder_turn")
         )
     }
 

@@ -50,7 +50,7 @@ class BaselineRuleFactoryApplyRangeOverridesTest {
         val bands = mapOf(
             "elbow_angle" to 30.0..70.0,
             "knee_bend" to 120.0..160.0,
-            "coil_ratio" to 0.9..1.4
+            "shoulder_turn" to 0.9..1.4
         )
         val result = BaselineRuleFactory.applyRangeOverrides(emptyList(), bands)
         assertEquals(3, result.size)

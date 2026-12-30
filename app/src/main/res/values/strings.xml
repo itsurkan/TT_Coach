@@ -1041,7 +1041,7 @@
     <string name="exercise_editor_row_torso_whole_stroke">Torso tilt · whole stroke (°)</string>
     <string name="exercise_editor_row_elbow_finish">Follow-through · finish (°)</string>
     <string name="exercise_editor_row_stroke_speed">Stroke speed (torso-lengths/s)</string>
-    <string name="exercise_editor_row_body_rotation">Body rotation (ratio)</string>
+    <string name="exercise_editor_row_body_rotation">Shoulder turn (°, approx.)</string>
     <!-- Session Review (Slice 3) -->
     <string name="review_eyebrow">SESSION REVIEW</string>
     <string name="review_kpi_accuracy">Accuracy</string>

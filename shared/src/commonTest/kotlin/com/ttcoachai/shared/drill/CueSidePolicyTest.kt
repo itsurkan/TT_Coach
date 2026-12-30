@@ -16,7 +16,10 @@ class CueSidePolicyTest {
             assertTrue(CueSidePolicy.allows(k, CueDirection.TOO_LOW))
         }
         assertTrue(CueSidePolicy.allows(DrillMetrics.METRIC_KNEE_BEND, CueDirection.TOO_HIGH))
-        assertEquals(setOf(DrillMetrics.METRIC_ELBOW_WINDUP, DrillMetrics.METRIC_ELBOW_WORK), CueSidePolicy.LOWER_ONLY)
+        assertEquals(
+            setOf(DrillMetrics.METRIC_ELBOW_WINDUP, DrillMetrics.METRIC_ELBOW_WORK, DrillMetrics.METRIC_SHOULDER_TURN),
+            CueSidePolicy.LOWER_ONLY
+        )
     }
 
     private fun baseline(vararg stats: Pair<String, MetricStats>) = PersonalBaseline(

@@ -61,8 +61,8 @@ class FeedbackExplanationCatalogTest {
     }
 
     @Test
-    fun bodyRotationTitleMatchesCoilProxyTerminology() {
-        // BODY_ROTATION now backs the coil_ratio proxy (trunk coil/rotation), not the old
+    fun bodyRotationTitleMatchesRotationTerminology() {
+        // BODY_ROTATION now backs shoulder_turn (trunk rotation), not the old
         // lean/tilt bundle — lean is POSTURE's job. Title tightened accordingly (Task 8).
         assertEquals(
             "Rotation",

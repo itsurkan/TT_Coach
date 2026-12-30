@@ -58,7 +58,7 @@ class FrameRateSensitivityHarness {
                     decimatedFrames, stroke.peakFrame, handedness, xScale, effectiveIntervalMs
                 )
                 val derived = DerivedMetrics.merge(
-                    decimatedFrames, stroke, handedness, xScale, effectiveIntervalMs
+                    decimatedFrames, stroke, handedness, xScale
                 )
                 RepMetrics(
                     strokeSpeed = derived["stroke_speed"],

@@ -11,12 +11,12 @@ import type { Phase } from './drillMetrics'
 
 export type MetricKey =
   | 'elbow_angle' | 'shoulder_angle' | 'knee_bend' | 'torso_lean' | 'shoulder_tilt' | 'hip_flexion'
-  | 'follow_through_angle_2d' | 'stroke_speed' | 'coil_ratio' | 'elbow_windup' | 'elbow_work'
+  | 'follow_through_angle_2d' | 'stroke_speed' | 'shoulder_turn' | 'elbow_windup' | 'elbow_work'
 
 /**
  * The coachable metrics (drive both the table and the voice), fixed order for tie stability.
  * Deliberately NOT the full [MetricKey] union: `follow_through_angle_2d`/`stroke_speed`/
- * `coil_ratio` are new derived-metric keys added to the type (and given `cues` phrases below,
+ * `shoulder_turn` are new derived-metric keys added to the type (and given `cues` phrases below,
  * for the Kotlin `VoicePresetCatalog` port) but are not yet wired into this viewer's live
  * grading pipeline (decideRepCues/exercise focus areas) — that wiring is a separate task.
  */
@@ -83,7 +83,7 @@ const PLAYFUL_EN: PhraseSet = {
     hip_flexion: { up: 'ease the hips up a touch', down: 'sink into the hips' },
     follow_through_angle_2d: { up: 'shorten the follow-through a touch', down: 'keep that elbow a little more open at the finish' },
     stroke_speed: { up: 'ease off the speed a touch', down: 'swing with a bit more pace' },
-    coil_ratio: { up: 'ease off the rotation a touch', down: 'rotate through the ball a bit more' },
+    shoulder_turn: { up: 'turn your body a bit more on the backswing', down: 'turn your body a bit more on the backswing' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
@@ -121,7 +121,7 @@ const PLAYFUL_UK: PhraseSet = {
     hip_flexion: { up: 'трохи вище стегнами', down: 'присядь у стегнах' },
     follow_through_angle_2d: { up: 'трохи коротший фініш', down: 'не згинай так сильно лікоть у кінці' },
     stroke_speed: { up: 'трохи скинь швидкість', down: 'додай швидкості удару' },
-    coil_ratio: { up: 'трохи менше крутись', down: 'розкручуйся у мʼяч трохи більше' },
+    shoulder_turn: { up: 'трохи більше повертай корпус на замаху', down: 'трохи більше повертай корпус на замаху' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },
@@ -160,7 +160,7 @@ const STRICT_EN: PhraseSet = {
     hip_flexion: { up: 'stand tall', down: 'hinge forward' },
     follow_through_angle_2d: { up: 'shorten the follow-through', down: 'keep your elbow more open at the finish' },
     stroke_speed: { up: 'ease off the speed', down: 'swing faster' },
-    coil_ratio: { up: 'reduce the rotation', down: 'rotate more through the ball' },
+    shoulder_turn: { up: 'turn your body more on the backswing', down: 'turn your body more on the backswing' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
@@ -198,7 +198,7 @@ const STRICT_UK: PhraseSet = {
     hip_flexion: { up: 'вище', down: 'нахились у стегнах' },
     follow_through_angle_2d: { up: 'коротший завершальний рух', down: 'не згинай так сильно лікоть у кінці удару' },
     stroke_speed: { up: 'зменш швидкість', down: 'бий швидше' },
-    coil_ratio: { up: 'менше обертання тулуба', down: 'більше розкручуйся у мʼяч' },
+    shoulder_turn: { up: 'більше повертай корпус на замаху', down: 'більше повертай корпус на замаху' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },
@@ -237,7 +237,7 @@ const EFFICIENT_EN: PhraseSet = {
     hip_flexion: { up: 'hips up', down: 'hinge' },
     follow_through_angle_2d: { up: 'shorten follow-through', down: 'elbow open at finish' },
     stroke_speed: { up: 'slow down', down: 'swing faster' },
-    coil_ratio: { up: 'less rotation', down: 'rotate more' },
+    shoulder_turn: { up: 'turn more on the backswing', down: 'turn more on the backswing' },
     elbow_windup: { up: 'Open your elbow more in the backswing', down: 'Open your elbow more in the backswing' },
     elbow_work: { up: 'Use your forearm more', down: 'Use your forearm more' },
   },
@@ -275,7 +275,7 @@ const EFFICIENT_UK: PhraseSet = {
     hip_flexion: { up: 'вище', down: 'нахились' },
     follow_through_angle_2d: { up: 'коротший фініш', down: 'менше згинай лікоть' },
     stroke_speed: { up: 'повільніше', down: 'швидше' },
-    coil_ratio: { up: 'менше обертання', down: 'більше розкрутки' },
+    shoulder_turn: { up: 'більше повороту на замаху', down: 'більше повороту на замаху' },
     elbow_windup: { up: 'Розкривай лікоть на замаху', down: 'Розкривай лікоть на замаху' },
     elbow_work: { up: 'Активніше працюй передпліччям', down: 'Активніше працюй передпліччям' },
   },

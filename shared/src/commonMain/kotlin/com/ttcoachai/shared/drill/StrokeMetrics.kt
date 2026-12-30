@@ -17,5 +17,5 @@ object StrokeMetrics {
         postureSampling: PostureSampling = PostureSampling.WINDUP
     ): Map<String, Double> =
         KeyFrameMetrics.extract(frames, stroke, handedness, xScale, intervalMs, minScore, postureSampling) +
-            DerivedMetrics.merge(frames, stroke, handedness, xScale, intervalMs, minScore)
+            DerivedMetrics.merge(frames, stroke, handedness, xScale, minScore)
 }

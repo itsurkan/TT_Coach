@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 
 /**
  * Guards the PEAK/DERIVED/ALL key-grouping introduced alongside the three new
- * derived metric keys (follow_through_angle_2d, stroke_speed, coil_ratio).
+ * derived metric keys (follow_through_angle_2d, stroke_speed, shoulder_turn).
  * shoulder_tilt is dropped from the peak/ALL key set (still a defined constant,
  * still used by AngleCalculations2D/VoicePresetCatalog/CoreMessageTemplates —
  * just no longer part of the peak-extracted spec set).
@@ -26,11 +26,11 @@ class DrillMetricsKeysTest {
     }
 
     @Test
-    fun derivedKeysAreSpeedAndCoil() {
+    fun derivedKeysAreSpeedAndShoulderTurn() {
         assertEquals(
             listOf(
                 DrillMetrics.METRIC_STROKE_SPEED,
-                DrillMetrics.METRIC_COIL_RATIO
+                DrillMetrics.METRIC_SHOULDER_TURN
             ),
             DrillMetrics.DERIVED_KEYS
         )

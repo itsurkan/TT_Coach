@@ -12,7 +12,7 @@ class RepVerdictTest {
 
     @Test fun onlyQualitativeCues_isClean() {
         assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_STROKE_SPEED))))
-        assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_COIL_RATIO))))
+        assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_SHOULDER_TURN))))
     }
 
     @Test fun preciseCue_isFlagged() {
@@ -38,7 +38,7 @@ class RepVerdictViewTest {
         for (key in DrillMetrics.HAND_HEIGHT_KEYS) {
             kotlin.test.assertEquals(RepState.FLAGGED, classify(true, listOf(cue(key))))
         }
-        kotlin.test.assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_STROKE_SPEED), cue(DrillMetrics.METRIC_COIL_RATIO))))
+        kotlin.test.assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_STROKE_SPEED), cue(DrillMetrics.METRIC_SHOULDER_TURN))))
     }
 
     @kotlin.test.Test

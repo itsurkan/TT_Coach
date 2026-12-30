@@ -49,13 +49,13 @@ object FeedbackExplanationCatalog {
         CorrectionType.BODY_ROTATION to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Rotation",
-                whatItChecks = "How much your shoulders coil back and then open through the ball — an estimate of your trunk rotation compared with your own usual turn.",
+                whatItChecks = "From the side: how far your shoulders turn from the deepest backswing to the finish of the stroke. It is an estimate, so you are only told when the turn is too small.",
                 whyItMatters = "Rotation is where a forehand's power actually comes from — an arm-only swing with little turn feels weak and inconsistent, and it makes timing much harder to repeat.",
                 howToFix = "Turn your shoulders and hips together on the backswing like winding a spring, then unwind them into the shot — let the turn drive the racket instead of just swinging with the arm."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Скрутка",
-                whatItChecks = "Наскільки твої плечі скручуються назад і потім розкриваються крізь м'яч — приблизна оцінка ротації корпусу порівняно з твоїм звичним поворотом.",
+                whatItChecks = "Збоку: наскільки повертаються твої плечі від найглибшого замаху до кінця удару. Це приблизна оцінка, тому підказка буває лише тоді, коли повороту замало.",
                 whyItMatters = "Саме ротація дає силу форхенду — удар лише рукою без повороту корпусу виходить слабким і нестабільним, і його набагато важче повторювати однаково.",
                 howToFix = "На замаху повертай плечі й стегна разом, ніби закручуєш пружину, а потім розкручуй їх в удар — нехай ракетку веде поворот корпусу, а не тільки рука."
             )

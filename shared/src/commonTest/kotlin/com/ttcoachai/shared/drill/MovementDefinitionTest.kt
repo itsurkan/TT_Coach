@@ -27,10 +27,10 @@ class MovementDefinitionTest {
     }
 
     @Test
-    fun strokeSpeedAndCoilRatioDerivedMetricsAreQualitative() {
-        // stroke_speed and coil_ratio are NOT in metrics, and are QUALITATIVE per policy.
+    fun strokeSpeedAndShoulderTurnDerivedMetricsAreQualitative() {
+        // stroke_speed and shoulder_turn are NOT in metrics, and are QUALITATIVE per policy.
         assertEquals(MetricPrecision.QUALITATIVE, definition.precisionFor(DrillMetrics.METRIC_STROKE_SPEED))
-        assertEquals(MetricPrecision.QUALITATIVE, definition.precisionFor(DrillMetrics.METRIC_COIL_RATIO))
+        assertEquals(MetricPrecision.QUALITATIVE, definition.precisionFor(DrillMetrics.METRIC_SHOULDER_TURN))
     }
 
     @Test

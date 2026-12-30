@@ -138,7 +138,7 @@ class LiveTrainingController(
             "knee_bend" -> CorrectionType.KNEE_BEND
             "follow_through_angle_2d" -> CorrectionType.FOLLOW_THROUGH
             "stroke_speed" -> CorrectionType.STROKE_SPEED
-            "coil_ratio" -> CorrectionType.BODY_ROTATION             // trunk-coil proxy (qualitative)
+            "shoulder_turn" -> CorrectionType.BODY_ROTATION          // shoulder turn (qualitative)
             DrillMetrics.METRIC_FINISH_HEIGHT -> CorrectionType.FOLLOW_THROUGH  // hand at finish
             DrillMetrics.METRIC_START_HEIGHT -> CorrectionType.ELBOW_WINDUP     // hand before stroke
             else -> CorrectionType.GENERAL                            // incl. dropped shoulder_tilt

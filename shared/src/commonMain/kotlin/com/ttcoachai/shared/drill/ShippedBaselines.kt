@@ -13,7 +13,7 @@ import com.ttcoachai.shared.models.PersonalBaseline
  *     (`CustomDrillEntity.perPhaseTargetsJson`) so a player never sees an empty editor or a
  *     hardcoded textbook figure.
  * (b) [FOREHAND_ANDRII] itself is the σ-carrier baseline `LiveDrillSession` uses in "standard"
- *     reference mode — so a qualitative-metric cue (`coil_ratio`, `stroke_speed`) ranks by
+ *     reference mode — so a qualitative-metric cue (`shoulder_turn`, `stroke_speed`) ranks by
  *     Andrii's own variability instead of the crude
  *     [com.ttcoachai.shared.drill.DrillFeedbackEngine.DEFAULT_RANGE_SEVERITY_SCALE_DEGREES] fallback.
  *
@@ -41,7 +41,7 @@ object ShippedBaselines {
      *   lower-only keys use an OPEN max (`lo..+Infinity`; see [CueSidePolicy.LOWER_ONLY] and
      *   [BandBaselineSynthesizer.OPEN_MAX_SIGMA]).
      * - No `stroke_speed`: its band (two clips) was dropped because it became the most frequent cue.
-     *   `coil_ratio` is deliberately ABSENT too (no band => the metric stays silent).
+     *   `shoulder_turn` is deliberately ABSENT too (no band => the metric stays silent).
      */
     val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_KNEE_BEND to 122.0..143.0,
@@ -114,7 +114,7 @@ object ShippedBaselines {
      * means +- 2 * sqrt(mean within-lesson variance + variance between lesson means).
      * - Check (3 degree deadband): own lessons 18/18 clean, the higher-arm lesson 0/23.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - No `stroke_speed`, no `coil_ratio`.
+     * - No `stroke_speed`, no `shoulder_turn`.
      *
      * PROVISIONAL, narrow because it is the norm of TWO people. 13 side strokes of five other lessons
      * (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked) pass
@@ -136,7 +136,7 @@ object ShippedBaselines {
      * tracking glitch (shoulder 16-17 degrees) dropped. Band = mean +- 2 SD.
      * - Check (3 degree deadband): own lesson 22/23 clean, the two lower-arm lessons 0/18.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - No `stroke_speed`, no `coil_ratio`.
+     * - No `stroke_speed`, no `shoulder_turn`.
      *
      * PROVISIONAL, narrow because it is the norm of ONE person; otherwise the limits of
      * [FOREHAND_DRIVE_LOW_ARM_BANDS] apply (L-64).
@@ -157,7 +157,7 @@ object ShippedBaselines {
      *
      * Provenance: 43 strokes (10, 9, 24), every coach weighing the same, same formula as
      * [FOREHAND_DRIVE_LOW_ARM_BANDS]. It mixes two techniques, so it has NO `shoulder_angle` (the coaches
-     * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`, no `coil_ratio`.
+     * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`, no `shoulder_turn`.
      */
     val FOREHAND_DRIVE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_ELBOW_WINDUP to 154.0..Double.POSITIVE_INFINITY, // lower-only
@@ -182,7 +182,6 @@ object ShippedBaselines {
             DrillMetrics.METRIC_TORSO_LEAN to MetricStats(mean = 3.8143043319384256, std = 1.3922928139415498, min = 2.423185110092163, max = 6.360828638076782, sampleCount = 12),
             DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to MetricStats(mean = 132.2988166809082, std = 44.34245701413729, min = 59.16209411621094, max = 169.4313201904297, sampleCount = 12),
             DrillMetrics.METRIC_STROKE_SPEED to MetricStats(mean = 9.967092275619507, std = 0.33454233928057225, min = 9.307697296142578, max = 10.531898498535156, sampleCount = 12),
-            DrillMetrics.METRIC_COIL_RATIO to MetricStats(mean = 1.322065035502116, std = 0.4782544112683285, min = 0.7653630375862122, max = 2.3219175338745117, sampleCount = 12),
         ),
         phaseDurationsMs = mapOf(
             "forward_swing_ms" to MetricStats(mean = 320.1666666666667, std = 80.01117346213513, min = 221.0, max = 442.0, sampleCount = 12),
@@ -197,7 +196,7 @@ object ShippedBaselines {
 
     /**
      * NO production references (kept for tests/harness and as the "old default" the reseed
-     * recognises). `mean ± 2σ` per metric (rounded to 2 decimals — enough resolution for `coil_ratio`/
+     * recognises). `mean ± 2σ` per metric (rounded to 2 decimals — enough resolution for `shoulder_turn`/
      * `stroke_speed`, whose values are typically < 10, while degree metrics still read cleanly).
      * Seeded verbatim into a new drill's `perPhaseTargetsJson` at creation time (Task F) — this
      * is NOT a runtime fallback re-applied to every empty editor field; a band a player

@@ -98,7 +98,7 @@ class MetricSpreadDumpTest {
 
         val repRows = banded.mapIndexed { index, stroke ->
             val peakMetrics = DrillMetrics.extractAtPeak(seq.frames, stroke.peakFrame, handedness, xScale, seq.intervalMs)
-            val derived = DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.intervalMs)
+            val derived = DerivedMetrics.merge(seq.frames, stroke, handedness, xScale)
             RepRow(index, stroke, peakMetrics + derived)
         }
 

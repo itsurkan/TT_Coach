@@ -36,8 +36,8 @@ object DrillFocus {
         ),
         SHOULDERS to listOf(DrillMetrics.METRIC_SHOULDER_ANGLE),
         LEGS to listOf(DrillMetrics.METRIC_KNEE_BEND),
-        CORE to listOf(DrillMetrics.METRIC_TORSO_LEAN, DrillMetrics.METRIC_COIL_RATIO),
-        HIPS to listOf(DrillMetrics.METRIC_COIL_RATIO)
+        CORE to listOf(DrillMetrics.METRIC_TORSO_LEAN, DrillMetrics.METRIC_SHOULDER_TURN),
+        HIPS to listOf(DrillMetrics.METRIC_SHOULDER_TURN)
     )
 
     /** Split a CSV of focus keys, trimming whitespace, dropping blanks and unrecognized keys. */

@@ -47,11 +47,11 @@ class MetricPrecisionPolicyTest {
             MetricPrecisionPolicy.precisionFor(DrillMetrics.METRIC_STROKE_SPEED),
             "Stroke speed must be QUALITATIVE"
         )
-        // Coil ratio — qualitative proxy, not a degree measurement
+        // Shoulder turn — approximate, never shown as degrees
         assertEquals(
             MetricPrecision.QUALITATIVE,
-            MetricPrecisionPolicy.precisionFor(DrillMetrics.METRIC_COIL_RATIO),
-            "Coil ratio must be QUALITATIVE"
+            MetricPrecisionPolicy.precisionFor(DrillMetrics.METRIC_SHOULDER_TURN),
+            "Shoulder turn must be QUALITATIVE"
         )
     }
 

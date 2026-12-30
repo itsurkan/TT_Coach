@@ -1,5 +1,6 @@
 package com.ttcoachai.shared.drill
 
+import com.ttcoachai.shared.analysis.ShoulderTurn
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.Keypoint2D
@@ -8,19 +9,17 @@ import com.ttcoachai.shared.models.Stroke2D
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 /**
  * Synthetic-frame fixture: RIGHT-handed stroke, startFrame=5, peakFrame=15, endFrame=25,
- * intervalMs=17L (radius = trunc(70/17) = 4 for both [MovementMetrics.extractAtPeak] and
- * [ShoulderCoil]'s default windows).
+ * intervalMs=17L.
  *
  * - Peak window [11,19]: shoulder-elbow-wrist angle = 90 deg.
  * - End window [21,29]: shoulder-elbow-wrist angle = 150 deg — DIFFERENT from the peak window,
  *   so a test asserting the endFrame value proves [DerivedMetrics.merge] did not accidentally
  *   sample the peak.
- * - Shoulder width: narrow (0.1) for i < 10 (covers the startFrame=5 window [1,9]), wide (0.4)
- *   for i >= 10 (covers the endFrame=25 window [21,29]) -> coil_ratio = 0.4 / 0.1 = 4.0.
+ * - Shoulder width: narrow (0.1) for i < 10, wide (0.4) for i >= 10.
  * - Frames 0-10 and 20 leave WRIST at its (0.5,0.5) default (not the 90/150 deg geometry); they
  *   are outside both sampled windows ([11,19] and [21,29]) so this is irrelevant to the assertions.
  */
@@ -47,7 +46,7 @@ class DerivedMetricsTest {
      *
      * [endArmScore] lets the gated test degrade the end-window WRIST score below
      * [com.ttcoachai.shared.analysis.AngleCalculations2D.DEFAULT_MIN_SCORE] while leaving shoulder
-     * width (and therefore coil_ratio) untouched.
+     * width untouched.
      */
     private fun buildFrames(endArmScore: Float = 1f): List<PoseFrame2D> = (0 until 30).map { i ->
         val kp = baseKeypoints()
@@ -75,7 +74,7 @@ class DerivedMetricsTest {
 
     @Test
     fun mergeDoesNotProduceFollowThrough() {
-        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale, intervalMs)
+        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale)
         assertFalse(result.containsKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
     }
 
@@ -83,25 +82,23 @@ class DerivedMetricsTest {
     fun strokeSpeedEqualsPeakSpeed() {
         val frames = buildFrames()
         val s = stroke(peakSpeed = 4.75f)
-        val result = DerivedMetrics.merge(frames, s, Handedness.RIGHT, xScale, intervalMs)
+        val result = DerivedMetrics.merge(frames, s, Handedness.RIGHT, xScale)
 
         assertEquals(s.peakSpeed.toDouble(), result[DrillMetrics.METRIC_STROKE_SPEED])
     }
 
     @Test
-    fun coilRatioEqualsWidthRatio() {
+    fun shoulderTurnComesFromShoulderTurn() {
         val frames = buildFrames()
-        val result = DerivedMetrics.merge(frames, stroke(), Handedness.RIGHT, xScale, intervalMs)
+        val result = DerivedMetrics.merge(frames, stroke(), Handedness.RIGHT, xScale)
 
-        val coilRatio = result[DrillMetrics.METRIC_COIL_RATIO]
-        assertTrue(coilRatio != null, "expected coil_ratio to be present")
-        // narrow width 0.1 (0.55-0.45) -> wide width 0.4 (0.7-0.3): ratio 4.0
-        assertEquals(4.0, coilRatio!!, 0.05)
+        val expected = assertNotNull(ShoulderTurn.compute(frames, stroke(), Handedness.RIGHT, xScale))
+        assertEquals(expected, result[DrillMetrics.METRIC_SHOULDER_TURN])
     }
 
     @Test
     fun happyPathReturnsExactlyTwoKeys() {
-        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale, intervalMs)
-        assertEquals(setOf(DrillMetrics.METRIC_STROKE_SPEED, DrillMetrics.METRIC_COIL_RATIO), result.keys)
+        val result = DerivedMetrics.merge(buildFrames(), stroke(), Handedness.RIGHT, xScale)
+        assertEquals(setOf(DrillMetrics.METRIC_STROKE_SPEED, DrillMetrics.METRIC_SHOULDER_TURN), result.keys)
     }
 }

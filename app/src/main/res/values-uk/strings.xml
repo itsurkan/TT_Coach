@@ -841,7 +841,7 @@
     <string name="exercise_editor_row_torso_whole_stroke">Нахил корпусу · весь удар (°)</string>
     <string name="exercise_editor_row_elbow_finish">Проводка · завершення (°)</string>
     <string name="exercise_editor_row_stroke_speed">Швидкість удару (довжин корпусу/с)</string>
-    <string name="exercise_editor_row_body_rotation">Обертання корпусу (коефіцієнт)</string>
+    <string name="exercise_editor_row_body_rotation">Поворот плечей (°, приблизно)</string>
     <!-- Session Review (Slice 3) -->
     <string name="review_eyebrow">ОГЛЯД СЕСІЇ</string>
     <string name="review_kpi_accuracy">Точність</string>

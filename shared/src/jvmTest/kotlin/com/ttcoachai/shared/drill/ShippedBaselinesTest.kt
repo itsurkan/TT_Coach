@@ -7,9 +7,9 @@ import kotlin.test.assertTrue
 
 class ShippedBaselinesTest {
 
-    /** ALL_KEYS the Andrii baseline carries (it has no elbow_windup/elbow_work; restored in Task 4). */
+    /** ALL_KEYS the Andrii baseline carries (it has no elbow_windup/elbow_work/shoulder_turn). */
     private val ANDRII_KEYS = DrillMetrics.ALL_KEYS -
-        DrillMetrics.METRIC_ELBOW_WINDUP - DrillMetrics.METRIC_ELBOW_WORK
+        DrillMetrics.METRIC_ELBOW_WINDUP - DrillMetrics.METRIC_ELBOW_WORK - DrillMetrics.METRIC_SHOULDER_TURN
 
     @Test
     fun baselineHasAllAndriiMetricKeys() {
@@ -30,7 +30,7 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun defaultBandsCoversAllSevenKeysWithMinLessThanMax() {
+    fun defaultBandsCoversAllAndriiKeysWithMinLessThanMax() {
         val bands = ShippedBaselines.defaultBands()
         assertEquals(ANDRII_KEYS.toSet(), bands.keys)
         for ((key, band) in bands) {
@@ -59,13 +59,13 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun protocolBandsAreSaneAndOmitCoilRatio() {
+    fun protocolBandsAreSaneAndOmitShoulderTurn() {
         val b = ShippedBaselines.protocolDefaultBands()
         assertEquals(
-            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_COIL_RATIO - DrillMetrics.METRIC_STROKE_SPEED, b.keys
+            DrillMetrics.ALL_KEYS.toSet() - DrillMetrics.METRIC_SHOULDER_TURN - DrillMetrics.METRIC_STROKE_SPEED, b.keys
         )
         assertTrue(DrillMetrics.METRIC_ELBOW_ANGLE !in b.keys)
-        for (k in CueSidePolicy.LOWER_ONLY) {
+        for (k in CueSidePolicy.LOWER_ONLY - DrillMetrics.METRIC_SHOULDER_TURN) {
             assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
@@ -79,7 +79,7 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun pooledDriveBandsKeepTheArmOpenAndLeaveOutShoulderSpeedAndCoil() {
+    fun pooledDriveBandsKeepTheArmOpenAndLeaveOutShoulderSpeedAndShoulderTurn() {
         val b = ShippedBaselines.FOREHAND_DRIVE_BANDS
         assertEquals(
             setOf(

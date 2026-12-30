@@ -4,8 +4,8 @@ package com.ttcoachai.shared.models
  * Which correction-type toggles are effective on each live-feedback path.
  * Visibility only — stored per-type enabled settings are never modified.
  *
- * RTM (live drill) grades the in-plane angle metrics + the 2 qualitative derived proxies
- * (coil→BODY_ROTATION, stroke speed): elbow work, elbow at wind-up, elbow position, body rotation, posture, knee bend,
+ * RTM (live drill) grades the in-plane angle metrics + the 2 qualitative derived metrics
+ * (shoulder turn→BODY_ROTATION, stroke speed): elbow work, elbow at wind-up, elbow position, body rotation, posture, knee bend,
  * follow-through, stroke speed. WRIST (needs hand keypoints) and CONTACT_HEIGHT (needs the ball) are
  * Stage-2 and hidden on RTM. LEGACY (MediaPipe pipeline) keeps its original six. GENERAL is a catch-all,
  * never a user-facing toggle, so it is in neither set.

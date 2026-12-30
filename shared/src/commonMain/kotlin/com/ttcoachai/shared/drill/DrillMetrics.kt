@@ -1,6 +1,7 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.AngleCalculations2D
+import com.ttcoachai.shared.analysis.ShoulderTurn
 import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PoseFrame2D
 
@@ -34,7 +35,8 @@ object DrillMetrics {
     /** Legacy 3D owns `"follow_through_angle"` ([MetricKeyDisjointTest]) — this 2D key takes the `_2d` suffix. */
     const val METRIC_FOLLOW_THROUGH_ANGLE_2D = "follow_through_angle_2d"
     const val METRIC_STROKE_SPEED = "stroke_speed"
-    const val METRIC_COIL_RATIO = "coil_ratio"
+    /** Shoulder turn from the backswing to the finish, approximate degrees ([ShoulderTurn]). Never shown as a number. */
+    const val METRIC_SHOULDER_TURN = "shoulder_turn"
     /** Elbow angle at the wind-up key frame; cues only below its lower bound ([CueSidePolicy]). */
     const val METRIC_ELBOW_WINDUP = "elbow_windup"
     /** elbow(wind-up) - elbow(finish), signed (negative = elbow opened); cues only below its lower bound. */
@@ -60,7 +62,7 @@ object DrillMetrics {
     )
 
     /** The two derived metrics computed by [DerivedMetrics]. */
-    val DERIVED_KEYS = listOf(METRIC_STROKE_SPEED, METRIC_COIL_RATIO)
+    val DERIVED_KEYS = listOf(METRIC_STROKE_SPEED, METRIC_SHOULDER_TURN)
 
     val ALL_KEYS = KEYFRAME_KEYS + DERIVED_KEYS
 
