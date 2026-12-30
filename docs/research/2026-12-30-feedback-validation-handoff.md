@@ -156,7 +156,7 @@ Proposed rule (by estimated angle, not implemented). **Superseded by the [view-a
 
 Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 scenes, three-quarter front 21, front 41, behind 8 (too few). Mostly topspin and drive mixed.
 
-- View named from head direction (nose versus ears, median over the scene); of 60 scenes checked by eye on stick figures, about 57 agree.
+- In this analysis the view was named from head direction (nose versus ears, median over the scene); of 60 scenes checked by eye on stick figures, about 57 agree. The app itself goes by the shoulders first, see the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md).
 - Noise is the real stroke-to-stroke spread in that view. Fault size comes from the two 3D clips with built-in faults seen by a virtual camera.
 - "yes" = the fault moves the number by at least 3 times the noise on both clips, "weak" = 2–3 times, "no" = less.
 

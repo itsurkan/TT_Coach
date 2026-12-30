@@ -902,6 +902,7 @@ slow/partial turns (p20 shares L-25's yaw/body-rotation confound). The relaxed r
 unit-tested on a synthetic ~4 fps feed only: slow variants (MEDIAPIPE_FULL_CPU) still need a device check, and
 verdicts from ~8 sparse frames after a detection dropout are noisier (run1 smoke: a 3% burst of spurious
 NOT_SIDE_ON after a dropout, recovers).
+Since 2026-12-30 `CameraPlacementMonitor` has no production caller: only the replay harness with `view=off` and its tests use it. The live drill finds the camera side as in L-65.
 **Refs:** `CameraPlacementMonitor.kt`, `PlacementGate`; commits `848513e`, `37fc971`, `70c3671`, `2739c02`.
 
 ### L-57 · Session-review stat definitions (EXCLUDED / CLEAN / FLAGGED) — `ACCEPTED` (definition record)
@@ -1026,11 +1027,13 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - No device run yet.
 **Refs:** `MovementProfile`, `SeededDrillsPolicy`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (lesson drill section).
 
-### L-65 · View-aware forehand drill: own norm at 45° and front, head-based view — `OPEN`
+### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
 - At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.
 - Tolerances were chosen on the same lesson scenes they were checked on.
-- The view comes from the head: a head turned to the phone reads as "in front".
-- The start can lock on a wrong view for about 4 s.
-- Forehand/backhand, a high or tilted camera and a camera on the non-hitting side are not checked.
-- No phone run.
+- The 10° side limit is provisional; a phone 10-15° behind the player can still get the drill's norm and wrong cues.
+- A 45° camera is often read as front (fewer cues).
+- The walk-in and pause tests are stitched recordings.
+- A camera on the non-hitting side is checked by unit tests only, not on footage.
+- Forehand/backhand is not told apart; a high or tilted camera is not checked.
+- No real deliberate mistakes filmed from the front; no phone run.
 **Refs:** `CameraViewEstimator`, `SamePlaceNorm`, `ViewCuePolicy`; [spec](superpowers/specs/2026-12-30-view-aware-drill-design.md).
