@@ -234,17 +234,19 @@ The lean band and partly the knee band were chosen on these same recordings, so 
 
 ## Open idea: drills by stroke type
 
-The owner wants 2–3 more precise drills with narrower ranges. Not built.
+The owner wants 2–3 more precise drills with narrower ranges. Two are built now: forehand topspin (the General row) and forehand drive (`custom_seed_forehand_drive`, [derivation](../shipped-baseline-derivation.md#forehand-drive-drill-2026-12-30)).
 
 Method: side view; norm = mean ± 2 SD of the other recordings in the group, 3° dead zone, tested on the recording left out.
 
-- The finish elbow separates two types: 71–91° on the owner's recordings (arm folds), 104–110° (medians) on three coaches' drives (arm stays open).
-- Own norm applied to three coaches: 0 of 43 strokes clean.
-- Norm of the three coaches, tested on the one left out: `GLDK9kKicGc` 9/10, `EmYKJLEgSxE` 7/9, `lLsepKnpWOE` 2/24 (shoulder at the finish 89° against 62–65° for the others); 18 of 43 clean. One shared "open arm" norm does not hold yet. Adding the topspin lesson `_D0FurWO_l0` gives 62 of 74, but only because it widens the bands.
-- The coaches' pooled norm is wide (shoulder 38–113, knee 99–145): types alone do not give narrow ranges, one player's own baseline does.
+- The owner's own recordings are forehand topspin, not drive (`video_3` and `video_4` were called drive clips before). The gap at the finish (elbow 71–91° there, 104–110° medians on the coaches' drives) is the difference between the two strokes.
+- So own recordings are not part of the drive norm. Against it they give 3 of 93 clean: a different stroke, not a fault.
+- Drive norm with all six angles, tested on the coach left out: `GLDK9kKicGc` 9/10, `EmYKJLEgSxE` 7/9, `lLsepKnpWOE` 2/24 (shoulder at the finish 89° against 62–65° for the others); 18 of 43 clean, so it failed.
+- Without the shoulder, every coach weighing the same: 32 of 43 clean. This is the built drive norm.
+- The topspin norm is one player's. Topspin lessons show a more open elbow at the finish (`_D0FurWO_l0` about 108, `W1GEi84GG_Q` about 112), so it is not a general topspin norm.
+- The coaches' pooled norm is wide (shoulder 38–113, knee 99–145): types alone do not give narrow ranges, one player's own baseline does. There is one personal baseline (`forehand_drive_rtm`) for both strokes, so it must not be calibrated on one and used for the other.
 - The owner's recordings also split by lean: 33–42 (`video_3`, `video_4`, own clip) vs 14–30 (smokeB_s1, run2). One group's norm applied to the other gives 0 clean. Unknown whether this is technique or camera position, so build no drill on it before new recordings.
 
-Next: record 4–5 club players side-on first; build an "open arm" drill only if their strokes agree on a norm.
+Next: record 4–5 club players side-on, drive and topspin separately, with arm mistakes, and do a phone run. Ask the lesson authors before release.
 
 ## Video sources
 
@@ -307,3 +309,4 @@ New drill: bands = mean ± 2 SD of at least 8 clean strokes, no speed/coil bands
 - The wrist-speed and coil metrics are unchanged.
 - Test failures seen only in the cloud container (3 Robolectric downloads, 1 from running as root) all pass in CI.
 - The viewer's voice presets and recorded clips lack the two new phrases (hand finishes too low, hand not lowered); the app reads them with TTS.
+- The six new "keep the elbow open" phrases (finish elbow too folded) have no recorded clips; the app reads them with TTS. The old "finish higher" clips are unused but kept.

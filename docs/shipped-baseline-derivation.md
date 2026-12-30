@@ -222,6 +222,8 @@ User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` mi
 
 ## v7: General drill, whole-stroke legs (2026-12-30)
 
+**Correction (same day):** `video_3`, `video_4` and the own clip are forehand **topspin**, not drive (earlier sections call them drive clips). So the General drill is now the forehand topspin drill ("Forehand Topspin"), and this norm is one player's topspin. The drive norm is in [Forehand drive drill](#forehand-drive-drill-2026-12-30).
+
 `ShippedBaselines.FOREHAND_PROTOCOL_BANDS`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
 
 | metric key | band | source |
@@ -252,3 +254,32 @@ Measured on 7 own side-view recordings (96–98 strokes, 9 of them deliberate le
 | knee cue on 35–37 good strokes of three clips | 2 of 37 | 0 of 35 |
 
 Limits: the lean band and partly the knee band were chosen on these same recordings, so expect worse on new ones. No phone run.
+
+## Forehand drive drill (2026-12-30)
+
+`ShippedBaselines.FOREHAND_DRIVE_BANDS`, built-in drill "Forehand Drive". `whole_stroke` profile, standard reference.
+
+| metric key | band |
+|---|---|
+| elbow_windup (lower-only) | min 154 |
+| elbow_work (lower-only) | min 43 |
+| follow_through_angle_2d | 95–118 |
+| torso_lean (whole stroke) | 8–27 |
+| knee_bend (front leg, whole stroke) | 102–148 |
+| shoulder_angle, stroke_speed, coil_ratio | none, so no cue |
+
+Source: three coaches' forehand drives filmed from the side in public lessons, 43 strokes, MediaPipe-lite poses. Every coach weighs the same: mean of the coach means ± 2 × √(mean within-coach variance + variance between coach means). A topspin lesson, the lesson clip of the removed drill and the owner's own recordings are not used.
+
+Per coach, mean ± SD:
+
+| lesson | strokes | knee | lean | elbow wind-up | elbow work | shoulder | elbow at finish |
+|---|---|---|---|---|---|---|---|
+| `GLDK9kKicGc` | 10 | 130 ± 9 | 14 ± 3 | 172 ± 3 | 66 ± 7 | 58 ± 15 | 106 ± 6 |
+| `EmYKJLEgSxE` | 9 | 129 ± 3 | 22 ± 2 | 166 ± 9 | 63 ± 9 | 65 ± 5 | 103 ± 2 |
+| `lLsepKnpWOE` | 24 | 116 ± 11 | 16 ± 4 | 166 ± 5 | 56 ± 7 | 87 ± 16 | 110 ± 5 |
+
+Tested with one coach left out: 32 of 43 strokes clean (10/10, 7/9, 15/24; the misses of the last one are its deeper knee). The shoulder is left out because the coaches differ by about 30°.
+
+The knee band is wide on purpose: all 9 deliberate leg faults of the owner's recordings are outside it (`WholeStrokeStanceFixtureTest`). The owner's own strokes against this norm give 3 of 93 clean (elbow at the finish 71–91°): they are topspin, a different stroke, not a fault.
+
+Provisional: three people, no recordings with arm mistakes, no phone run.
