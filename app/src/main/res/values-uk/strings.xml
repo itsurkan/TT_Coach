@@ -916,7 +916,7 @@
     <string name="live_coach_message">Тримай у кадрі все тіло й продовжуй грати — я підкажу щодо техніки на ходу.</string>
     <string name="live_realtime_feedback">Фідбек у реальному часі</string>
     <string name="live_flagged_count">Підказок: %1$d</string>
-    <string name="live_excluded_count">Пропущено рухів: %1$d — камера не збоку</string>
+    <string name="live_excluded_count">Пропущено рухів: %1$d (погано видно удар)</string>
     <string name="live_stroke_snapshot_title">Схема удару</string>
     <string name="live_fb_wrist_angle">Кут зап\'ястя</string>
     <string name="live_fb_body_rotation">Скрутка</string>
@@ -1006,9 +1006,17 @@
     <string name="settings_calibration_section_title">Калібрування</string>
     <string name="settings_recalibrate_title">Перекалібрувати форхенд</string>
     <string name="settings_recalibrate_desc">Перезапишіть еталонну техніку, яка використовується для підказок під час тренування.</string>
-    <string name="placement_prompt_title">Станьте боком до камери</string>
-    <string name="placement_prompt_hint">Поставте телефон на рівні стегон, перпендикулярно до лінії удару.</string>
+    <string name="placement_prompt_title">Поставте телефон збоку або спереду</string>
+    <string name="placement_prompt_hint">Найкраще збоку: лише звідти видно роботу ліктя й колін. Усе тіло має бути в кадрі.</string>
     <string name="placement_start_anyway">Почати все одно</string>
-    <string name="placement_banner_turn">Стань боком до камери</string>
-    <string name="placement_spoken_turn">Стань боком до камери</string>
+    <string name="placement_view_side">Камера збоку: усі підказки</string>
+    <string name="placement_view_front45">Камера під кутом: рука, замах і нахил</string>
+    <string name="placement_view_front">Камера спереду: лише рука</string>
+    <string name="placement_view_behind">Камера ззаду: підказок немає. Поставте телефон збоку</string>
+    <string name="placement_view_unclear">Не видно, з якого боку камера. Станьте боком до телефона</string>
+    <string name="placement_view_no_drill_cues">Звідси для цієї вправи підказок немає. Поставте телефон збоку</string>
+    <string name="placement_learning">Запамʼятовую ваш рух: %1$d з %2$d</string>
+    <string name="placement_spoken_behind">Погано видно удар. Поставте телефон збоку</string>
+    <string name="placement_spoken_learn">Зробіть шість звичайних ударів</string>
+    <string name="placement_spoken_ready">Готово, тепер підказую</string>
 </resources>

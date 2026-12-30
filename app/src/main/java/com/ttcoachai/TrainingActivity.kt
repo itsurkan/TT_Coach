@@ -25,6 +25,7 @@ import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.DrillFocus
 import com.ttcoachai.shared.drill.MovementProfile
+import com.ttcoachai.shared.drill.ViewStatus
 import com.ttcoachai.shared.drill.BandBaselineSynthesizer
 import com.ttcoachai.shared.drill.ShippedBaselines
 import com.ttcoachai.ui.REFERENCE_STANDARD
@@ -248,16 +249,19 @@ class TrainingActivity : BaseActivity() {
             hipTravelMaxTorso = profile.hipTravelMaxTorso,
             postureSampling = profile.postureSampling,
             onUiUpdate = { uiController.updateStats() },
-            metricBands = filteredBands
+            metricBands = filteredBands,
+            cueKeyAllowed = { DrillFocus.allows(it, focusKeys) }
         )
         controller.placementListener = object : LiveTrainingController.PlacementListener {
-            override fun onPlacementChanged(state: com.ttcoachai.shared.drill.PlacementState) {
-                // Banner only mid-session (after the gate opened); pre-gate the prompt panel covers it.
+            override fun onViewChanged(status: ViewStatus) {
                 if (isFinishing || isDestroyed) return
-                uiController.setPlacementBannerVisible(
-                    controller.isGateStarted && stateManager.isTrainingActive &&
-                        state == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
-                )
+                uiController.setPlacementView(status, controller.hasNoCues(status))
+                updatePlacementBanner()
+            }
+
+            override fun onLearningProgress(collected: Int, needed: Int) {
+                if (isFinishing || isDestroyed) return
+                updatePlacementBanner()
             }
 
             override fun onGateStarted() {
@@ -340,11 +344,11 @@ class TrainingActivity : BaseActivity() {
     /** Gate opened while the end-session sheet was showing; start on "Keep training". */
     private var pendingGateStart = false
 
+    /** Banner only mid-session (after the gate opened); pre-gate the prompt panel covers it. */
     private fun updatePlacementBanner() {
         val c = rtmController ?: return
-        uiController.setPlacementBannerVisible(
-            c.isGateStarted && stateManager.isTrainingActive &&
-                c.placementState == com.ttcoachai.shared.drill.PlacementState.NOT_SIDE_ON
+        uiController.setPlacementBanner(
+            c.banner.takeIf { c.isGateStarted && stateManager.isTrainingActive }
         )
     }
 
@@ -358,7 +362,7 @@ class TrainingActivity : BaseActivity() {
     private fun pauseTraining() {
         stateManager.pauseTraining()
         uiController.updateUIForTrainingState(false)
-        uiController.setPlacementBannerVisible(false)
+        uiController.setPlacementBanner(null)
     }
 
     private fun resumeTraining() {

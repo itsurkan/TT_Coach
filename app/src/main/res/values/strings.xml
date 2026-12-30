@@ -1116,7 +1116,7 @@
     <string name="live_coach_message">Frame your whole body and keep rallying — I\'ll flag technique as you go.</string>
     <string name="live_realtime_feedback">Real-time feedback</string>
     <string name="live_flagged_count">%1$d coached</string>
-    <string name="live_excluded_count">%1$d reps ignored — camera not side-on</string>
+    <string name="live_excluded_count">%1$d reps skipped: stroke not clearly visible</string>
     <string name="live_stroke_snapshot_title">Stroke snapshot</string>
     <string name="live_fb_wrist_angle">Wrist angle</string>
     <string name="live_fb_body_rotation">Rotation</string>
@@ -1170,9 +1170,17 @@
     <string name="stat_duration">Duration</string>
     <string name="summary_continue">Continue</string>
     <string name="summary_finish">Finish</string>
-    <string name="placement_prompt_title">Stand side-on to the camera</string>
-    <string name="placement_prompt_hint">Put the phone at hip height, perpendicular to your stroke line.</string>
+    <string name="placement_prompt_title">Set the phone at your side or in front</string>
+    <string name="placement_prompt_hint">Best from the side: only there the app sees your elbow and knees. Your whole body must be in the frame.</string>
     <string name="placement_start_anyway">Start anyway</string>
-    <string name="placement_banner_turn">Turn side-on to the camera</string>
-    <string name="placement_spoken_turn">Turn side-on to the camera</string>
+    <string name="placement_view_side">Camera at the side: all cues</string>
+    <string name="placement_view_front45">Camera at an angle: hand, backswing and lean</string>
+    <string name="placement_view_front">Camera in front: hand only</string>
+    <string name="placement_view_behind">Camera behind you: no cues. Move the phone to your side</string>
+    <string name="placement_view_unclear">Can\'t tell the camera side. Stand side-on to the phone</string>
+    <string name="placement_view_no_drill_cues">This drill gives no cues from here. Move the phone to your side</string>
+    <string name="placement_learning">Learning your stroke: %1$d of %2$d</string>
+    <string name="placement_spoken_behind">I can\'t see your stroke well. Put the phone at your side</string>
+    <string name="placement_spoken_learn">Make six normal strokes</string>
+    <string name="placement_spoken_ready">Ready, now I give cues</string>
 </resources>

@@ -107,6 +107,22 @@ class LiveTrainingControllerTest {
         )
     }
 
+    @Test
+    fun mapMetricToCorrectionType_finishHeight_isFollowThrough() {
+        assertEquals(
+            CorrectionType.FOLLOW_THROUGH,
+            LiveTrainingController.mapMetricToCorrectionType("finish_height")
+        )
+    }
+
+    @Test
+    fun mapMetricToCorrectionType_startHeight_isElbowWindup() {
+        assertEquals(
+            CorrectionType.ELBOW_WINDUP,
+            LiveTrainingController.mapMetricToCorrectionType("start_height")
+        )
+    }
+
     private fun cue(key: String) = com.ttcoachai.shared.drill.FeedbackCue(
         key, com.ttcoachai.shared.drill.CueDirection.TOO_HIGH, 5.0, 2.0,
         com.ttcoachai.shared.drill.MetricPrecisionPolicy.precisionFor(key)
@@ -144,6 +160,18 @@ class LiveTrainingControllerTest {
             null,
             LiveTrainingController.synthesizeAnalysisResult(rep(false, listOf(cue("elbow_work"))))
         )
+    }
+
+    @Test
+    fun synthesizeAnalysisResult_learningRep_isNotScored() {
+        val learning = com.ttcoachai.shared.drill.SamePlaceNorm.Result.Learning(3, 6)
+        assertEquals(null, LiveTrainingController.synthesizeAnalysisResult(rep().copy(learning = learning)))
+    }
+
+    @Test
+    fun synthesizeAnalysisResult_handHeightCue_scoresZero() {
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("finish_height"))))!!
+        assertEquals(0f, result.overallScore, 0.001f)
     }
 
     @Test

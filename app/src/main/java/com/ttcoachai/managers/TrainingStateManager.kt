@@ -196,7 +196,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
         repPoseHistory[repPoseHistory.lastIndex] = last.copy(flaggedTypes = last.flaggedTypes + type)
     }
 
-    /** Tallies a rep that was EXCLUDED (camera not side-on): not scored, no capture. */
+    /** Tallies a rep that was EXCLUDED (stroke not clearly visible): not scored, no capture. */
     fun addExcludedRep() = synchronized(lock) { excludedReps++ }
 
     fun getExcludedReps(): Int = synchronized(lock) { excludedReps }

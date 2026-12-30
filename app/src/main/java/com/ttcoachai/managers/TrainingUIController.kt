@@ -11,7 +11,9 @@ import com.ttcoachai.R
 import com.ttcoachai.TrainingActivity
 import com.ttcoachai.adapters.FeedbackListAdapter
 import com.ttcoachai.databinding.ActivityTrainingBinding
+import com.ttcoachai.pose.ViewGuide
 import com.ttcoachai.shared.drill.FeedbackLang
+import com.ttcoachai.shared.drill.ViewStatus
 import com.ttcoachai.shared.feedback.LiveFeedbackCatalog
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.CorrectionTypeAvailability
@@ -54,9 +56,33 @@ class TrainingUIController(
         binding.placementPromptPanel.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
-    /** Compact mid-session "turn side-on" banner. */
-    fun setPlacementBannerVisible(visible: Boolean) {
-        binding.placementBanner.visibility = if (visible) View.VISIBLE else View.GONE
+    /** Found camera side inside the prompt card; hidden while nothing is known. */
+    fun setPlacementView(status: ViewStatus, noCues: Boolean) {
+        val textRes = if (noCues) noCuesTextRes(status) else when (status) {
+            ViewStatus.SIDE -> R.string.placement_view_side
+            ViewStatus.FRONT_45 -> R.string.placement_view_front45
+            ViewStatus.FRONT -> R.string.placement_view_front
+            else -> null
+        }
+        textRes?.let { binding.placementPromptView.setText(it) }
+        binding.placementPromptView.visibility = if (textRes != null) View.VISIBLE else View.GONE
+    }
+
+    /** Compact mid-session banner; null hides it. */
+    internal fun setPlacementBanner(banner: ViewGuide.Banner?) {
+        binding.placementBanner.text = when (banner) {
+            null -> null
+            is ViewGuide.Banner.NoCues -> activity.getString(noCuesTextRes(banner.status))
+            is ViewGuide.Banner.Learning ->
+                activity.getString(R.string.placement_learning, banner.collected, banner.needed)
+        }
+        binding.placementBanner.visibility = if (banner != null) View.VISIBLE else View.GONE
+    }
+
+    private fun noCuesTextRes(status: ViewStatus): Int = when (status) {
+        ViewStatus.BEHIND -> R.string.placement_view_behind
+        ViewStatus.UNCLEAR -> R.string.placement_view_unclear
+        else -> R.string.placement_view_no_drill_cues
     }
 
     fun setOnPlacementStartAnyway(onClick: () -> Unit) {
