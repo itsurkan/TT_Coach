@@ -131,4 +131,31 @@ class ViewPlacementTrackerTest {
         assertEquals(CameraView.SIDE, tracker.onStroke(null))
         assertEquals(CameraView.FRONT_45, tracker.onStroke(36f))
     }
+
+    @Test fun doesNotStartFromAViewWithoutCuesUntilItHasCuesOrIsBypassed() {
+        var frontCues = false
+        fun tracker() = ViewPlacementTracker(aspectRatio = 1f, handedness = Handedness.RIGHT) {
+            it != CameraView.FRONT || frontCues
+        }
+        var t = 0L
+        fun ViewPlacementTracker.feedFront(durationMs: Long) = repeat((durationMs / 100L).toInt()) {
+            onFrame(headSkeleton(68f), t)
+            t += 100L
+        }
+        val held = tracker()
+        held.feedFront(6000L)
+        assertEquals(ViewStatus.FRONT, held.status)
+        assertFalse(held.isStarted)
+        assertFalse(held.allowsFeedback)
+        val bypassed = tracker()
+        bypassed.bypass()
+        assertTrue(bypassed.isStarted)
+
+        frontCues = true
+        assertTrue(held.allowsFeedback)
+        held.feedFront(1000L)
+        assertFalse(held.isStarted, "the hold starts when the view gets cues")
+        held.feedFront(1000L)
+        assertTrue(held.isStarted)
+    }
 }

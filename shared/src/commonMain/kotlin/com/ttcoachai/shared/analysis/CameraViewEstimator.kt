@@ -58,6 +58,8 @@ object CameraViewEstimator {
     /** Below this the nose does not tell which side of the player the camera is on. */
     private const val MIN_PROFILE_FORWARD = 0.3f
     private const val MIN_TORSO_LEN = 1e-3f
+    /** Fewest usable frames a short stroke window may be read from. */
+    private const val MIN_SPARSE_SAMPLES = 3
     private const val RAD_TO_DEG = (180.0 / PI).toFloat()
 
     fun viewSample(
@@ -104,7 +106,10 @@ object CameraViewEstimator {
         return maxOf(chestDeg, headDeg)
     }
 
-    /** Angle over the frames from [lookbackMs] before the stroke to the stroke end. */
+    /**
+     * Angle over the frames from [lookbackMs] before the stroke to the stroke end. Null with fewer
+     * usable frames than two thirds of the window (rounded up, at least 3), capped at [minSamples].
+     */
     fun estimateForStroke(
         frames: List<PoseFrame2D>,
         stroke: Stroke2D,
@@ -115,11 +120,11 @@ object CameraViewEstimator {
     ): Float? {
         val from = frames[stroke.startFrame].timestampMs - lookbackMs
         val until = frames[stroke.endFrame].timestampMs
-        val samples = frames.asSequence()
-            .filter { it.timestampMs in from..until }
-            .mapNotNull { viewSample(it.keypoints, aspectRatio) }
-            .toList()
-        return if (samples.size < minSamples) null else angleDeg(samples, handedness)
+        val window = frames.filter { it.timestampMs in from..until }
+        val samples = window.mapNotNull { viewSample(it.keypoints, aspectRatio) }
+        // A slow pose model gives few frames per stroke, so a missed detection or two is tolerated.
+        val needed = minOf(minSamples, maxOf(MIN_SPARSE_SAMPLES, (2 * window.size + 2) / 3))
+        return if (samples.size < needed) null else angleDeg(samples, handedness)
     }
 
     fun classify(angleDeg: Float): CameraView = when {

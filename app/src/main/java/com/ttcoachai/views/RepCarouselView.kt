@@ -57,6 +57,7 @@ class RepCarouselView @JvmOverloads constructor(
         val end: List<Landmark3D>,
         val flagged: Boolean,
         val highlight: CorrectionType,
+        val showAngle: Boolean,
     )
 
     private val recyclerView: RecyclerView
@@ -119,6 +120,7 @@ class RepCarouselView @JvmOverloads constructor(
                 end = Coco17ToLandmark3D.map(capture.end),
                 flagged = flagged,
                 highlight = effectiveHighlight,
+                showAngle = capture.anglesAreTrue,
             )
         }
 
@@ -201,8 +203,8 @@ class RepCarouselView @JvmOverloads constructor(
 
         override fun onBindViewHolder(holder: PageViewHolder, position: Int) {
             val page = pages[position]
-            holder.poseStart.setSnapshot(page.start, page.highlight)
-            holder.poseEnd.setSnapshot(page.end, page.highlight)
+            holder.poseStart.setSnapshot(page.start, page.highlight, page.showAngle)
+            holder.poseEnd.setSnapshot(page.end, page.highlight, page.showAngle)
         }
 
         override fun getItemCount(): Int = pages.size

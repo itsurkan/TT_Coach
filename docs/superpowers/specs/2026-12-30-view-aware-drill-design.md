@@ -74,11 +74,13 @@ The pieces:
   because the player may still be walking into position. Two strokes in a row that fit it confirm
   it. A confirmed side is re-checked all the time and changes only on a stroke, when the window has
   pointed elsewhere for at least 4 s and this stroke and the previous one both fit the new side.
-  Turning to the phone or picking up balls changes nothing.
+  Turning to the phone or picking up balls changes nothing. A confirmed side the drill has no cues
+  for (always the case behind) has nothing to protect: it follows the window at once.
 - **`ViewPlacementTracker`**: the monitor and the start gate. The session does not start by itself
-  from behind.
+  from any side the drill has no cues for.
 - **Per-stroke check**: the stroke's own angle must fit the side (slack 5 deg at the -10 and 10 deg
-  bounds, 10 deg at 50), else the stroke is not judged.
+  bounds, 10 deg at 50), else the stroke is not judged. On a slow pose model fewer frames are
+  enough for that angle; from the side, a stroke without one falls back to the yaw check.
 - **`HandHeightMetrics`**: `finish_height` and `start_height` in torso lengths. They are not in
   `ALL_KEYS`, so personal baselines do not change.
 - **`ViewCuePolicy`** tolerances: finish height and start height 0.20 and 0.25 torso lengths,

@@ -13,14 +13,21 @@ import com.ttcoachai.shared.models.Keypoint2D
  * Provisional (at first): [view] follows the window at once, as soon as the angle no longer fits.
  * The first seconds are often wrong because the player is still walking into position.
  *
- * Confirmed (from two strokes in a row that fit [view], see [onStroke]): time alone never changes
+ * Confirmed (from two strokes in a row that fit [view], see [onStroke]): a view without cues
+ * ([hasCues]) has nothing to protect, so once the angle no longer fits it, [view] follows the window
+ * at once and is provisional again. For a view with cues, time alone never changes
  * the view, so turning to the phone or picking up balls changes nothing. It changes only on a
  * stroke, when the window has pointed at the same other view for [CANDIDATE_HOLD_MS] without a
  * break and this stroke and the previous one both fit it. While the window is not ready (player
  * left the frame) [view] keeps its last value and the candidate clock resets.
  * Not thread-safe: call from one thread.
  */
-class CameraViewMonitor(private val aspectRatio: Float, private val handedness: Handedness) {
+class CameraViewMonitor(
+    private val aspectRatio: Float,
+    private val handedness: Handedness,
+    /** Whether the drill can cue anything from that view; read on every call. */
+    private val hasCues: (CameraView) -> Boolean = { view -> ViewCuePolicy.hasCues(view) { true } }
+) {
 
     private val timestamps = ArrayDeque<Long>()
     private val samples = ArrayDeque<CameraViewEstimator.ViewSample>()
@@ -58,7 +65,11 @@ class CameraViewMonitor(private val aspectRatio: Float, private val handedness: 
             angle == null -> candidate = null
             current == null -> view = CameraViewEstimator.classify(angle)
             fits(angle, current) -> candidate = null
-            !isConfirmed -> view = CameraViewEstimator.classify(angle)
+            !isConfirmed || !hasCues(current) -> {
+                view = CameraViewEstimator.classify(angle)
+                isConfirmed = false
+                candidate = null
+            }
             else -> offerCandidate(CameraViewEstimator.classify(angle), timestampMs)
         }
         return view

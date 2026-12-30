@@ -85,4 +85,40 @@ class SessionHistoryGrouperTest {
         assertEquals(85, kpi.avgAccuracyPercent)
         assertEquals(1.0f, kpi.totalHours, 0.001f)
     }
+
+    private fun unjudged(id: String, startMs: Long, name: String) =
+        session(id, startMs, name, 0f).copy(strokeCount = 0, correctStrokes = 0)
+
+    @Test
+    fun trend_skipsSessionWithNoJudgedStroke() {
+        val sessions = listOf(
+            session("new", now - 1 * dayMs, "Forehand", 0.90f),
+            unjudged("empty", now - 2 * dayMs, "Forehand"),
+            session("old", now - 3 * dayMs, "Forehand", 0.80f)
+        )
+        val rows = SessionHistoryGrouper.group(sessions, now, zone).associateBy { it.session.id }
+        assertEquals(SessionHistoryGrouper.Trend.FLAT, rows["empty"]!!.trend)
+        assertEquals(0, rows["empty"]!!.trendDelta)
+        assertEquals(SessionHistoryGrouper.Trend.UP, rows["new"]!!.trend)
+        assertEquals(10, rows["new"]!!.trendDelta)
+    }
+
+    @Test
+    fun kpi_sessionWithNoJudgedStroke_countsButNotInAverage() {
+        val sessions = listOf(
+            session("a", now - 1 * dayMs, "Forehand", 0.80f, durationSec = 1800),
+            unjudged("empty", now - 2 * dayMs, "Forehand")
+        )
+        val kpi = SessionHistoryGrouper.last30DaysKpi(sessions, now)
+        assertEquals(2, kpi.sessionCount)
+        assertEquals(80, kpi.avgAccuracyPercent)
+        assertEquals((1800 + 600) / 3600f, kpi.totalHours, 0.001f)
+    }
+
+    @Test
+    fun kpi_nothingJudged_averageIsZero() {
+        val kpi = SessionHistoryGrouper.last30DaysKpi(listOf(unjudged("empty", now - dayMs, "Forehand")), now)
+        assertEquals(1, kpi.sessionCount)
+        assertEquals(0, kpi.avgAccuracyPercent)
+    }
 }

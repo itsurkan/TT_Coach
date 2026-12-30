@@ -237,14 +237,15 @@ class TrainingActivity : BaseActivity() {
         mediaManager.setup()
         val profile = MovementProfile.forKey(movementProfile)
         frontLegSession = profile.postureSampling == PostureSampling.WHOLE_STROKE
-        val rules = if (isCalibrationRequired(referenceType)) {
-            profile.compatibleBaselineRules(
-                DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
-            )
+        val focusRules = if (isCalibrationRequired(referenceType)) {
+            DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
         } else {
             emptyList()
         }
+        val rules = profile.compatibleBaselineRules(focusRules)
         val filteredBands = DrillFocus.filterBands(drillBands, focusKeys)
+        // Metrics the drill has a norm for, including baseline rules the profile drops.
+        val normKeys = filteredBands.keys + focusRules.map { it.metricKey }
         Log.i(TAG, "startRtmController: focusKeys=$focusKeys metricBands=${filteredBands.keys}")
         val controller = LiveTrainingController(
             activity = this@TrainingActivity,
@@ -257,7 +258,7 @@ class TrainingActivity : BaseActivity() {
             postureSampling = profile.postureSampling,
             onUiUpdate = { uiController.updateStats() },
             metricBands = filteredBands,
-            cueKeyAllowed = { DrillFocus.allows(it, focusKeys) }
+            cueKeyAllowed = { DrillFocus.mayCue(it, focusKeys, normKeys) }
         )
         controller.placementListener = object : LiveTrainingController.PlacementListener {
             override fun onViewChanged(status: ViewStatus) {

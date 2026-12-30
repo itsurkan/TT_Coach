@@ -61,3 +61,43 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+  # Kotlin default arguments are not exported to Swift, so a signature change in
+  # shared/ can break the iOS app while every JVM test stays green. Type-check it.
+  # The ONNX Runtime Swift package is no longer available from Microsoft, so the
+  # four files that import it are left out and the app is not linked.
+  ios-build:
+    name: iOS app (Swift type check)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build TTCoachShared for the Simulator
+        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain
+
+      # macOS runners ship bash 3.2 (no mapfile); paths under iosApp/ have no spaces.
+      - name: Type-check Swift sources
+        shell: bash
+        run: |
+          files=$(find iosApp/TTCoach -name '*.swift' ! -name '*Tests.swift' | sort |
+            while read -r f; do
+              grep -q '^import OnnxRuntimeBindings' "$f" || echo "$f"
+            done)
+          if [ -z "$files" ]; then
+            echo "No Swift files to type-check" >&2
+            exit 1
+          fi
+          files="$files iosApp/CI/OnnxStubs.swift"
+          printf '%s\n' $files
+          xcrun --sdk iphonesimulator swiftc -typecheck -swift-version 5 \
+            -target arm64-apple-ios16.0-simulator \
+            -F shared/build/bin/iosSimulatorArm64/debugFramework \
+            $files

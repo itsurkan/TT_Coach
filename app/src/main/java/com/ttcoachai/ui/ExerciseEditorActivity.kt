@@ -425,6 +425,7 @@ class ExerciseEditorActivity : BaseActivity() {
             strictnessX = binding.sliderStrictness.value,
             perPhaseTargetsJson = encodeAdvancedTargets(),
             movementProfile = movementProfileForSave(mode, loadedEntity?.movementProfile),
+            sharedCommunityId = sharedCommunityIdForSave(mode, loadedEntity?.sharedCommunityId),
         )
 
         lifecycleScope.launch {

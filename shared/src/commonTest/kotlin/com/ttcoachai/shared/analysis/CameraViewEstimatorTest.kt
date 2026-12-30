@@ -139,10 +139,28 @@ class CameraViewEstimatorTest {
         assertEquals(0f, CameraViewEstimator.estimateForStroke(f, stroke, 1f, Handedness.RIGHT)!!, 0.5f)
     }
 
-    @Test fun strokeEstimateNeedsMinSamples() {
-        val f = frames(5, 100L) { 0f }
-        val stroke = Stroke2D(strokeIndex = 0, startFrame = 0, peakFrame = 2, endFrame = 4, peakSpeed = 1f)
-        assertNull(CameraViewEstimator.estimateForStroke(f, stroke, 1f, Handedness.RIGHT))
-        assertNotNull(CameraViewEstimator.estimateForStroke(f, stroke, 1f, Handedness.RIGHT, minSamples = 5))
+    /** Stroke estimate over [total] frames of which the first [usable] have a torso. */
+    private fun sparseEstimate(total: Int, usable: Int): Float? {
+        val f = List(total) { PoseFrame2D(it, it * 20L, if (it < usable) headSkeleton(0f) else emptyList()) }
+        val stroke = Stroke2D(strokeIndex = 0, startFrame = 0, peakFrame = total / 2, endFrame = total - 1, peakSpeed = 1f)
+        return CameraViewEstimator.estimateForStroke(f, stroke, 1f, Handedness.RIGHT)
+    }
+
+    @Test fun shortStrokeWindowNeedsTwoThirdsOfItsFrames() {
+        assertNotNull(sparseEstimate(total = 6, usable = 5))
+        assertNotNull(sparseEstimate(total = 6, usable = 4))
+        assertNull(sparseEstimate(total = 6, usable = 3))
+        assertNull(sparseEstimate(total = 6, usable = 2))
+    }
+
+    @Test fun tinyStrokeWindowStillNeedsThreeSamples() {
+        assertNotNull(sparseEstimate(total = 3, usable = 3))
+        assertNull(sparseEstimate(total = 3, usable = 2))
+        assertNull(sparseEstimate(total = 2, usable = 2))
+    }
+
+    @Test fun longStrokeWindowNeedsSixSamples() {
+        assertNull(sparseEstimate(total = 45, usable = 5))
+        assertNotNull(sparseEstimate(total = 45, usable = 6))
     }
 }

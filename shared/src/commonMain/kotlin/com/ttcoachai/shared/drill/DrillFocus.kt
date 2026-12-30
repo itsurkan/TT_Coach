@@ -59,6 +59,14 @@ object DrillFocus {
     }
 
     /**
+     * [allows], and the drill has a norm for [metricKey]. [normKeys] = metrics with a band or a
+     * baseline rule; a metric left blank in the editor stays silent from every camera side. Hand
+     * heights have no row of their own, so only the focus decides them.
+     */
+    fun mayCue(metricKey: String, focusKeys: Set<String>, normKeys: Set<String>): Boolean =
+        allows(metricKey, focusKeys) && (metricKey !in DrillMetrics.ALL_KEYS || metricKey in normKeys)
+
+    /**
      * Keeps only the [bands] entries whose key is unlocked by [focusKeys]. Empty [focusKeys]
      * means "no restriction" — [bands] is returned unchanged.
      */

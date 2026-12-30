@@ -120,14 +120,14 @@ object FeedbackExplanationCatalog {
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Elbow at wind-up",
                 whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing. With the phone in front of you it checks how low your hand goes before the stroke.",
-                whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed.",
-                howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball."
+                whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed. A hand that starts too high leaves no room to swing up through the ball.",
+                howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball. If you were told to lower your hand, let the racket drop lower before you swing."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Лікоть на замаху",
                 whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару. Коли телефон стоїть спереду, перевіряється, наскільки низько опускається рука перед ударом.",
-                whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості.",
-                howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч."
+                whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості. Якщо рука стартує зависоко, немає місця для руху вгору крізь м'яч.",
+                howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч. Якщо тобі сказали опустити руку, опусти ракетку нижче, перш ніж бити."
             )
         ),
         CorrectionType.STROKE_SPEED to mapOf(

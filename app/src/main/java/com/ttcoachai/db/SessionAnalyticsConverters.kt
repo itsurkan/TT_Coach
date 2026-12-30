@@ -3,6 +3,7 @@ package com.ttcoachai.db
 import android.util.Log
 import androidx.room.TypeConverter
 import com.ttcoachai.managers.RepPoseCapture
+import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.drill.RepState
 import com.ttcoachai.shared.analysis.FocusArea
 import com.ttcoachai.shared.models.CorrectionType
@@ -129,6 +130,7 @@ object SessionAnalyticsConverters {
                     .put("repNumber", capture.repNumber)
                     .put("generatedTypes", generatedTypes)
                     .apply { capture.verdict?.let { put("verdict", it.name) } }
+                    .apply { capture.cameraView?.let { put("cameraView", it.name) } }
                     .put("start", pointsToJsonArray(capture.start))
                     .put("end", pointsToJsonArray(capture.end))
                     .put("flaggedTypes", flaggedTypes)
@@ -172,7 +174,8 @@ object SessionAnalyticsConverters {
                     end = jsonArrayToPoints(obj.getJSONArray("end")),
                     flaggedTypes = flaggedTypes,
                     generatedTypes = generatedTypes,
-                    verdict = obj.optString("verdict", "").let { v -> RepState.values().firstOrNull { it.name == v } }
+                    verdict = obj.optString("verdict", "").let { v -> RepState.values().firstOrNull { it.name == v } },
+                    cameraView = obj.optString("cameraView", "").let { v -> CameraView.values().firstOrNull { it.name == v } }
                 )
             }
         } catch (e: Exception) {

@@ -191,4 +191,16 @@ class ExerciseEditorLogicTest {
         }
         assertFalse(isWholeStrokeRow("shoulder_angle", "whole_stroke"))
     }
+
+    @Test
+    fun sharedCommunityIdForSave_editKeepsTheLoadedId() {
+        assertEquals("abc", sharedCommunityIdForSave(EditorMode.EDIT, "abc"))
+        assertNull(sharedCommunityIdForSave(EditorMode.EDIT, null))
+    }
+
+    @Test
+    fun sharedCommunityIdForSave_newAndCloneArePrivate() {
+        assertNull(sharedCommunityIdForSave(EditorMode.NEW, "abc"))
+        assertNull(sharedCommunityIdForSave(EditorMode.CLONE, "abc"))
+    }
 }

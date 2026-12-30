@@ -66,4 +66,24 @@ class CalibrationSideViewTest {
         )
         assertIs<CalibrationOutcome.PlacementError>(outcome)
     }
+
+    @Test fun sideViewRefusalAsksForTheCameraAtTheSide() {
+        val error = assertFailsWith<DrillCalibrator.CameraPlacementException> { calibrate(20f, requireSideView = true) }
+        assertEquals(
+            "Only 0 of 5 reps were filmed from the side (need 3) — put the camera at your side and " +
+                "re-record calibration",
+            error.message
+        )
+    }
+
+    @Test fun yawRefusalNamesTheYawLimit() {
+        val error = assertFailsWith<DrillCalibrator.CameraPlacementException> {
+            calibrate(0f, requireSideView = true, yaw = 45f)
+        }
+        assertEquals(
+            "Only 0 of 5 reps had the camera within 30° of the side view (need 3) — " +
+                "reposition the camera and re-record calibration",
+            error.message
+        )
+    }
 }
