@@ -30,4 +30,11 @@ object ViewCuePolicy {
         CameraView.FRONT -> HAND_HEIGHT_RULES
         CameraView.SIDE, CameraView.BEHIND -> emptyMap()
     }
+
+    /** Whether a drill that may cue the keys accepted by [allowed] can say anything from [view]. */
+    fun hasCues(view: CameraView, allowed: (String) -> Boolean): Boolean = when (view) {
+        CameraView.SIDE -> true
+        CameraView.BEHIND -> false
+        CameraView.FRONT_45, CameraView.FRONT -> samePlaceRules(view).keys.any(allowed)
+    }
 }

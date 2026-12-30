@@ -19,7 +19,7 @@ class LiveDrillSessionViewTest {
     private val finish = DrillMetrics.METRIC_FINISH_HEIGHT
 
     /** Torso 0.25, knee about 153 deg. */
-    private fun keypoints(wristX: Float, wristY: Float, headDeg: Float): List<Keypoint2D> {
+    private fun keypoints(wristX: Float, wristY: Float, headDeg: Float, armScore: Float = 1f): List<Keypoint2D> {
         val kp = MutableList(17) { Keypoint2D(0.5f, 0.5f, 1f) }
         putHead(kp, headDeg)
         kp[Coco17.LEFT_SHOULDER] = Keypoint2D(0.49f, 0.30f, 1f)
@@ -29,6 +29,8 @@ class LiveDrillSessionViewTest {
         kp[Coco17.RIGHT_WRIST] = Keypoint2D(wristX, wristY, 1f)
         kp[Coco17.RIGHT_KNEE] = Keypoint2D(0.51f, 0.75f, 1f)
         kp[Coco17.RIGHT_ANKLE] = Keypoint2D(0.41f, 0.95f, 1f)
+        // Elbow too weak for the arm measurements; the wrist still drives stroke detection.
+        kp[Coco17.RIGHT_ELBOW] = kp[Coco17.RIGHT_ELBOW].copy(score = armScore)
         return kp
     }
 
@@ -45,11 +47,11 @@ class LiveDrillSessionViewTest {
     }
 
     /** One drive up to [finishY] and a slow way back, too slow to be a stroke. */
-    private fun Run.stroke(finishY: Float = 0.25f, headDeg: Float = 36f) {
+    private fun Run.stroke(finishY: Float = 0.25f, headDeg: Float = 36f, armScore: Float = 1f) {
         fun feed(progress: Float) {
             val x = 0.50f + 0.22f * progress
             val y = 0.55f + (finishY - 0.55f) * progress
-            spoken += session.onFrame(keypoints(x, y, headDeg), nowMs)
+            spoken += session.onFrame(keypoints(x, y, headDeg, armScore), nowMs)
             nowMs += 100L
         }
         repeat(10) { feed(0f) }
@@ -155,6 +157,33 @@ class LiveDrillSessionViewTest {
         allowed = true
         run.stroke()
         assertEquals(SamePlaceNorm.Result.Learning(1, 6), run.reps.last().learning)
+    }
+
+    @Test fun aDrillWithoutCuesFromThisViewExcludesTheStrokes() {
+        var allowed = false
+        val run = run(view = { CameraView.FRONT_45 }, cueKeyAllowed = { allowed })
+        assertExcluded(run)
+        allowed = true
+        run.stroke()
+        assertEquals(SamePlaceNorm.Result.Learning(1, 6), run.reps.last().learning)
+    }
+
+    @Test fun aStrokeWithNothingMeasuredIsNeitherPraisedNorClean() {
+        // Hand heights only, so hiding the arm leaves nothing to measure.
+        val heights = DrillMetrics.HAND_HEIGHT_KEYS
+        val run = run(view = { CameraView.FRONT_45 }, cueKeyAllowed = { it in heights })
+        run.stroke(armScore = 0.1f) // while learning: not counted
+        assertFalse(run.reps.last().placementOk)
+        assertNull(run.reps.last().learning)
+        repeat(6) { run.stroke() }
+        assertEquals(SamePlaceNorm.Result.Learning(6, 6), run.reps.last().learning)
+
+        run.stroke(armScore = 0.1f) // while judged
+        val rep = run.reps.last()
+        assertFalse(rep.placementOk)
+        assertTrue(rep.cues.isEmpty())
+        assertEquals(RepState.EXCLUDED, classify(rep.placementOk, rep.generatedCues))
+        assertTrue(run.spoken.isEmpty(), "no praise: ${run.spoken}")
     }
 
     @Test fun resetForgetsTheNorm() {

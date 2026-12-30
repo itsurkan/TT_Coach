@@ -275,6 +275,7 @@ class LiveDrillSession(
             return excluded()
         }
         if (view == CameraView.SIDE) return sideRep() to null
+        if (!ViewCuePolicy.hasCues(view, cueKeyAllowed)) return excluded()
 
         // No yaw correction and no drill norm from here: plain aspect, whole-stroke posture.
         val rules = ViewCuePolicy.samePlaceRules(view)
@@ -286,7 +287,11 @@ class LiveDrillSession(
             ).filterKeys { it in rules && cueKeyAllowed(it) }
         val result = samePlaceNorm.offer(view, angle, metrics)
         val cues = (result as? SamePlaceNorm.Result.Judged)?.cues.orEmpty()
-        val rep = RepAnalysis(stroke, metrics, cues, cameraYawDeg = null, placementOk = true)
+        // A stroke with nothing measured is not judged: no praise, not counted as clean.
+        val rep = RepAnalysis(
+            stroke, metrics, cues, cameraYawDeg = null,
+            placementOk = result != SamePlaceNorm.Result.Unmeasured
+        )
         return rep to result as? SamePlaceNorm.Result.Learning
     }
 

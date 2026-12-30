@@ -29,7 +29,8 @@ package com.ttcoachai.shared.drill
  * this pipeline never emits, so its phrases are ported here for
  * completeness/future-proofing but [phraseFor] can never be asked for it via
  * a real [FeedbackCue]). [DrillMetrics.HAND_HEIGHT_KEYS] also have phrases: they are cued from
- * camera sides without a side norm and are not part of [DrillMetrics.ALL_KEYS].
+ * camera sides without a side norm and are not part of [DrillMetrics.ALL_KEYS]. The two
+ * hand-height phrases are not in voiceStyle.ts yet and go there together with their recorded clips.
  */
 object VoicePresetCatalog {
 

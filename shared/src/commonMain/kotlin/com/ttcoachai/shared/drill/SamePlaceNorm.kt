@@ -7,7 +7,9 @@ import kotlin.math.floor
 /**
  * The player's own norm from one camera position: the median of their first [NEEDED] strokes from
  * that view, kept separately per [CameraView]. It means "keep doing your stroke", not "do the
- * lesson's stroke". Not thread-safe: call from one thread.
+ * lesson's stroke". When the same cue comes [REPEATS_TO_DROP] judged strokes in a row, the learnt
+ * strokes were probably not the usual ones, so that view's norm is learnt again.
+ * Not thread-safe: call from one thread.
  */
 class SamePlaceNorm {
 
@@ -15,6 +17,8 @@ class SamePlaceNorm {
         /** This stroke was used to learn the norm and is not judged. */
         data class Learning(val collected: Int, val needed: Int) : Result()
         data class Judged(val cues: List<FeedbackCue>) : Result()
+        /** Nothing to compare or to learn from: the stroke is not judged and not counted. */
+        object Unmeasured : Result()
     }
 
     private class Place {
@@ -24,6 +28,8 @@ class SamePlaceNorm {
         var norm: Map<String, Double>? = null
         var normAngle = 0f
         val recentAngles = mutableListOf<Float>()
+        /** Per metric: the direction cued on the latest strokes that measured it, and how often. */
+        val runs = mutableMapOf<String, Pair<CueDirection, Int>>()
     }
 
     private val places = mutableMapOf<CameraView, Place>()
@@ -40,8 +46,14 @@ class SamePlaceNorm {
                 abs(median(place.recentAngles) - place.normAngle) > MAX_DRIFT_DEG
             if (moved) place = Place().also { places[view] = it }
         }
-        place.norm?.let { return Result.Judged(judge(metrics, it, rules)) }
+        place.norm?.let { norm ->
+            if (norm.keys.none { it in metrics }) return Result.Unmeasured
+            val cues = judge(metrics, norm, rules)
+            if (countRuns(place, norm.keys.filter { it in metrics }, cues)) places.remove(view)
+            return Result.Judged(cues)
+        }
 
+        if (metrics.keys.none { it in rules }) return Result.Unmeasured
         place.strokes += metrics
         place.angles += angleDeg
         val collected = place.strokes.size
@@ -66,6 +78,23 @@ class SamePlaceNorm {
             place.norm = norm
             place.normAngle = median(place.angles)
         }
+    }
+
+    /** True when some metric was cued in the same direction [REPEATS_TO_DROP] times in a row. */
+    private fun countRuns(place: Place, measured: List<String>, cues: List<FeedbackCue>): Boolean {
+        var repeated = false
+        for (key in measured) {
+            val direction = cues.firstOrNull { it.metricKey == key }?.direction
+            if (direction == null) {
+                place.runs.remove(key)
+                continue
+            }
+            val previous = place.runs[key]
+            val count = if (previous?.first == direction) previous.second + 1 else 1
+            place.runs[key] = direction to count
+            if (count >= REPEATS_TO_DROP) repeated = true
+        }
+        return repeated
     }
 
     private fun judge(
@@ -100,5 +129,6 @@ class SamePlaceNorm {
         const val MIN_VALUES = 5
         const val DRIFT_STROKES = 3
         const val MAX_DRIFT_DEG = 15f
+        const val REPEATS_TO_DROP = 8
     }
 }

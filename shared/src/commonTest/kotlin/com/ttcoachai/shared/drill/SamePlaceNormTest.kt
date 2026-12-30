@@ -3,6 +3,7 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.CameraView
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -87,9 +88,67 @@ class SamePlaceNormTest {
     }
 
     @Test fun noUsableMetricStartsAgain() {
-        repeat(5) { norm.offer(CameraView.FRONT, 68f, emptyMap()) }
-        assertEquals(SamePlaceNorm.Result.Learning(6, 6), norm.offer(CameraView.FRONT, 68f, emptyMap()))
+        repeat(5) { norm.offer(CameraView.FRONT, 68f, mapOf(finish to it * 0.5)) }
+        assertEquals(SamePlaceNorm.Result.Learning(6, 6), norm.offer(CameraView.FRONT, 68f, mapOf(finish to 2.5)))
         assertEquals(SamePlaceNorm.Result.Learning(1, 6), norm.offer(CameraView.FRONT, 68f, usual()))
+    }
+
+    private fun lowFinish() = usual() + (finish to -0.4)
+
+    private fun assertNormKept() = assertTrue(judge(usual()).isEmpty())
+
+    private fun assertNormDropped() =
+        assertEquals(SamePlaceNorm.Result.Learning(1, 6), norm.offer(CameraView.FRONT_45, 36f, usual()))
+
+    @Test fun sameCueEightTimesInARowDropsTheNorm() {
+        learn()
+        repeat(8) { assertEquals(listOf(finish), judge(lowFinish()).map { it.metricKey }) }
+        assertNormDropped()
+    }
+
+    @Test fun aStrokeWithoutTheCueBreaksTheRun() {
+        learn()
+        repeat(7) { judge(lowFinish()) }
+        judge(usual())
+        repeat(7) { judge(lowFinish()) }
+        assertNormKept()
+    }
+
+    @Test fun theOtherDirectionStartsAnotherRun() {
+        learn()
+        repeat(7) { judge(usual() + (lean to 40.0)) }
+        judge(usual() + (lean to 0.0))
+        assertNormKept()
+    }
+
+    @Test fun aStrokeWithoutThatMetricNeitherCountsNorBreaks() {
+        learn()
+        repeat(7) { judge(lowFinish()) }
+        judge(usual() - finish)
+        assertEquals(1, judge(lowFinish()).size)
+        assertNormDropped()
+    }
+
+    @Test fun aStrokeWithNoNormMetricIsUnmeasured() {
+        learn(metrics = mapOf(finish to 0.2))
+        assertEquals(SamePlaceNorm.Result.Unmeasured, norm.offer(CameraView.FRONT_45, 36f, mapOf(lean to 20.0)))
+        assertEquals(SamePlaceNorm.Result.Unmeasured, norm.offer(CameraView.FRONT_45, 36f, emptyMap()))
+        assertTrue(judge(mapOf(finish to 0.2)).isEmpty())
+    }
+
+    @Test fun anUnmeasuredStrokeDoesNotCountTowardsLearning() {
+        assertEquals(SamePlaceNorm.Result.Unmeasured, norm.offer(CameraView.FRONT_45, 36f, emptyMap()))
+        learn()
+    }
+
+    @Test fun cuesAreAvailableOnlyWithAnAllowedKey() {
+        val none: (String) -> Boolean = { false }
+        val leanOnly: (String) -> Boolean = { it == lean }
+        assertTrue(ViewCuePolicy.hasCues(CameraView.SIDE, none))
+        assertFalse(ViewCuePolicy.hasCues(CameraView.BEHIND) { true })
+        assertTrue(ViewCuePolicy.hasCues(CameraView.FRONT_45, leanOnly))
+        assertFalse(ViewCuePolicy.hasCues(CameraView.FRONT, leanOnly))
+        assertFalse(ViewCuePolicy.hasCues(CameraView.FRONT_45, none))
     }
 
     @Test fun movedPhoneDropsTheNorm() {
