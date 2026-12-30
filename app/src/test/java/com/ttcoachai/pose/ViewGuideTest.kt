@@ -25,10 +25,8 @@ class ViewGuideTest {
     }
 
     @Test
-    fun banner_behindAndUnclear_haveNoCues() {
-        for (status in listOf(ViewStatus.BEHIND, ViewStatus.UNCLEAR)) {
-            assertEquals(ViewGuide.Banner.NoCues(status), guide.banner(status))
-        }
+    fun banner_behind_hasNoCues() {
+        assertEquals(ViewGuide.Banner.NoCues(ViewStatus.BEHIND), guide.banner(ViewStatus.BEHIND))
     }
 
     @Test
@@ -64,9 +62,9 @@ class ViewGuideTest {
     @Test
     fun noCuesPrompt_needsAStroke() {
         assertNull(prompt(ViewStatus.BEHIND, 0))
-        assertNull(prompt(ViewStatus.UNCLEAR, 20_000))
-        assertEquals(ViewGuide.Prompt.NO_CUES, missedStroke(ViewStatus.UNCLEAR, 20_100))
-        assertNull(prompt(ViewStatus.UNCLEAR, 40_000))
+        assertNull(prompt(ViewStatus.BEHIND, 20_000))
+        assertEquals(ViewGuide.Prompt.NO_CUES, missedStroke(ViewStatus.BEHIND, 20_100))
+        assertNull(prompt(ViewStatus.BEHIND, 40_000))
     }
 
     @Test
@@ -151,7 +149,7 @@ class ViewGuideTest {
     fun readyPrompt_waitsWhileTheViewHasNoCues() {
         learning(CameraView.FRONT, 6)
         guide.onJudgedRep(CameraView.FRONT)
-        assertNull(prompt(ViewStatus.UNCLEAR))
+        assertNull(prompt(ViewStatus.BEHIND))
         assertEquals(ViewGuide.Prompt.READY, prompt(ViewStatus.FRONT))
     }
 
@@ -163,7 +161,7 @@ class ViewGuideTest {
         }
         assertNull(silent.nextPrompt(ViewStatus.FRONT, true, false, 0))
         silent.onExcludedRep(ViewStatus.FRONT)
-        assertEquals(ViewGuide.Prompt.NO_CUES, silent.nextPrompt(ViewStatus.FRONT, true, false, 100))
+        assertEquals(ViewGuide.Prompt.NO_DRILL_CUES, silent.nextPrompt(ViewStatus.FRONT, true, false, 100))
         assertNull(silent.banner(ViewStatus.SIDE))
     }
 }

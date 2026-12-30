@@ -1177,7 +1177,6 @@
     <string name="placement_view_front45">Camera at an angle: hand, backswing and lean</string>
     <string name="placement_view_front">Camera in front: hand only</string>
     <string name="placement_view_behind">Camera behind you: no cues. Move the phone to your side</string>
-    <string name="placement_view_unclear">Can\'t tell the camera side. Stand side-on to the phone</string>
     <string name="placement_view_no_drill_cues">This drill gives no cues from here. Move the phone to your side</string>
     <string name="placement_learning">Learning your stroke: %1$d of %2$d</string>
     <string name="placement_spoken_behind">I can\'t see your stroke well. Put the phone at your side</string>

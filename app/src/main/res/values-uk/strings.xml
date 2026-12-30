@@ -1013,7 +1013,6 @@
     <string name="placement_view_front45">Камера під кутом: рука, замах і нахил</string>
     <string name="placement_view_front">Камера спереду: лише рука</string>
     <string name="placement_view_behind">Камера ззаду: підказок немає. Поставте телефон збоку</string>
-    <string name="placement_view_unclear">Не видно, з якого боку камера. Станьте боком до телефона</string>
     <string name="placement_view_no_drill_cues">Звідси для цієї вправи підказок немає. Поставте телефон збоку</string>
     <string name="placement_learning">Запамʼятовую ваш рух: %1$d з %2$d</string>
     <string name="placement_spoken_behind">Погано видно удар. Поставте телефон збоку</string>

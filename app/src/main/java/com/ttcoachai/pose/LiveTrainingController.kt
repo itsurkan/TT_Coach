@@ -226,7 +226,7 @@ class LiveTrainingController(
     private fun ensureTracker(): ViewPlacementTracker {
         val current = tracker
         if (current != null && trackerAspectRatio == aspectRatio) return current
-        val fresh = ViewPlacementTracker(aspectRatio)
+        val fresh = ViewPlacementTracker(aspectRatio, handedness)
         if (current?.isStarted == true) fresh.bypass()
         tracker = fresh
         trackerAspectRatio = aspectRatio
@@ -319,6 +319,7 @@ class LiveTrainingController(
         ) ?: return false
         val textRes = when (prompt) {
             ViewGuide.Prompt.NO_CUES -> R.string.placement_spoken_behind
+            ViewGuide.Prompt.NO_DRILL_CUES -> R.string.placement_view_no_drill_cues
             ViewGuide.Prompt.LEARN -> R.string.placement_spoken_learn
             ViewGuide.Prompt.READY -> R.string.placement_spoken_ready
         }
@@ -489,8 +490,8 @@ class LiveTrainingController(
                     },
                     isVoiceBusy = { voiceController?.isBusy() == true }
                 ),
-                // Mid-session guard: UNKNOWN (brief dropout) stays allowed; only BEHIND or
-                // UNCLEAR mutes cues/marks the rep excluded.
+                // Mid-session guard: UNKNOWN (brief dropout) stays allowed; only BEHIND
+                // mutes cues/marks the rep excluded.
                 placementProvider = { ensureTracker().allowsFeedback },
                 // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
                 hipTravelMaxTorso = hipTravelMaxTorso,

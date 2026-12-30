@@ -13,12 +13,13 @@ internal class ViewGuide(
     private val drillHasCues: (CameraView) -> Boolean = { true }
 ) {
     sealed class Banner {
-        /** No cues from [status]: BEHIND, UNCLEAR, or a front view the drill cues nothing from. */
+        /** No cues from [status]: BEHIND, or a front view the drill cues nothing from. */
         data class NoCues(val status: ViewStatus) : Banner()
         data class Learning(val collected: Int, val needed: Int) : Banner()
     }
 
-    enum class Prompt { NO_CUES, LEARN, READY }
+    /** [NO_CUES]: the camera is behind. [NO_DRILL_CUES]: this drill cues nothing from the view. */
+    enum class Prompt { NO_CUES, NO_DRILL_CUES, LEARN, READY }
 
     /** Own-norm progress of one camera side, known only once a stroke was hit from there (the
      *  first seconds often show a player still walking into position). Each spoken line is said
@@ -82,7 +83,8 @@ internal class ViewGuide(
             // A stroke inside the throttle interval is dropped, not saved for later: by then
             // the player may only be walking around.
             noCuesStroke = false
-            return if (noCuesPrompt.shouldFire(nowMs)) Prompt.NO_CUES else null
+            if (!noCuesPrompt.shouldFire(nowMs)) return null
+            return if (status == ViewStatus.BEHIND) Prompt.NO_CUES else Prompt.NO_DRILL_CUES
         }
 
         val place = learningViewOf(status)?.let { places[it] } ?: return null
@@ -102,7 +104,7 @@ internal class ViewGuide(
 
     /** True when the player must move the phone to hear anything. */
     fun hasNoCues(status: ViewStatus): Boolean =
-        status == ViewStatus.BEHIND || status == ViewStatus.UNCLEAR ||
+        status == ViewStatus.BEHIND ||
             frontViewOf(status)?.let { !drillHasCues(it) } == true
 
     /** The camera side of [status] if it is judged against the player's own norm. */

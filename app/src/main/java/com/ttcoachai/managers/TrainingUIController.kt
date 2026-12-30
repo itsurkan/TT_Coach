@@ -81,7 +81,6 @@ class TrainingUIController(
 
     private fun noCuesTextRes(status: ViewStatus): Int = when (status) {
         ViewStatus.BEHIND -> R.string.placement_view_behind
-        ViewStatus.UNCLEAR -> R.string.placement_view_unclear
         else -> R.string.placement_view_no_drill_cues
     }
 
