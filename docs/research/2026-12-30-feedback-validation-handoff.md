@@ -87,21 +87,109 @@ So a stroke within a few degrees of a band edge is not reliably a fault. A 3° d
 
 Keep the rules. [Published work](https://arxiv.org/html/2606.15992) reports 50.56% accuracy for stroke quality on unseen players; there is no labelled data of correct vs faulty amateur strokes; language models do not solve pose or technique judgement.
 
+## Camera angle
+
+Question: is feedback correct when the phone is not exactly side-on, and can the norms be shifted to the camera angle?
+
+Method: MediaPipe world (3D) landmarks of two side-on clips (own clip, lesson clip) rotated to virtual cameras from 75° behind the player to 75° in front, replayed through the production code. Faults (straight legs, deep legs, lean +20/−18°, locked arm, short arm) were built into the 3D skeleton.
+
+Limits: monocular 3D, two people, occlusion not simulated.
+
+One real check (November smoke `run2`, camera really turned about 45° to the front), change versus side-on:
+
+| Metric | Real | Virtual 45° |
+|---|---|---|
+| Knee | +33° | +25..+29° |
+| Lean | −15° | −14..−16° |
+| Shoulder | −30° | −22..−31° |
+| Elbow at wind-up | +5° | +6..+20° |
+| Elbow at finish | −8° | +1..+7° |
+
+1. Within 10° of side-on everything holds.
+2. Good strokes change as below (own / lesson clip). A bent knee looks straight from the front; the finish elbow looks over-closed from behind.
+
+| Camera | Front knee | Lean | Shoulder | Follow-through |
+|---|---|---|---|---|
+| 20° front | +8/+11° | −2/−6° | −5/−7° | |
+| 30° front | +17/+18° | −8/−9° | −16/−12° | |
+| 45° front | +29/+25° | −16/−14° | −31/−22° | |
+| 20° behind | | | | −12/−11° |
+| 30° behind | | | | −25/−22° |
+| 45° behind | | | | −61/−39° |
+
+3. Separation (fault minus good) falls with angle, while per-stroke noise is 2–8°. At 45° the knee cannot be judged even with shifted norms.
+
+| Fault | Side-on | 30° front | 45° front | 60° front |
+|---|---|---|---|---|
+| Straight legs | +45/+28° | +31/+13° | +21/+7° | |
+| Deep legs | −23/−35° | −16/−26° | −8/−13° | |
+| Locked arm (lesson clip) | −28° | | −14° | −11° |
+
+4. **Bug: the app does not notice a camera behind the player.** `CameraAngleEstimator` uses |yaw| (p20), and from behind the shoulders pass through zero during each stroke. At virtual 30–60° behind, 45 of 48 good strokes were criticised (mostly "shorter follow-through"). In real lessons, 6 of 6 shots of one lesson filmed three-quarter from behind were accepted as side-on (app: 6–13°). In front it works: from about 20–30° the app withholds feedback.
+5. A signed estimate fixes detection: chest-to-camera positive (left minus right shoulder x, over 0.9 torso, asin), p20 on the hitting side (p80 if the other side faces the camera).
+   - The same 6 lesson shots read −32..−40°; four side-on shots read +3..+5°.
+   - Virtual: error up to about 12° up to 30°; underestimates at 45° (about 31–36°).
+   - A 3 s window with strokes is within 2° of the full-clip value.
+6. Shifting norms by an angle table learned on one person and tested on the other (pairs are the two test directions):
+
+| Good strokes wrongly criticised, 30° front | Unshifted | Shifted |
+|---|---|---|
+| Knee | 90%/100% | 10%/0% |
+| Lean | 30%/12% | 0%/12% |
+| Shoulder | 70%/38% | 40%/12% |
+
+   - Deep legs named: 0%/25% -> 70%/75%.
+   - Shifting hurts the elbow cues at the front (own clip 20–30% -> 70–90% wrongly criticised), so do not shift them there.
+   - From behind only the follow-through needs the shift (20°: 60%/50% -> 20%/0%).
+
+Proposed rule (by estimated angle, not implemented):
+
+| Off side-on | Behaviour |
+|---|---|
+| Up to 10° | As now |
+| 10–25° | Shift knee, lean, shoulder (front) or follow-through (behind) |
+| Beyond 25°, either way | No feedback; ask to move the phone side-on |
+
+7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already uses the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
+
+## YouTube lesson poses
+
+Poses of 41 of the 58 videos are in draft [PR #6](https://github.com/itsurkan/TT_Coach/pull/6) (branch `claude/practical-tesla-xaipzt`, `data/youtube_poses_2026-12-30/`).
+
+- 669 shots of 4 s or longer; 249 with legs visible (33 videos). Only a few contain continuous side-view forehand drives usable for the app. Views were named by looking at the frames.
+- General drill as shipped: 0 clean strokes of 68 across four coaches' own drives (`lLsepKnpWOE` 35, `EmYKJLEgSxE` 9, `GLDK9kKicGc` 15, lesson clip 9).
+- Lesson drill on the other three coaches: 0 clean of 56.
+
+Norms built from the other coaches, tested on the coach left out:
+
+| Coach left out | Clean strokes | Note |
+|---|---|---|
+| `EmYKJLEgSxE` | 8/8 | |
+| `GLDK9kKicGc` | 8/11 | |
+| `lLsepKnpWOE` | 0/26 | knee 109–119°, deeper than the rest |
+| Rosario | 0/6 | elbow and finish smaller |
+
+- Correct technique differs between coaches by 20–30°, so narrow shared bands produce false cues. Use either wide bands that catch only gross faults, or a personal baseline.
+- `lLsepKnpWOE` is a "4 main mistakes" lesson, but its mistake clips are filmed three-quarter from behind, so the app cannot be checked on them.
+- `_D0FurWO_l0` at 3:11 and 3:33 is topspin, not drive: do not use it for drive norms.
+
 ## Decision pending (owner's)
 
 Move General to the new knee/lean measurement? Recommendation: yes, but only after the phone check of the lesson drill, as a separate PR, dropping the speed band at the same time.
+
+Add the signed camera angle and the rule above? Recommended first step: signed angle plus no feedback beyond 25° either way. Norm shift second, after a real recording at three angles.
 
 ## Video sources
 
 Searched 2026-12-30 on YouTube in 15 languages (Russian, Ukrainian, Spanish, Chinese, Portuguese, German, French, Japanese, Korean, Polish, Vietnamese, Swedish, Italian, Turkish, Czech) and on archive.org in about 25.
 
-- **None of the candidates was analysed:** only titles and descriptions were seen; camera angle unconfirmed.
+- Poses were later extracted for 41 of the 58 (see [YouTube lesson poses](#youtube-lesson-poses)). The "Why" column below comes from titles and descriptions.
 - YouTube's terms forbid downloading without permission, so a file or permission from the author is needed. No copies of the 58 found videos exist on archive.org.
 
 | Lang | Link | Why |
 |---|---|---|
-| ja | https://www.youtube.com/watch?v=_D0FurWO_l0 | Coach Yokoyama, forehand drive form from several angles; first candidate for a new lesson drill |
-| ru | https://www.youtube.com/watch?v=lLsepKnpWOE | 4 amateur mistakes in the forehand drive (Utochkin): does the app name the coach's mistake? |
+| ja | https://www.youtube.com/watch?v=_D0FurWO_l0 | Coach Yokoyama, forehand drive form from several angles; 3:11 and 3:33 are topspin; not for drive norms |
+| ru | https://www.youtube.com/watch?v=lLsepKnpWOE | 4 amateur mistakes in the forehand drive (Utochkin): mistake clips are three-quarter from behind, so this cannot be checked |
 | pt | https://www.youtube.com/watch?v=jlHdkXc-xg8 | Movement-correction practice, forehand and backhand (Nakatani): before/after |
 | zh | https://www.youtube.com/watch?v=ZjaDBk9CKbU | Five tips on leg push and knee bend |
 | zh | https://www.youtube.com/watch?v=QHh2eVhFukc | Ma Long, side view, slow motion; topspin, not drive |
@@ -140,11 +228,12 @@ New lesson drill: bands = mean ± 2 sd of at least 8 clean strokes, no speed/coi
 
 ## Next steps, in order
 
-1. Phone test of the lesson drill with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs; write down what it said in each part.
-2. If normal reps get praise or silence and faults get the right cue, make the General change as its own PR; otherwise fix the lesson drill only.
-3. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
-4. Get files or permission for the candidate lessons and run them.
-5. Before release: permission for the coach's name, or a neutral drill name.
+1. Record 10 normal strokes and 5 with nearly straight legs from three phone positions: side, 30° front, 30° behind (two phones at once is best), then check the shift table on them.
+2. Phone test of the lesson drill with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs; write down what it said in each part.
+3. If normal reps get praise or silence and faults get the right cue, make the General change as its own PR; otherwise fix the lesson drill only.
+4. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
+5. Get the authors' permission before relying on the candidate lessons.
+6. Before release: permission for the coach's name, or a neutral drill name.
 
 ## Known leftovers
 
