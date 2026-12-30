@@ -222,7 +222,7 @@ User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` mi
 
 ## v7: General drill, whole-stroke legs (2026-12-30)
 
-**Correction (same day):** `video_3`, `video_4` and the own clip are forehand **topspin**, not drive (earlier sections call them drive clips). So the General drill is now the forehand topspin drill ("Forehand Topspin"), and this norm is one player's topspin. The drive norm is in [Forehand drive drill](#forehand-drive-drill-2026-12-30).
+**Correction (same day):** `video_3`, `video_4` and the own clip are forehand **topspin**, not drive (earlier sections call them drive clips). So the General drill is now the forehand topspin drill ("Forehand Topspin"), and this norm is one player's topspin. The drive norms are in [Forehand drive drill](#forehand-drive-drill-2026-12-30).
 
 `ShippedBaselines.FOREHAND_PROTOCOL_BANDS`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
 
@@ -257,29 +257,37 @@ Limits: the lean band and partly the knee band were chosen on these same recordi
 
 ## Forehand drive drill (2026-12-30)
 
-`ShippedBaselines.FOREHAND_DRIVE_BANDS`, built-in drill "Forehand Drive". `whole_stroke` profile, standard reference.
+Two built-in drills, each with the norm of its own lessons only: "Forehand Drive, lower arm" (`FOREHAND_DRIVE_LOW_ARM_BANDS`) and "Forehand Drive, higher arm" (`FOREHAND_DRIVE_HIGH_ARM_BANDS`). `whole_stroke` profile, standard reference. The coaches differ by how high the upper arm is at the finish (shoulder angle, hip-shoulder-elbow): two lessons average 54–74°, one 82–103°.
 
-| metric key | band |
-|---|---|
-| elbow_windup (lower-only) | min 154 |
-| elbow_work (lower-only) | min 43 |
-| follow_through_angle_2d | 95–118 |
-| torso_lean (whole stroke) | 8–27 |
-| knee_bend (front leg, whole stroke) | 102–148 |
-| shoulder_angle, stroke_speed, coil_ratio | none, so no cue |
+| metric key | lower arm | higher arm |
+|---|---|---|
+| shoulder_angle | 54–73 | 81–99 |
+| knee_bend (front leg, whole stroke) | 123–134 | 109–122 |
+| follow_through_angle_2d | 98–113 | 104–118 |
+| torso_lean (whole stroke) | 8–29 | 14–21 |
+| elbow_windup (lower-only) | min 153 | min 156 |
+| elbow_work (lower-only) | min 50 | min 43 |
+| stroke_speed, coil_ratio | none, so no cue | none, so no cue |
 
-Source: three coaches' forehand drives filmed from the side in public lessons, 43 strokes, MediaPipe-lite poses. Every coach weighs the same: mean of the coach means ± 2 × √(mean within-coach variance + variance between coach means). A topspin lesson, the lesson clip of the removed drill and the owner's own recordings are not used.
+Source: public lessons filmed from the side, MediaPipe-lite poses.
 
-Per coach, mean ± SD:
+- Lower arm: `GLDK9kKicGc` (9 strokes) and `EmYKJLEgSxE` (9). Mean of the lesson means ± 2 × √(mean within-lesson variance + variance between lesson means).
+- Higher arm: `lLsepKnpWOE` (23 strokes). Mean ± 2 SD.
+- One tracking glitch per group (shoulder 16–17°) was dropped.
+- Links only: the editor of these two drills lists the lessons (`LessonVideos`) and opens them on YouTube. No video is stored or embedded.
 
-| lesson | strokes | knee | lean | elbow wind-up | elbow work | shoulder | elbow at finish |
-|---|---|---|---|---|---|---|---|
-| `GLDK9kKicGc` | 10 | 130 ± 9 | 14 ± 3 | 172 ± 3 | 66 ± 7 | 58 ± 15 | 106 ± 6 |
-| `EmYKJLEgSxE` | 9 | 129 ± 3 | 22 ± 2 | 166 ± 9 | 63 ± 9 | 65 ± 5 | 103 ± 2 |
-| `lLsepKnpWOE` | 24 | 116 ± 11 | 16 ± 4 | 166 ± 5 | 56 ± 7 | 87 ± 16 | 110 ± 5 |
+Check (3° dead zone): the lower-arm norm gives 18/18 clean on its own lessons and 0/23 on the other; the higher-arm norm gives 22/23 on its own and 0/18 on the other two. All 9 deliberate leg faults of the owner's recordings are outside both knee bands (`WholeStrokeStanceFixtureTest`).
 
-Tested with one coach left out: 32 of 43 strokes clean (10/10, 7/9, 15/24; the misses of the last one are its deeper knee). The shoulder is left out because the coaches differ by about 30°.
+Limits:
 
-The knee band is wide on purpose: all 9 deliberate leg faults of the owner's recordings are outside it (`WholeStrokeStanceFixtureTest`). The owner's own strokes against this norm give 3 of 93 clean (elbow at the finish 71–91°): they are topspin, a different stroke, not a fault.
+- The bands are narrow because they are the norm of two people, and of one person.
+- 13 side strokes of five other lessons (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked) pass neither norm.
+- No recordings with arm mistakes, no phone run.
 
-Provisional: three people, no recordings with arm mistakes, no phone run.
+Where the data comes from and where it does not:
+
+- The topspin drill's norm comes only from the owner's recordings `video_3`, `video_4` and one uploaded clip. The 41 lessons with extracted poses were never part of General.
+- Of those 41 lessons only three have enough side-view drives. The rest show other camera sides, too few strokes, topspin or mixed strokes.
+- To widen a group, add new side-view lessons only to the group whose shoulder angle they match.
+
+Pooled fallback: `FOREHAND_DRIVE_BANDS` (all three lessons, 43 strokes: elbow_windup min 154, elbow_work min 43, follow_through 95–118, lean 8–27, knee 102–148, no shoulder). No built-in drill uses it; it is only the default for a drill id with no row, where the technique is unknown.

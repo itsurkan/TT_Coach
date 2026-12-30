@@ -234,16 +234,19 @@ The lean band and partly the knee band were chosen on these same recordings, so 
 
 ## Open idea: drills by stroke type
 
-The owner wants 2–3 more precise drills with narrower ranges. Two are built now: forehand topspin (the General row) and forehand drive (`custom_seed_forehand_drive`, [derivation](../shipped-baseline-derivation.md#forehand-drive-drill-2026-12-30)).
+The owner wants 2–3 more precise drills with narrower ranges. Three are built now: forehand topspin (the General row) and two forehand drives, lower arm and higher arm (`custom_seed_forehand_drive_low`, `_high`, [derivation](../shipped-baseline-derivation.md#forehand-drive-drill-2026-12-30)).
 
 Method: side view; norm = mean ± 2 SD of the other recordings in the group, 3° dead zone, tested on the recording left out.
 
 - The owner's own recordings are forehand topspin, not drive (`video_3` and `video_4` were called drive clips before). The gap at the finish (elbow 71–91° there, 104–110° medians on the coaches' drives) is the difference between the two strokes.
 - So own recordings are not part of the drive norm. Against it they give 3 of 93 clean: a different stroke, not a fault.
 - Drive norm with all six angles, tested on the coach left out: `GLDK9kKicGc` 9/10, `EmYKJLEgSxE` 7/9, `lLsepKnpWOE` 2/24 (shoulder at the finish 89° against 62–65° for the others); 18 of 43 clean, so it failed.
-- Without the shoulder, every coach weighing the same: 32 of 43 clean. This is the built drive norm.
+- Without the shoulder, every coach weighing the same: 32 of 43 clean. This pooled norm mixed two techniques, so it is now only the fallback for an unknown drill.
+- The coaches differ by the shoulder angle at the finish (two lessons 54–74°, one 82–103°), so each group has its own drill and norm: 18/18 and 22/23 clean on their own lessons, 0 on the other group's.
+- The topspin norm comes only from the owner's recordings `video_3`, `video_4` and one uploaded clip; the 41 lessons were never part of General. Only three of the 41 have enough side-view drives; the rest show other camera sides, too few strokes, topspin or mixed strokes.
+- To widen a group, add new side-view lessons only to the group whose shoulder angle they match.
 - The topspin norm is one player's. Topspin lessons show a more open elbow at the finish (`_D0FurWO_l0` about 108, `W1GEi84GG_Q` about 112), so it is not a general topspin norm.
-- The coaches' pooled norm is wide (shoulder 38–113, knee 99–145): types alone do not give narrow ranges, one player's own baseline does. There is one personal baseline (`forehand_drive_rtm`) for both strokes, so it must not be calibrated on one and used for the other.
+- The pooled norm of all coaches is wide (shoulder 38–113, knee 99–145). The two groups are narrow only because they are two people and one person; one player's own baseline is still the better reference. There is one personal baseline (`forehand_drive_rtm`) for both strokes, so it must not be calibrated on one and used for the other.
 - The owner's recordings also split by lean: 33–42 (`video_3`, `video_4`, own clip) vs 14–30 (smokeB_s1, run2). One group's norm applied to the other gives 0 clean. Unknown whether this is technique or camera position, so build no drill on it before new recordings.
 
 Next: record 4–5 club players side-on, drive and topspin separately, with arm mistakes, and do a phone run. Ask the lesson authors before release.
