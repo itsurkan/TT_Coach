@@ -1053,6 +1053,8 @@ It replaced `coil_ratio`, which compared the stroke's start and end frames; in c
 - No recording of real strokes without a turn yet.
 - Hips are not measured, only the shoulders.
 - Only from the side. There is no 45 degree or front rule.
-- No built-in drill has a band yet, so it is silent there. A personal baseline calibrated from now on includes it.
+- The three built-in drills have a minimum (topspin 33, lower arm 17, higher arm 35, [derivation](shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30)); the pooled fallback has none. A personal baseline calibrated from now on includes it.
+- With the phone about 10 to 15 degrees towards the player's front, a player who does not turn looks the same as a 45 degree view, so the app takes the 45 degree view and gives no turn cue: a missed cue, not a false one. About 20 degrees towards the back it takes the view from behind.
+- The lower-arm limit (17) catches only strokes with almost no turn, because its two coaches turn very differently.
 - No phone run.
 **Refs:** `ShoulderTurn`, `CueDeadbands`, `CueSidePolicy`.

@@ -234,7 +234,8 @@ User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` mi
 | elbow_windup (lower-only) | min 150 | unchanged from v5 |
 | elbow_work (lower-only) | min 70 | unchanged from v5 |
 | follow_through_angle_2d | 68.88–88.10 | unchanged from v5 |
-| stroke_speed, coil_ratio | none | no band, so no cue |
+| stroke_speed | none | no band, so no cue |
+| shoulder_turn (lower-only) | min 33 | see [Shoulder turn bands](#shoulder-turn-bands-2026-12-30) |
 
 Lean: the three clips give 33–42, four phone recordings of the same player mostly 17–25. The wide band catches only gross faults.
 
@@ -267,7 +268,8 @@ Two built-in drills, each with the norm of its own lessons only: "Forehand Drive
 | torso_lean (whole stroke) | 8–29 | 14–21 |
 | elbow_windup (lower-only) | min 153 | min 156 |
 | elbow_work (lower-only) | min 50 | min 43 |
-| stroke_speed, coil_ratio | none, so no cue | none, so no cue |
+| shoulder_turn (lower-only) | min 17 | min 35 |
+| stroke_speed | none, so no cue | none, so no cue |
 
 Source: public lessons filmed from the side, MediaPipe-lite poses.
 
@@ -290,4 +292,24 @@ Where the data comes from and where it does not:
 - Of those 41 lessons only three have enough side-view drives. The rest show other camera sides, too few strokes, topspin or mixed strokes.
 - To widen a group, add new side-view lessons only to the group whose shoulder angle they match.
 
-Pooled fallback: `FOREHAND_DRIVE_BANDS` (all three lessons, 43 strokes: elbow_windup min 154, elbow_work min 43, follow_through 95–118, lean 8–27, knee 102–148, no shoulder). No built-in drill uses it; it is only the default for a drill id with no row, where the technique is unknown.
+Pooled fallback: `FOREHAND_DRIVE_BANDS` (all three lessons, 43 strokes: elbow_windup min 154, elbow_work min 43, follow_through 95–118, lean 8–27, knee 102–148, no shoulder, no shoulder_turn). No built-in drill uses it; it is only the default for a drill id with no row, where the technique is unknown.
+
+## Shoulder turn bands (2026-12-30)
+
+`shoulder_turn` ([L-66](DESIGN_LIMITATIONS.md)) is lower-only, so each band is a minimum with an open max. Minimum = mean of the per-clip medians − 2 robust SD, rounded; the SD covers the within-clip MAD × 1.4826 and the spread between clips.
+
+| Drill | Strokes | Clips (median, degrees) | Minimum |
+|---|---|---|---|
+| Forehand Topspin | 34 | three own side clips (48, 50, 62) | 33 |
+| Forehand Drive, lower arm | 18 | `GLDK9kKicGc` (40), `EmYKJLEgSxE` (29) | 17 |
+| Forehand Drive, higher arm | 23 | three side scenes of `lLsepKnpWOE` (53, 54, 51) | 35 |
+| Pooled fallback | | coaches' medians 29, 40, 53 | none |
+
+- Dropped before computing: one non-stroke at the end of `video_4` (the player leaves the frame, 3°) and one stroke with a cut-off finish (20°).
+- The pooled fallback stays silent: the technique is unknown and no single minimum fits all three coaches.
+- Seeding: new installs get the bands. An installed General row gets 33 when it moves to the v7 set; edited bands stay. An existing drive row is not rewritten.
+
+Check:
+
+- On about 190 good side strokes of the owner's recordings and lessons the cue fired 3 times. None of the three was a complete stroke: the player leaving the frame, a finish cut off by the video, a slow arm movement without elbow bend.
+- Simulated strokes from 3D points that finish as usual but do not turn back, phone exactly side-on: cued on every stroke (8 of 8, 6 of 6). With 30% of the usual turn also on every stroke; with 60% on 4 of 9 and 1 of 5.

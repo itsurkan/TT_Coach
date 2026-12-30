@@ -178,7 +178,7 @@ Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 s
 | Stance too narrow | weak | yes | yes | no |
 | Missing torso turn | yes (see below) | no | no | no |
 
-Correction: "no" for the side view was wrong. `shoulder_turn` (backswing to finish, [L-66](../DESIGN_LIMITATIONS.md)) reads 3-4 degrees with the turn removed against 45-54 with it, in simulation. Not yet checked on real strokes without a turn.
+Correction: "no" for the side view was wrong. `shoulder_turn` (backswing to finish, [L-66](../DESIGN_LIMITATIONS.md)) reads 3-4 degrees with the turn removed against 45-54 with it, in simulation. The three built-in drills now have a minimum (topspin 33, lower arm 17, higher arm 35, [derivation](../shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30)). Not yet checked on real strokes without a turn.
 
 Real check, same coach filmed from several sides (4 coaches, 51 strokes from the front or three-quarter front, norm = that coach's own side view):
 
@@ -303,15 +303,16 @@ New drill: bands = mean ± 2 SD of at least 8 clean strokes, no speed/coil bands
 1. Record from the side, 45° in front and straight in front: 8 normal strokes first, then 5 each of low finish, hand not lowered, nearly straight legs. Expected: from the front the first two are named, legs only from the side.
 2. Phone test of General with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs, then legs out of the picture; write down what it said in each part. Also walk through the start from each side, including behind.
 3. If normal strokes get praise or silence and faults get the right cue, the change is confirmed; otherwise fix the bands.
-4. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
-5. Get the authors' permission before relying on the candidate lessons.
-6. Then decide on drills by stroke type (see [Open idea](#open-idea-drills-by-stroke-type)).
+4. Record from the side 10 normal strokes and 10 without body turn: the turn cue should stay silent on the first and speak on the second.
+5. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
+6. Get the authors' permission before relying on the candidate lessons.
+7. Then decide on drills by stroke type (see [Open idea](#open-idea-drills-by-stroke-type)).
 
 ## Known leftovers
 
 - A foot hidden behind the table that MediaPipe guesses inside the picture (score above 0.3) is not noticed.
 - Editing a published drill drops `sharedCommunityId` (older bug).
-- The wrist-speed and coil metrics are unchanged.
+- The wrist-speed metric is unchanged; the coil ratio was replaced by the shoulder turn (L-66).
 - Test failures seen only in the cloud container (3 Robolectric downloads, 1 from running as root) all pass in CI.
 - The viewer's voice presets and recorded clips lack the two new phrases (hand finishes too low, hand not lowered); the app reads them with TTS.
 - The six new "keep the elbow open" phrases (finish elbow too folded) have no recorded clips; the app reads them with TTS. The old "finish higher" clips are unused but kept.
