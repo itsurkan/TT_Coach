@@ -1025,3 +1025,12 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Sharing to Community Drills is hidden for `whole_stroke` drills because the profile is not in the community schema (bands without the profile would cue wrongly).
 - No device run yet.
 **Refs:** `MovementProfile`, `SeededDrillsPolicy`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (lesson drill section).
+
+### L-65 · View-aware forehand drill: own norm at 45° and front, head-based view — `OPEN`
+- At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.
+- Tolerances were chosen on the same lesson scenes they were checked on.
+- The view comes from the head: a head turned to the phone reads as "in front".
+- The start can lock on a wrong view for about 4 s.
+- Forehand/backhand, a high or tilted camera and a camera on the non-hitting side are not checked.
+- No phone run.
+**Refs:** `CameraViewEstimator`, `SamePlaceNorm`, `ViewCuePolicy`; [spec](superpowers/specs/2026-12-30-view-aware-drill-design.md).

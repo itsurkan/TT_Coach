@@ -283,7 +283,7 @@ field-proven.
 Device smoke test (`Videos/smoke_2026-11-22/`, git-ignored) drove a batch of fixes; all logic in `shared/commonMain`.
 - **Duplicate live reps (L-55):** `LiveDrillSession` dedup is interval-based (`peakTs <= emittedUntilMs`) — `0547235`, `1ce657e`.
 - **Yaw gate unpinned (L-25):** live path passes `cameraYawDeg = null`; post-turn reps now `placementOk=false` (one-rep lag parked) — `783cadb`, `382e576`.
-- **Camera placement monitor (L-56):** `CameraPlacementMonitor` (2500 ms window, ready at >=8 valid-yaw frames spanning >=1500 ms, p20, enter >20°, return <15°) + `PlacementGate` (start after 1500 ms side-on or "Start anyway"; mid-session NOT_SIDE_ON → rep excluded, cues suppressed, banner + throttled spoken prompt). Thresholds PROVISIONAL (one subject) — `848513e`, `37fc971`, `70c3671`, `2739c02`.
+- **Camera placement monitor (L-56):** `CameraPlacementMonitor` (2500 ms window, ready at >=8 valid-yaw frames spanning >=1500 ms, p20, enter >20°, return <15°) + `PlacementGate` (start after 1500 ms side-on or "Start anyway"; mid-session NOT_SIDE_ON → rep excluded, cues suppressed, banner + throttled spoken prompt; superseded 2026-12-30, see "View-aware forehand drill"). Thresholds PROVISIONAL (one subject) — `848513e`, `37fc971`, `70c3671`, `2739c02`.
 - **Review stats (L-57):** reps are EXCLUDED/CLEAN/FLAGGED; accuracy = clean/(clean+flagged); "Coached N" — `d863370`, `e6ed7cb`, `2211fdc`.
 - **Defaults (L-43/L-49):** σ-carrier `BandBaselineSynthesizer.fromBands` (`7e7d013`); protocol bands from `video_3`+`video_4` (knee 120–155 user override, data-aligned; was 130–160 until `seeded_drills_v4`), `seeded_drills_v2` retires the Andrii drill and per-metric merges the general row; missing drill id → standard + protocol bands (`5fe7dad`, `7c8d53d`, `3779c95`). Derivation: [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md).
 - **Dashboard:** weekly count from the week window, goal from settings, reload on resume, bars = real strokeCount with 10% floor (`507e748`, `3c3e0f6`).
@@ -299,6 +299,15 @@ The 6 angle keys are sampled at **key frames**, not the wrist-speed peak (which 
 ## Lesson drill «Alois Rosario» (2026-12-30)
 
 Second built-in editable drill (`custom_seed_forehand_rosario`, seeded once via `seeded_drills_v6`): "Forehand Drive Alois Rosario" / «Накат Alois Rosario», coach credited in the PingSkills "Forehand Counterhit" lesson. Trains uncalibrated on `ShippedBaselines.FOREHAND_ROSARIO_BANDS` with `movementProfile = "whole_stroke"` (`MovementProfile`): front-leg `knee_bend` and `torso_lean` are whole-stroke medians; in baseline mode the wind-up knee/torso rules are dropped. The General drill keeps wind-up sampling. One clip, one person; limits L-64; derivation in [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md). Build/JVM-verified only — no device smoke. Validation results and next steps: [docs/research/2026-12-30-feedback-validation-handoff.md](docs/research/2026-12-30-feedback-validation-handoff.md).
+
+## View-aware forehand drill (2026-12-30)
+
+One drill; `CameraViewEstimator` (head) + `CameraViewMonitor` + `ViewPlacementTracker` (start gate) find the camera side.
+Views: side (drill's norm, all cues); 45° front (own first 6 strokes: hand finish/start height, lean, elbow wind-up);
+front (own strokes: hand heights only); behind (no feedback, asks to move the phone).
+Own norm = `SamePlaceNorm`, allowed cues = `ViewCuePolicy`, hand heights = `HandHeightMetrics`.
+[Spec](docs/superpowers/specs/2026-12-30-view-aware-drill-design.md) · limits: L-65 in [docs/DESIGN_LIMITATIONS.md](docs/DESIGN_LIMITATIONS.md).
+Build/JVM-verified only, no device smoke.
 
 ## Active Technologies
 
@@ -453,6 +462,9 @@ Summarized below to avoid re-reads during UI-wiring work — check here before r
 - **Handedness comes from ONE setting at all 3 live sites** (`SettingsManager.playingHandedness()` → `Handedness.fromPlayingHandRight`, read once at session/calibration start; never hard-code `Handedness.RIGHT` in `app/`), and `TrainingActivity.loadRtmBaseline()` gates the personal baseline on `Handedness.baselineMatches(drillerHandedness, current)` (null/unknown = RIGHT) — a baseline from the other hand re-gates calibration. Standard-mode bands/σ are hand-agnostic.
 - **MediaPipe backend teardown must be serialized onto the analysis executor** at all 3 live sites — the native `close()` racing an in-flight `detect()` is a SIGSEGV hazard. [PoseBackendFactory.kt](app/src/main/java/com/ttcoachai/pose/PoseBackendFactory.kt)
 - **Community Drills rating aggregates are client-trusted** (accepted v1 risk; Firestore rules only constrain field-set + star range), and local-only drill fields (`drillType`, `baselineId`) must never travel to Firestore. [CommunityDrillRepository.kt](app/src/main/java/com/ttcoachai/repository/CommunityDrillRepository.kt)
+- **Side bands must never be used for a 45° or front view**, shifted or not; `SamePlaceNorm` is the only norm there.
+- **`finish_height`/`start_height` are in `DrillMetrics.HAND_HEIGHT_KEYS`**, deliberately not in `ALL_KEYS`.
+- **Learning strokes: pass `isLearning` to `classify`.** It returns `EXCLUDED` for them, but the app counts them neither as clean nor in the excluded tally.
 
 ## Gotchas — frozen legacy pipeline (relevant when build breaks or for Stage 2)
 

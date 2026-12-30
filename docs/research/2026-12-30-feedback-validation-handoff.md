@@ -125,7 +125,7 @@ One real check (November smoke `run2`, camera really turned about 45° to the fr
 | Deep legs | −23/−35° | −16/−26° | −8/−13° | |
 | Locked arm (lesson clip) | −28° | | −14° | −11° |
 
-4. **Bug: the app does not notice a camera behind the player.** `CameraAngleEstimator` uses |yaw| (p20), and from behind the shoulders pass through zero during each stroke. At virtual 30–60° behind, 45 of 48 good strokes were criticised (mostly "shorter follow-through"). In real lessons, 6 of 6 shots of one lesson filmed three-quarter from behind were accepted as side-on (app: 6–13°). In front it works: from about 20–30° the app withholds feedback.
+4. **Bug: the app does not notice a camera behind the player.** `CameraAngleEstimator` uses |yaw| (p20), and from behind the shoulders pass through zero during each stroke. At virtual 30–60° behind, 45 of 48 good strokes were criticised (mostly "shorter follow-through"). In real lessons, 6 of 6 shots of one lesson filmed three-quarter from behind were accepted as side-on (app: 6–13°). In front it works: from about 20–30° the app withholds feedback. This describes the code before the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md).
 5. A signed estimate fixes detection: chest-to-camera positive (left minus right shoulder x, over 0.9 torso, asin), p20 on the hitting side (p80 if the other side faces the camera).
    - The same 6 lesson shots read −32..−40°; four side-on shots read +3..+5°.
    - Virtual: error up to about 12° up to 30°; underestimates at 45° (about 31–36°).
@@ -142,15 +142,13 @@ One real check (November smoke `run2`, camera really turned about 45° to the fr
    - Shifting hurts the elbow cues at the front (own clip 20–30% -> 70–90% wrongly criticised), so do not shift them there.
    - From behind only the follow-through needs the shift (20°: 60%/50% -> 20%/0%).
 
-Proposed rule (by estimated angle, not implemented):
+Proposed rule (by estimated angle, not implemented). **Superseded by the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md):** shifting the drill's angles did not work on coaches filmed from two sides, so the app uses the player's own norm there.
 
 | Off side-on | Behaviour |
 |---|---|
 | Up to 10° | As now |
 | 10–25° | Shift knee, lean, shoulder (front) or follow-through (behind) |
 | Beyond 25°, either way | Only the cues marked yes in [the camera-side table](#what-each-camera-side-can-show); if none, ask to move the phone |
-
-The 10–25° range means changing the current placement gate (enter above 20°, return below 15°, absolute value).
 
 7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already uses the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
 
@@ -162,10 +160,12 @@ Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 s
 - Noise is the real stroke-to-stroke spread in that view. Fault size comes from the two 3D clips with built-in faults seen by a virtual camera.
 - "yes" = the fault moves the number by at least 3 times the noise on both clips, "weak" = 2–3 times, "no" = less.
 
-| Fault and measurement | Side | 45° front | Front (60–75°) | 30–45° behind |
+**Note:** these "yes" marks show only that the fault is visible on two virtual clips. The later check on the same coach filmed from two sides showed that the drill's norms do not carry over from the side to 45° or the front, even shifted, and that hip height does not follow the knee. What the app does now is in the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md).
+
+| Fault and measurement | Side | 45° front | Front (60–75°) | 30–45° behind (not used, too few scenes) |
 |---|---|---|---|---|
 | Legs too straight / too deep: knee angle | yes | no | no | yes |
-| Legs too straight / too deep: hip height over feet / torso length | deep yes, straight weak | yes | yes | deep yes, straight weak |
+| Legs too straight / too deep: hip height over feet / torso length | not usable, see the spec | not usable, see the spec | not usable, see the spec | not usable, see the spec |
 | Torso lean | yes | yes | not reliable (needs a standing reference) | yes |
 | Elbow too bent at wind-up | yes | yes | no | no |
 | Locked elbow (`elbow_work`) | yes | no (1.9) | no | no |
@@ -182,9 +182,8 @@ Real check, same coach filmed from several sides (4 coaches, 51 strokes from the
 
 Limits:
 
-- Forward lean shortens the torso in the image from the front, so hip height / torso then reads as straight legs. A 2-second upright stance at the start gives a fixed scale and removes this.
 - Hand finish height differs between coaches (−0.18 to +0.39), so its norm must be personal or wide.
-- The app does not separate forehand from backhand, and today it refuses to start unless the camera is side-on.
+- The app does not separate forehand from backhand. At the time of this check it refused to start unless the camera looked side-on; for what it does now see the [view-aware drill spec](../superpowers/specs/2026-12-30-view-aware-drill-design.md).
 
 Recommendation: ONE drill that finds the camera side in the first seconds and switches the set of cues, not three drills. Side stays the default advice because only it shows the elbow.
 
@@ -213,8 +212,6 @@ Norms built from the other coaches (without the topspin lesson), tested on the c
 ## Decision pending (owner's)
 
 Move General to the new knee/lean measurement? Recommendation: yes, but only after the phone check of the lesson drill, as a separate PR, dropping the speed band at the same time.
-
-Build the one view-aware drill (camera side detection, cue set per side, hip height and hand height measurements, short standing reference)?
 
 ## Video sources
 
@@ -265,8 +262,8 @@ New lesson drill: bands = mean ± 2 sd of at least 8 clean strokes, no speed/coi
 
 ## Next steps, in order
 
-1. Record 10 normal strokes and 5 with nearly straight legs from three phone positions: side, 30° front, 30° behind (two phones at once is best), then check the shift table on them.
-2. Phone test of the lesson drill with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs; write down what it said in each part.
+1. Record from the side, 45° in front and straight in front: 8 normal strokes first, then 5 each of low finish, hand not lowered, nearly straight legs. Expected: from the front the first two are named, legs only from the side.
+2. Phone test of the lesson drill with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs; write down what it said in each part. Also walk through the start from each side, including behind.
 3. If normal reps get praise or silence and faults get the right cue, make the General change as its own PR; otherwise fix the lesson drill only.
 4. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
 5. Get the authors' permission before relying on the candidate lessons.
@@ -278,3 +275,4 @@ New lesson drill: bands = mean ± 2 sd of at least 8 clean strokes, no speed/coi
 - Editing a published drill drops `sharedCommunityId` (older bug).
 - The wrist-speed and coil metrics are unchanged.
 - Test failures seen only in the cloud container (3 Robolectric downloads, 1 from running as root) all pass in CI.
+- The viewer's voice presets and recorded clips lack the two new phrases (hand finishes too low, hand not lowered); the app reads them with TTS.
