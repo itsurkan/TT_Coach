@@ -1030,6 +1030,7 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Forehand drive drills (public lessons; ask the authors before release): the bands are narrow because "lower arm" is the norm of two people and "higher arm" of one. 13 side strokes of five other lessons (stroke type not checked) pass neither. No recordings with arm mistakes, no phone run.
 - Drive, elbow at wind-up: the minimum (153 lower arm, 156 higher) may be too strict. In other shots of the `EmYKJLEgSxE` lesson, not used for the norm, side-view strokes read 143° and 149°.
 - Of the 41 lessons with extracted poses only three have enough side-view drives; the rest show other camera sides, too few strokes, topspin or mixed strokes. None is part of the topspin norm.
+- The editor of the drive drills links to their lessons on YouTube (links only, no video stored or embedded); a removed or private video leaves a dead link.
 - There is ONE personal baseline (`forehand_drive_rtm`) for both strokes: a baseline calibrated on one stroke must not be used for the other. Per-stroke baselines are not built.
 **Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7).
 

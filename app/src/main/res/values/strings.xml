@@ -1016,6 +1016,8 @@
     <string name="focus_core">Core</string>
     <string name="focus_hips">Hips</string>
     <string name="exercise_editor_active_metrics">Active metrics: %1$s</string>
+    <string name="exercise_editor_lesson_videos_label">Videos this drill is based on</string>
+    <string name="exercise_editor_lesson_video_cd">Watch video: %1$s, %2$s</string>
     <string name="exercise_editor_reference_label">REFERENCE</string>
     <string name="exercise_editor_reference_baseline">My baseline (calibrate to me)</string>
     <string name="exercise_editor_reference_standard">Standard technique</string>

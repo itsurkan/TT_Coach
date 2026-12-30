@@ -303,6 +303,8 @@ The built-in General drill uses `movementProfile = "whole_stroke"`: front-leg `k
 
 **Two strokes, separate drills (correction, same day):** the owner's own recordings (`video_3`, `video_4`, own clips) are forehand **topspin**, not drive. The seeded General row (id unchanged) is now named «Forehand Topspin» / «Топспін справа» (old default names are renamed, a user's name stays); its bands `FOREHAND_PROTOCOL_BANDS` are one player's topspin norm, from `video_3`, `video_4` and one uploaded clip only (no lesson is part of it). The drive has TWO drills, seeded once via `seeded_drills_v8`, because the lessons differ in how high the upper arm is at the finish: `custom_seed_forehand_drive_low` («…, рука нижче», two lessons) and `custom_seed_forehand_drive_high` («…, рука вище», one lesson). Add a new side-view lesson only to the group whose shoulder angle it matches. A drill id with no row gets its built-in bands, else the pooled `FOREHAND_DRIVE_BANDS`. Provisional (L-64); the new "keep the elbow open" phrases have no recorded clips yet (TTS).
 
+The drill editor lists the lessons a drive drill was made from (`LessonVideos` in shared, looked up by `baseTemplate` in `DrillLessonVideos`, so clones keep them): links opened with `ACTION_VIEW` only, no video is stored or embedded.
+
 ## View-aware forehand drill (2026-12-30)
 
 One drill; `CameraViewEstimator` (signed shoulders, head only towards front) + `CameraViewMonitor` + `ViewPlacementTracker`:

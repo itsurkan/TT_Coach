@@ -1,8 +1,10 @@
 package com.ttcoachai.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -13,6 +15,7 @@ import com.ttcoachai.BaseActivity
 import com.ttcoachai.R
 import com.ttcoachai.pose.LiveCalibrationActivity
 import com.ttcoachai.databinding.ActivityExerciseEditorBinding
+import com.ttcoachai.databinding.ItemLessonVideoBinding
 import com.ttcoachai.db.AppDatabase
 import com.ttcoachai.models.CustomDrillEntity
 import com.ttcoachai.pose.LiveDrillActivity
@@ -20,6 +23,7 @@ import com.ttcoachai.repository.CustomDrillRepository
 import com.ttcoachai.repository.PersonalBaselineRepository
 import com.ttcoachai.shared.analysis.BaselineHintBand
 import com.ttcoachai.shared.drill.DrillMetrics
+import com.ttcoachai.util.DrillLessonVideos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -54,6 +58,9 @@ class ExerciseEditorActivity : BaseActivity() {
 
     /** Loaded entity for EDIT (and CLONE-of-custom), kept to preserve baseTemplate/createdAtMs. */
     private var loadedEntity: CustomDrillEntity? = null
+
+    /** True when a recreated editor already had its fields filled: the stored row must not overwrite them. */
+    private var keepRestoredFields = false
 
     /** Guards the reference RadioGroup listener while we programmatically revert a selection. */
     private var suppressReferenceListener = false
@@ -107,14 +114,35 @@ class ExerciseEditorActivity : BaseActivity() {
                 EditorMode.NEW, EditorMode.CLONE -> "${CUSTOM_DRILL_PREFIX}${System.currentTimeMillis()}"
             }
 
+        keepRestoredFields = savedInstanceState?.getBoolean(STATE_FIELDS_BOUND) == true
+        if (keepRestoredFields) {
+            currentReferenceType = savedInstanceState?.getString(STATE_REFERENCE_TYPE) ?: REFERENCE_STANDARD
+        }
+        // Restored by hand: the radio buttons' own restore would fire the listener and start calibration.
+        binding.rbReferenceBaseline.isSaveEnabled = false
+        binding.rbReferenceStandard.isSaveEnabled = false
+
         setupModeChrome()
         wireInteractions()
+        if (savedInstanceState?.getBoolean(STATE_ADVANCED_OPEN) == true) toggleAdvanced()
         loadInitialState()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_WORKING_DRILL_TYPE, workingDrillType)
+        // The primary button is enabled once the fields are bound.
+        outState.putBoolean(STATE_FIELDS_BOUND, binding.btnEditorPrimary.isEnabled || keepRestoredFields)
+        outState.putString(STATE_REFERENCE_TYPE, currentReferenceType)
+        outState.putBoolean(STATE_ADVANCED_OPEN, binding.containerAdvanced.visibility == View.VISIBLE)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        // A NEW drill binds before the widgets are restored, so what mirrors them is read again here.
+        currentFocusKeys = readCheckedFocusKeys()
+        updateActiveMetrics(currentFocusKeys)
+        updateStrictnessLabel(binding.sliderStrictness.value)
     }
 
     // region Mode chrome
@@ -197,8 +225,9 @@ class ExerciseEditorActivity : BaseActivity() {
                     stateForMode(EditorMode.EDIT, base, copySuffix)
                 }
             }
-            bindState(resolved)
+            if (keepRestoredFields) rebindRestoredFields(resolved) else bindState(resolved)
             binding.btnEditorPrimary.isEnabled = true
+            showLessonVideos()
             // Both depend on the profile, known only once the source row is loaded.
             labelWholeStrokeRows()
             loadBaselineHints()
@@ -221,6 +250,40 @@ class ExerciseEditorActivity : BaseActivity() {
         updateStrictnessLabel(state.strictnessX)
 
         decodeAdvancedTargets(state.perPhaseTargetsJson)
+    }
+
+    /** The widgets already hold the player's input; only what is kept outside them is set again. */
+    private fun rebindRestoredFields(stored: EditorState) {
+        currentFocusKeys = readCheckedFocusKeys()
+        updateActiveMetrics(currentFocusKeys)
+        setReferenceChecked(currentReferenceType)
+        currentBaselineId = stored.baselineId
+        updateStrictnessLabel(binding.sliderStrictness.value)
+    }
+
+    private fun showLessonVideos() {
+        val videos = DrillLessonVideos.forDrill(
+            loadedEntity?.baseTemplate ?: baseTemplateExtra,
+            intent.getStringExtra(EXTRA_SOURCE_DRILL_TYPE)
+        )
+        binding.sectionLessonVideos.visibility = if (videos.isEmpty()) View.GONE else View.VISIBLE
+        binding.containerLessonVideos.removeAllViews()
+        for (video in videos) {
+            val row = ItemLessonVideoBinding.inflate(layoutInflater, binding.containerLessonVideos, true)
+            row.tvLessonAuthor.text = video.author
+            row.tvLessonTitle.text = video.title
+            row.root.contentDescription =
+                getString(R.string.exercise_editor_lesson_video_cd, video.author, video.title)
+            row.root.setOnClickListener { openLessonVideo(video.url) }
+        }
+    }
+
+    private fun openLessonVideo(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.subscribe_no_browser_app, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun labelWholeStrokeRows() {
@@ -404,11 +467,8 @@ class ExerciseEditorActivity : BaseActivity() {
             return
         }
 
-        val baseTemplate = when (mode) {
-            EditorMode.NEW -> workingDrillType
-            EditorMode.CLONE -> baseTemplateExtra.ifEmpty { workingDrillType }
-            EditorMode.EDIT -> loadedEntity?.baseTemplate ?: workingDrillType
-        }
+        val baseTemplate =
+            baseTemplateForSave(mode, workingDrillType, baseTemplateExtra, loadedEntity?.baseTemplate)
         val createdAtMs = when (mode) {
             EditorMode.NEW, EditorMode.CLONE -> System.currentTimeMillis()
             EditorMode.EDIT -> loadedEntity?.createdAtMs ?: System.currentTimeMillis()
@@ -447,6 +507,9 @@ class ExerciseEditorActivity : BaseActivity() {
         private const val CUSTOM_DRILL_PREFIX = "custom_"
 
         private const val STATE_WORKING_DRILL_TYPE = "state_working_drill_type"
+        private const val STATE_FIELDS_BOUND = "state_fields_bound"
+        private const val STATE_REFERENCE_TYPE = "state_reference_type"
+        private const val STATE_ADVANCED_OPEN = "state_advanced_open"
 
         fun newIntentNew(ctx: Context): Intent =
             Intent(ctx, ExerciseEditorActivity::class.java)

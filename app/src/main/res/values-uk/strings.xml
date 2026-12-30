@@ -816,6 +816,8 @@
     <string name="focus_core">Корпус</string>
     <string name="focus_hips">Стегна</string>
     <string name="exercise_editor_active_metrics">Активні метрики: %1$s</string>
+    <string name="exercise_editor_lesson_videos_label">Відео, за якими створено вправу</string>
+    <string name="exercise_editor_lesson_video_cd">Переглянути відео: %1$s, %2$s</string>
     <string name="exercise_editor_reference_label">ЕТАЛОН</string>
     <string name="exercise_editor_reference_baseline">Мій базовий рівень (калібрування під мене)</string>
     <string name="exercise_editor_reference_standard">Стандартна техніка</string>

@@ -217,6 +217,29 @@
                     android:textColor="@color/ttc_text_1" />
             </RadioGroup>
 
+            <!-- LESSON VIDEOS: only for drills made from public lessons -->
+            <LinearLayout
+                android:id="@+id/section_lesson_videos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/exercise_editor_lesson_videos_label"
+                    android:textAppearance="@style/TextAppearance.TTC.Eyebrow" />
+
+                <LinearLayout
+                    android:id="@+id/container_lesson_videos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- STRICTNESS -->
             <LinearLayout
                 android:layout_width="match_parent"

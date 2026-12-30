@@ -113,6 +113,14 @@ fun stateForMode(mode: EditorMode, source: EditorState?, copySuffix: String): Ed
         EditorMode.EDIT -> requireNotNull(source) { "source must not be null for EDIT mode" }
     }
 
+/** The template a saved row carries: a clone keeps its source's, an edit keeps its own. */
+fun baseTemplateForSave(mode: EditorMode, drillType: String, extraTemplate: String, loadedTemplate: String?): String =
+    when (mode) {
+        EditorMode.NEW -> drillType
+        EditorMode.CLONE -> extraTemplate.ifEmpty { drillType }
+        EditorMode.EDIT -> loadedTemplate ?: drillType
+    }
+
 /**
  * `movementProfile` to persist: EDIT and CLONE keep the source row's value (null when the source has no row,
  * e.g. a built-in preset); NEW has none. A drill's bands are only valid with the profile they were made for.
