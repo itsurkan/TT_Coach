@@ -10,6 +10,7 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.ttcoachai.R
+import com.ttcoachai.managers.TrainingStateManager
 import com.ttcoachai.shared.feedback.SnapshotGeometry
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.Landmark3D
@@ -115,7 +116,9 @@ class PoseSnapshotView @JvmOverloads constructor(
     fun setSnapshot(frame: List<Landmark3D>, type: CorrectionType) {
         this.frame = frame
         this.type = type
-        this.highlight = SnapshotGeometry.highlightFor(type)
+        this.highlight = SnapshotGeometry.highlightFor(
+            type, TrainingStateManager.getInstance(context).frontLegSession
+        )
         calculateScaleAndOffset()
         invalidate()
     }

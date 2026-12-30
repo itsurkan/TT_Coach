@@ -65,6 +65,8 @@ class TrainingStateManager internal constructor(private val context: Context) {
     private var excludedReps = 0
     private var recordedRepCount = 0
     private var currentFeedbackItems = listOf<FeedbackItem>()
+    /** The session measures the front leg, so stroke snapshots highlight it; cleared by [reset]. */
+    var frontLegSession = false
     var consecutiveGoodStrokes = 0
         private set
     
@@ -288,6 +290,7 @@ class TrainingStateManager internal constructor(private val context: Context) {
         consecutiveGoodStrokes = 0
         excludedReps = 0
         recordedRepCount = 0
+        frontLegSession = false
         startTime = 0
         endTime = 0
         pausedTime = 0

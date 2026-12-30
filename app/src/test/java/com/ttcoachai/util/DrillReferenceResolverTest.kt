@@ -11,33 +11,22 @@ class DrillReferenceResolverTest {
         "knee_bend" to 120.0..160.0
     )
 
+    private fun resolve(present: Boolean, bands: Map<String, ClosedRange<Double>>, profile: String?) =
+        DrillReferenceResolver.resolveDrillSetup(present, bands, profile, shippedDefaults, "whole_stroke")
+
     @Test
-    fun fallsBackToShippedDefaultsWhenReferenceTypeExtraAbsent() {
-        val result = DrillReferenceResolver.resolveMetricBands(
-            referenceTypeExtraPresent = false,
-            parsedBands = parsed,
-            shippedDefaultBands = shippedDefaults
-        )
-        assertEquals(shippedDefaults, result)
+    fun missingRowGetsDefaultBandsTogetherWithTheirProfile() {
+        assertEquals(DrillReferenceResolver.DrillSetup(shippedDefaults, "whole_stroke"), resolve(false, parsed, null))
     }
 
     @Test
-    fun usesParsedBandsAsIsWhenReferenceTypeExtraPresent() {
-        val result = DrillReferenceResolver.resolveMetricBands(
-            referenceTypeExtraPresent = true,
-            parsedBands = parsed,
-            shippedDefaultBands = shippedDefaults
-        )
-        assertEquals(parsed, result)
+    fun existingRowKeepsItsBandsAndProfile() {
+        assertEquals(DrillReferenceResolver.DrillSetup(parsed, "general"), resolve(true, parsed, "general"))
+        assertEquals(DrillReferenceResolver.DrillSetup(parsed, null), resolve(true, parsed, null))
     }
 
     @Test
     fun emptyParsedBandsStaySilentWhenExtraPresent() {
-        val result = DrillReferenceResolver.resolveMetricBands(
-            referenceTypeExtraPresent = true,
-            parsedBands = emptyMap(),
-            shippedDefaultBands = shippedDefaults
-        )
-        assertEquals(emptyMap<String, ClosedRange<Double>>(), result)
+        assertEquals(emptyMap<String, ClosedRange<Double>>(), resolve(true, emptyMap(), null).metricBands)
     }
 }

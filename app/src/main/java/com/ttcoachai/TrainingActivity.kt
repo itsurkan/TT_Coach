@@ -25,6 +25,7 @@ import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.DrillFocus
 import com.ttcoachai.shared.drill.MovementProfile
+import com.ttcoachai.shared.drill.PostureSampling
 import com.ttcoachai.shared.drill.ViewStatus
 import com.ttcoachai.shared.drill.BandBaselineSynthesizer
 import com.ttcoachai.shared.drill.ShippedBaselines
@@ -168,11 +169,8 @@ class TrainingActivity : BaseActivity() {
     private fun decideCameraModeAndStart() {
         lifecycleScope.launch {
             val referenceType = referenceTypeExtra ?: REFERENCE_STANDARD
-            val drillBands = DrillReferenceResolver.resolveMetricBands(
-                referenceTypeExtraPresent = referenceTypeExtra != null,
-                parsedBands = drillMetricBands,
-                shippedDefaultBands = ShippedBaselines.protocolDefaultBands()
-            )
+            val setup = resolveDrillSetup()
+            val drillBands = setup.metricBands
             val baseline: PersonalBaseline? = if (isCalibrationRequired(referenceType)) {
                 val loaded = loadRtmBaseline()
                 // We actually suspended (baseline read) — if the activity has since dropped
@@ -190,7 +188,7 @@ class TrainingActivity : BaseActivity() {
 
             if (isFinishing || isDestroyed) return@launch
 
-            val started = baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)
+            val started = baseline != null && startRtmController(baseline, referenceType, setup.movementProfile, drillBands)
             if (started) {
                 // Training starts when the controller's placement gate opens (onGateStarted).
             } else {
@@ -198,6 +196,14 @@ class TrainingActivity : BaseActivity() {
             }
         }
     }
+
+    private fun resolveDrillSetup() = DrillReferenceResolver.resolveDrillSetup(
+        referenceTypeExtraPresent = referenceTypeExtra != null,
+        parsedBands = drillMetricBands,
+        movementProfileExtra = movementProfile,
+        shippedDefaultBands = ShippedBaselines.protocolDefaultBands(),
+        shippedDefaultProfile = ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE
+    )
 
     private suspend fun loadRtmBaseline(): PersonalBaseline? {
         if (!isForehandRtmEligible(exerciseId)) return null
@@ -230,6 +236,7 @@ class TrainingActivity : BaseActivity() {
     ): Boolean {
         mediaManager.setup()
         val profile = MovementProfile.forKey(movementProfile)
+        frontLegSession = profile.postureSampling == PostureSampling.WHOLE_STROKE
         val rules = if (isCalibrationRequired(referenceType)) {
             profile.compatibleBaselineRules(
                 DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
@@ -307,18 +314,15 @@ class TrainingActivity : BaseActivity() {
      *  screen — no second dialog loop, per the calibration-flow contract. */
     private suspend fun retryAfterCalibration() {
         val referenceType = referenceTypeExtra ?: REFERENCE_STANDARD
-        val drillBands = DrillReferenceResolver.resolveMetricBands(
-            referenceTypeExtraPresent = referenceTypeExtra != null,
-            parsedBands = drillMetricBands,
-            shippedDefaultBands = ShippedBaselines.protocolDefaultBands()
-        )
+        val setup = resolveDrillSetup()
+        val drillBands = setup.metricBands
         val baseline: PersonalBaseline? = if (isCalibrationRequired(referenceType)) {
             loadRtmBaseline()
         } else {
             BandBaselineSynthesizer.fromBands(drillBands)
         }
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        if (baseline != null && startRtmController(baseline, referenceType, movementProfile, drillBands)) {
+        if (baseline != null && startRtmController(baseline, referenceType, setup.movementProfile, drillBands)) {
             // Training starts when the controller's placement gate opens (onGateStarted).
         } else {
             finish()
@@ -341,6 +345,9 @@ class TrainingActivity : BaseActivity() {
         })
     }
 
+    /** True when the running drill measures the front leg (whole-stroke sampling). */
+    private var frontLegSession = false
+
     /** Gate opened while the end-session sheet was showing; start on "Keep training". */
     private var pendingGateStart = false
 
@@ -355,6 +362,8 @@ class TrainingActivity : BaseActivity() {
     private fun startTraining() {
         // The manager is a process-wide singleton: wipe the previous session's counts/captures.
         stateManager.reset()
+        // After reset(), which clears it: snapshots of this session highlight the leg that was measured.
+        stateManager.frontLegSession = frontLegSession
         stateManager.startTraining()
         uiController.updateUIForTrainingState(true)
     }
