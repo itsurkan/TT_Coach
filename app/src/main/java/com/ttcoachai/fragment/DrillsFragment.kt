@@ -451,7 +451,7 @@ class DrillsFragment : Fragment() {
                     putExtra("EXERCISE_ID", exercise.id)
                     putExtra("EXERCISE_NAME", exercise.name)
                     putExtra("PER_PHASE_TARGETS_JSON", entity?.perPhaseTargetsJson ?: "")
-                    // null when the row is gone => TrainingActivity treats the extra as absent => standard + protocolDefaultBands()
+                    // null when the row is gone => TrainingActivity treats the extra as absent => standard + DrillReferenceResolver.defaultBandsFor(id)
                     putExtra("REFERENCE_TYPE", entity?.referenceType)
                     putExtra("MOVEMENT_PROFILE", entity?.movementProfile)
                     putExtra("FOCUS_CSV", entity?.focusCsv ?: "")

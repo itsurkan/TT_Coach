@@ -512,4 +512,88 @@ class SeededDrillsPolicyTest {
         SeededDrillsPolicy.retireRosarioSeed(repo)
         assertEquals(setOf("custom_1700000000"), dao.rows.keys)
     }
+
+    // --- forehand drive drill (seeded_drills_v7) ---
+
+    private val drive = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_BANDS)
+
+    private suspend fun seedDrive(repo: CustomDrillRepository, nowMs: Long = 5000L) =
+        SeededDrillsPolicy.seedDrive(repo, "Forehand Drive", nowMs, PerPhaseTargetsCodec.encode(drive))
+
+    @Test fun driveIsSeededOnceOrIntoAnEmptyTable() {
+        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = false, tableWasEmpty = false))
+        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = false, tableWasEmpty = true))
+        assertTrue(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = true, tableWasEmpty = true))
+        assertFalse(SeededDrillsPolicy.shouldSeedDrive(v7FlagSet = true, tableWasEmpty = false))
+    }
+
+    @Test fun driveRowIsAStandardWholeStrokeDrillWithItsBands() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        seedDrive(CustomDrillRepository(dao))
+        val row = dao.rows.getValue("custom_seed_forehand_drive")
+        assertEquals("Forehand Drive", row.name)
+        assertEquals(row.drillType, row.baseTemplate)
+        assertEquals("standard", row.referenceType)
+        assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
+        assertEquals(5000L, row.createdAtMs)
+        val bands = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
+        assertEquals(drive, bands)
+        assertEquals(95f to 118f, bands.getValue("follow_through_angle_2d"))
+        assertEquals(Float.POSITIVE_INFINITY, bands.getValue("elbow_work").second)
+        assertFalse("shoulder_angle" in bands)
+    }
+
+    /** The list is newest first, so an older stamp keeps General above the new drill. */
+    @Test fun driveRowSortsRightBelowGeneral() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(seedRow("{}").copy(createdAtMs = 3000L))
+        seedDrive(CustomDrillRepository(dao), nowMs = 9000L)
+        assertEquals(2999L, dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_ID).createdAtMs)
+    }
+
+    @Test fun driveSeedingKeepsAnExistingRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(seedRow("{}", SeededDrillsPolicy.SEED_DRIVE_ID).copy(name = "Edited"))
+        seedDrive(CustomDrillRepository(dao))
+        assertEquals("Edited", dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_ID).name)
+    }
+
+    /** Migrations aimed at General alone never touch the new row. */
+    @Test fun generalMigrationsLeaveTheDriveRowAlone() {
+        val row = seedRow(PerPhaseTargetsCodec.encode(drive), SeededDrillsPolicy.SEED_DRIVE_ID)
+        assertTrue(SeededDrillsPolicy.reseedBands(listOf(row), drive, curB).isEmpty())
+        assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).isEmpty())
+    }
+
+    // --- General is the topspin drill: default names are renamed, the player's own name stays ---
+
+    private fun named(name: String, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) =
+        seedRow("{}", id).copy(name = name)
+
+    @Test fun defaultGeneralNamesBecomeTopspin() {
+        for (old in listOf("Forehand Drive General", "Накат справа General")) {
+            val out = SeededDrillsPolicy.renameGeneralToTopspin(listOf(named(old)), "Топспін справа")
+            assertEquals(listOf(named("Топспін справа")), out)
+        }
+    }
+
+    @Test fun ownNamesAndOtherRowsAreNotRenamed() {
+        val rows = listOf(
+            named("My forehand"),
+            named("forehand drive general"),
+            named("Forehand Topspin"),
+            named("Forehand Drive General", "custom_1700000000"),
+        )
+        assertTrue(SeededDrillsPolicy.renameGeneralToTopspin(rows, "Forehand Topspin").isEmpty())
+    }
+
+    @Test fun renameIsSavedOnceAndKeepsTheRestOfTheRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val row = seedRow("{\"knee_bend\":[1,2]}").copy(name = "Forehand Drive General", createdAtMs = 42L)
+        dao.upsert(row)
+        val repo = CustomDrillRepository(dao)
+        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin")
+        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin")
+        assertEquals(row.copy(name = "Forehand Topspin"), dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID))
+    }
 }

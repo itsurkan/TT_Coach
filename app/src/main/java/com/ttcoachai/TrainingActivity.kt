@@ -201,7 +201,7 @@ class TrainingActivity : BaseActivity() {
         referenceTypeExtraPresent = referenceTypeExtra != null,
         parsedBands = drillMetricBands,
         movementProfileExtra = movementProfile,
-        shippedDefaultBands = ShippedBaselines.protocolDefaultBands(),
+        shippedDefaultBands = DrillReferenceResolver.defaultBandsFor(exerciseId),
         shippedDefaultProfile = ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE
     )
 

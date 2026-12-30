@@ -45,6 +45,9 @@ class SettingsManager(context: Context) {
     fun setDrillsSeededV4(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v4", seeded).apply()
     fun isDrillsSeededV5(): Boolean = prefs.getBoolean("seeded_drills_v5", false)
     fun setDrillsSeededV5(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v5", seeded).apply()
+    // v7: the forehand drive drill (v6 is taken: test builds with the removed lesson drill set it)
+    fun isDrillsSeededV7(): Boolean = prefs.getBoolean("seeded_drills_v7", false)
+    fun setDrillsSeededV7(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v7", seeded).apply()
 
     fun getFeedbackVolume(): Int = prefs.getInt("feedback_volume", 80)
     fun setFeedbackVolume(volume: Int) = prefs.edit().putInt("feedback_volume", volume).apply()

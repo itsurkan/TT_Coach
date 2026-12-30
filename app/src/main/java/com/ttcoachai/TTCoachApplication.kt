@@ -162,6 +162,22 @@ class TTCoachApplication : Application() {
                 floats(v6Bands)
             )
             com.ttcoachai.util.SeededDrillsPolicy.retireRosarioSeed(repo)
+            com.ttcoachai.util.SeededDrillsPolicy.renameGeneralToTopspin(
+                repo, getString(R.string.exercise_forehand_general_name)
+            )
+            // After all band migrations, so none of them touches it; existingCount was taken before any seeding.
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedDrive(
+                    settingsManager.isDrillsSeededV7(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedDrive(
+                    repo,
+                    getString(R.string.exercise_forehand_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV7(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

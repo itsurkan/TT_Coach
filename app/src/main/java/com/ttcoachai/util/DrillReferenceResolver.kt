@@ -1,5 +1,7 @@
 package com.ttcoachai.util
 
+import com.ttcoachai.shared.drill.ShippedBaselines
+
 /**
  * Resolves the per-metric reference bands the RTM live path should use, given what the
  * launching intent carried (docs/superpowers/specs/2026-07-27-no-calibration-shipped-baseline-design.md
@@ -16,6 +18,14 @@ object DrillReferenceResolver {
         val metricBands: Map<String, ClosedRange<Double>>,
         val movementProfile: String?
     )
+
+    /**
+     * Default bands for a drill id with no row behind it: the topspin set for General, the forehand drive set
+     * for anything else. Both are sampled with `ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE`.
+     */
+    fun defaultBandsFor(exerciseId: String?): Map<String, ClosedRange<Double>> =
+        if (exerciseId == SeededDrillsPolicy.SEED_GENERAL_ID) ShippedBaselines.protocolDefaultBands()
+        else ShippedBaselines.FOREHAND_DRIVE_BANDS
 
     fun resolveDrillSetup(
         referenceTypeExtraPresent: Boolean,

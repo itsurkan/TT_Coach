@@ -18,6 +18,11 @@ object SeededDrillsPolicy {
     /** The retired lesson drill; the id survives only so [retireRosarioSeed] can delete the row. */
     const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
 
+    const val SEED_DRIVE_ID = "custom_seed_forehand_drive"
+
+    /** Names General was seeded with before it was renamed to the topspin drill. */
+    private val OLD_GENERAL_NAMES = setOf("Forehand Drive General", "Накат справа General")
+
     data class SeedNames(val generalName: String)
 
     /**
@@ -54,6 +59,31 @@ object SeededDrillsPolicy {
             movementProfile = MovementProfile.WHOLE_STROKE,
         ),
     )
+
+    /**
+     * The forehand drive row is added once per install (flag `seeded_drills_v7`), so a deleted row stays deleted,
+     * except into an empty table: the same rule as General ([shouldSeed], L-39).
+     */
+    fun shouldSeedDrive(v7FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v7FlagSet || tableWasEmpty
+
+    /**
+     * Inserts the forehand drive row unless it exists. [perPhaseTargetsJson] must be the encoded
+     * `ShippedBaselines.FOREHAND_DRIVE_BANDS`, valid only with [MovementProfile.WHOLE_STROKE].
+     * The list is newest first, so the row is stamped just before General to sit right below it.
+     */
+    suspend fun seedDrive(repo: CustomDrillRepository, name: String, nowMs: Long, perPhaseTargetsJson: String) {
+        val createdAtMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 1 } ?: nowMs
+        val row = CustomDrillEntity(
+            drillType = SEED_DRIVE_ID,
+            name = name,
+            baseTemplate = SEED_DRIVE_ID,
+            createdAtMs = createdAtMs,
+            referenceType = "standard",
+            perPhaseTargetsJson = perPhaseTargetsJson,
+            movementProfile = MovementProfile.WHOLE_STROKE,
+        )
+        seedMissing(repo, listOf(row))
+    }
 
     /**
      * Idempotent insert: writes only the [entities] whose `drillType` has no existing row —
@@ -241,6 +271,20 @@ object SeededDrillsPolicy {
     ) {
         val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
         for (updated in upgradeGeneralToWholeStroke(rows, newBands, v6Bands)) repo.save(updated)
+    }
+
+    /**
+     * General's norm is the forehand topspin, so a row still carrying an old default name gets [newName];
+     * a name the player chose stays. Returns only the renamed row.
+     */
+    fun renameGeneralToTopspin(existing: List<CustomDrillEntity>, newName: String): List<CustomDrillEntity> =
+        existing
+            .filter { it.drillType == SEED_GENERAL_ID && it.name in OLD_GENERAL_NAMES && it.name != newName }
+            .map { it.copy(name = newName) }
+
+    suspend fun renameGeneralToTopspin(repo: CustomDrillRepository, newName: String) {
+        val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
+        for (updated in renameGeneralToTopspin(rows, newName)) repo.save(updated)
     }
 
     /** Deletes ONLY the retired lesson drill row (even if user-edited). No-op if absent. */

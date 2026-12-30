@@ -29,4 +29,16 @@ class DrillReferenceResolverTest {
     fun emptyParsedBandsStaySilentWhenExtraPresent() {
         assertEquals(emptyMap<String, ClosedRange<Double>>(), resolve(true, emptyMap(), null).metricBands)
     }
+
+    @Test
+    fun missingGeneralRowGetsTheTopspinBandsAnythingElseTheDriveBands() {
+        assertEquals(
+            com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands(),
+            DrillReferenceResolver.defaultBandsFor("custom_seed_forehand_general")
+        )
+        val drive = com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_BANDS
+        for (id in listOf("custom_seed_forehand_drive", "custom_1700000000", "forehand_drive", null)) {
+            assertEquals(id, drive, DrillReferenceResolver.defaultBandsFor(id))
+        }
+    }
 }
