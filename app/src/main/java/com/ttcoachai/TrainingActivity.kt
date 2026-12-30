@@ -271,6 +271,11 @@ class TrainingActivity : BaseActivity() {
                 updatePlacementBanner()
             }
 
+            override fun onLegsChanged() {
+                if (isFinishing || isDestroyed) return
+                updatePlacementBanner()
+            }
+
             override fun onGateStarted() {
                 if (isFinishing || isDestroyed) return
                 uiController.setPlacementPromptVisible(false)
@@ -364,6 +369,7 @@ class TrainingActivity : BaseActivity() {
         stateManager.reset()
         // After reset(), which clears it: snapshots of this session highlight the leg that was measured.
         stateManager.frontLegSession = frontLegSession
+        rtmController?.resetLegsHint()
         stateManager.startTraining()
         uiController.updateUIForTrainingState(true)
     }

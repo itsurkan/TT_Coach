@@ -5,7 +5,8 @@ import com.ttcoachai.shared.drill.ThrottledPrompt
 import com.ttcoachai.shared.drill.ViewStatus
 
 /**
- * What to tell the player about the camera side: the mid-session banner and the spoken prompts.
+ * What to tell the player about the camera (its side, legs out of the picture): the mid-session banner and the
+ * spoken prompts.
  * Pure (no Android), driven by [LiveTrainingController]. Not thread-safe: call from one thread.
  */
 internal class ViewGuide(
@@ -16,10 +17,11 @@ internal class ViewGuide(
         /** No cues from [status]: BEHIND, or a front view the drill cues nothing from. */
         data class NoCues(val status: ViewStatus) : Banner()
         data class Learning(val collected: Int, val needed: Int) : Banner()
+        object LegsNotSeen : Banner()
     }
 
     /** [NO_CUES]: the camera is behind. [NO_DRILL_CUES]: this drill cues nothing from the view. */
-    enum class Prompt { NO_CUES, NO_DRILL_CUES, LEARN, READY }
+    enum class Prompt { NO_CUES, NO_DRILL_CUES, LEARN, READY, LEGS_NOT_SEEN }
 
     /** Own-norm progress of one camera side, known only once a stroke was hit from there (the
      *  first seconds often show a player still walking into position). Each spoken line is said
@@ -38,6 +40,23 @@ internal class ViewGuide(
 
     /** A stroke was hit with no cues possible and the player has not been told yet. */
     private var noCuesStroke = false
+
+    private var legsNotSeen = false
+    private val legsPrompt = ThrottledPrompt(LEGS_INTERVAL_MS)
+
+    /** A stroke was hit with the legs out of the picture and the line is still due for it. */
+    private var legsStroke = false
+
+    /** After every stroke: whether the legs the drill needs are out of the picture. */
+    fun onLegs(notSeen: Boolean) {
+        legsNotSeen = notSeen
+        legsStroke = notSeen
+    }
+
+    fun resetLegs() {
+        onLegs(false)
+        legsPrompt.reset()
+    }
 
     /** A stroke was used to learn the norm of [view]. A count below [needed] after completion
      *  means the norm is being learnt again. */
@@ -64,9 +83,13 @@ internal class ViewGuide(
 
     fun banner(status: ViewStatus): Banner? {
         if (hasNoCues(status)) return Banner.NoCues(status)
-        val place = learningViewOf(status)?.let { places[it] } ?: return null
-        return if (place.learnt) null else Banner.Learning(place.collected, place.needed)
+        learningPlace(status)?.let { return Banner.Learning(it.collected, it.needed) }
+        return if (legsNotSeen) Banner.LegsNotSeen else null
     }
+
+    /** The norm still being learnt at [status], if any. */
+    private fun learningPlace(status: ViewStatus): Place? =
+        learningViewOf(status)?.let { places[it] }?.takeUnless { it.learnt }
 
     /**
      * The line to say now, or null. A returned prompt counts as said: while [voiceBusy] nothing is
@@ -77,7 +100,20 @@ internal class ViewGuide(
             noCuesPrompt.reset()
             noCuesStroke = false
         }
+        if (!trainingActive) legsStroke = false
         if (!trainingActive || voiceBusy) return null
+        val camera = nextCameraPrompt(status, nowMs)
+        // Camera-side hints win; a stroke they cover does not bring the legs line later.
+        if (camera != null || hasNoCues(status) || learningPlace(status) != null) {
+            legsStroke = false
+            return camera
+        }
+        if (!legsStroke) return null
+        legsStroke = false
+        return if (legsPrompt.shouldFire(nowMs)) Prompt.LEGS_NOT_SEEN else null
+    }
+
+    private fun nextCameraPrompt(status: ViewStatus, nowMs: Long): Prompt? {
         if (hasNoCues(status)) {
             if (!noCuesStroke) return null
             // A stroke inside the throttle interval is dropped, not saved for later: by then
@@ -119,5 +155,6 @@ internal class ViewGuide(
 
     private companion object {
         const val NO_CUES_INTERVAL_MS = 8000L
+        const val LEGS_INTERVAL_MS = 30_000L
     }
 }

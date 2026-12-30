@@ -1019,4 +1019,5 @@
     <string name="placement_spoken_behind">Погано видно удар. Поставте телефон збоку</string>
     <string name="placement_spoken_learn">Запамʼятовую ваш удар. Бийте як завжди</string>
     <string name="placement_spoken_ready">Готово, тепер підказую</string>
+    <string name="placement_legs_not_seen">Не видно ніг. Відсуньте телефон далі</string>
 </resources>

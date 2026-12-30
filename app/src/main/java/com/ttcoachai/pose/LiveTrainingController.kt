@@ -45,6 +45,7 @@ import com.ttcoachai.shared.drill.PostureSampling
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
 import com.ttcoachai.R
 import com.ttcoachai.shared.drill.FeedbackLang
+import com.ttcoachai.shared.drill.LegsNotSeenTracker
 import com.ttcoachai.shared.drill.LiveDrillSession
 import com.ttcoachai.shared.drill.LocomotionFilter
 import com.ttcoachai.shared.drill.RepEvent
@@ -107,6 +108,9 @@ class LiveTrainingController(
 
         /** A stroke was used to learn the own-stroke norm; [collected] == [needed] means done. */
         fun onLearningProgress(collected: Int, needed: Int)
+
+        /** The "legs are not in the picture" state changed. */
+        fun onLegsChanged()
 
         /** Fired exactly once, when the start gate opens (usable view held, or [bypass]). The
          *  activity starts the session timer / TrainingStateManager here. */
@@ -184,6 +188,7 @@ class LiveTrainingController(
     var placementListener: PlacementListener? = null
 
     private val guide = ViewGuide(drillHasCues = { ViewCuePolicy.hasCues(it, cueKeyAllowed) })
+    private val legsTracker = LegsNotSeenTracker()
     @Volatile private var released = false
 
     // Camera side + start gate. Touched ONLY on the UI thread (frames are hopped via
@@ -208,6 +213,20 @@ class LiveTrainingController(
 
     /** What the mid-session banner should say now, or null to hide it. */
     internal val banner: ViewGuide.Banner? get() = guide.banner(viewStatus)
+
+    /** Forgets the legs-out-of-picture state; called when training is reset. */
+    fun resetLegsHint() {
+        legsTracker.reset()
+        guide.resetLegs()
+    }
+
+    /** The drill has something to say about the knees and the player has not muted it. */
+    private fun kneeWanted(): Boolean {
+        val knee = DrillMetrics.METRIC_KNEE_BEND
+        return (knee in metricBands || rules.any { it.metricKey == knee }) &&
+            cueKeyAllowed(knee) &&
+            settingsManager.isCorrectionTypeEnabled(CorrectionType.KNEE_BEND)
+    }
 
     /** "Start anyway": opens the gate immediately. UI thread only. */
     fun bypass() {
@@ -306,7 +325,7 @@ class LiveTrainingController(
         placementListener?.onViewChanged(status)
     }
 
-    /** Spoken camera-side prompts (see [ViewGuide]): only after the gate STARTED (the pre-gate
+    /** Spoken camera prompts (see [ViewGuide]): only after the gate STARTED (the pre-gate
      *  panel is enough) and only while training is active — not while paused, with the
      *  end-session sheet open or after stop. UI thread only. */
     private fun maybeSpeakViewPrompt(status: ViewStatus, timestampMs: Long): Boolean {
@@ -322,6 +341,7 @@ class LiveTrainingController(
             ViewGuide.Prompt.NO_DRILL_CUES -> R.string.placement_view_no_drill_cues
             ViewGuide.Prompt.LEARN -> R.string.placement_spoken_learn
             ViewGuide.Prompt.READY -> R.string.placement_spoken_ready
+            ViewGuide.Prompt.LEGS_NOT_SEEN -> R.string.placement_legs_not_seen
         }
         val code = if (coachLang() == FeedbackLang.UA) "uk" else "en"
         val cfg = android.content.res.Configuration(activity.resources.configuration)
@@ -517,6 +537,9 @@ class LiveTrainingController(
                 logRep(rep)
                 // The stroke itself can have confirmed another camera side.
                 notifyViewIfChanged()
+                val legsWereNotSeen = legsTracker.legsNotSeen
+                val legsNotSeen = legsTracker.onRep(rep, kneeWanted())
+                guide.onLegs(legsNotSeen)
                 val learning = rep.learning
                 val view = rep.cameraView
                 if (learning != null && view != null) {
@@ -526,6 +549,7 @@ class LiveTrainingController(
                 } else {
                     recordJudgedRep(rep)
                 }
+                if (legsNotSeen != legsWereNotSeen) placementListener?.onLegsChanged()
             }
             session = current
             sessionCreated = true
@@ -549,11 +573,9 @@ class LiveTrainingController(
                 generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
                 verdict = classify(rep.placementOk, rep.generatedCues)
             )
-            if (view != null) {
-                guide.onJudgedRep(view)
-                // Said now, ahead of this stroke's cue (spoken after onFrame returns).
-                promptSpokenOnRep = maybeSpeakViewPrompt(viewStatus, lastFrameTimestampMs)
-            }
+            if (view != null) guide.onJudgedRep(view)
+            // Said now, ahead of this stroke's cue (spoken after onFrame returns).
+            promptSpokenOnRep = maybeSpeakViewPrompt(viewStatus, lastFrameTimestampMs)
         }
         onUiUpdate()
     }
@@ -658,6 +680,7 @@ class LiveTrainingController(
         voiceController = null
         session = null
         sessionCreated = false
+        resetLegsHint()
         placementListener = null
         tracker = null
         previewView?.let { container.removeView(it) }

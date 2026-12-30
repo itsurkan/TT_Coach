@@ -75,6 +75,7 @@ class TrainingUIController(
             is ViewGuide.Banner.NoCues -> activity.getString(noCuesTextRes(banner.status))
             is ViewGuide.Banner.Learning ->
                 activity.getString(R.string.placement_learning, banner.collected, banner.needed)
+            ViewGuide.Banner.LegsNotSeen -> activity.getString(R.string.placement_legs_not_seen)
         }
         binding.placementBanner.visibility = if (banner != null) View.VISIBLE else View.GONE
     }

@@ -1183,4 +1183,5 @@
     <string name="placement_spoken_behind">I can\'t see your stroke well. Put the phone at your side</string>
     <string name="placement_spoken_learn">Learning your stroke. Keep hitting normally</string>
     <string name="placement_spoken_ready">Ready, now I give cues</string>
+    <string name="placement_legs_not_seen">Your legs are not in the picture. Move the phone back</string>
 </resources>

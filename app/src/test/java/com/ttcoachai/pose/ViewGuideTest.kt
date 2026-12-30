@@ -164,4 +164,61 @@ class ViewGuideTest {
         assertEquals(ViewGuide.Prompt.NO_DRILL_CUES, silent.nextPrompt(ViewStatus.FRONT, true, false, 100))
         assertNull(silent.banner(ViewStatus.SIDE))
     }
+
+    private fun legsStroke(nowMs: Long, status: ViewStatus = ViewStatus.SIDE): ViewGuide.Prompt? {
+        guide.onLegs(true)
+        return prompt(status, nowMs)
+    }
+
+    @Test
+    fun legs_bannerAndLineAfterTheStroke_clearWhenSeenAgain() {
+        assertNull(prompt(ViewStatus.SIDE))
+        guide.onLegs(true)
+        assertEquals(ViewGuide.Banner.LegsNotSeen, guide.banner(ViewStatus.SIDE))
+        assertEquals(ViewGuide.Banner.LegsNotSeen, guide.banner(ViewStatus.UNKNOWN))
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, prompt(ViewStatus.SIDE))
+        guide.onLegs(false)
+        assertNull(guide.banner(ViewStatus.SIDE))
+        assertNull(prompt(ViewStatus.SIDE, 60_000))
+    }
+
+    @Test
+    fun legsLine_atMostEveryThirtySeconds_andOnlyAfterAStroke() {
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, legsStroke(0))
+        assertNull(legsStroke(29_999))
+        assertNull(prompt(ViewStatus.SIDE, 45_000))
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, legsStroke(45_100))
+    }
+
+    @Test
+    fun legsLine_waitsForTheVoice_andIsDroppedByPause() {
+        guide.onLegs(true)
+        assertNull(prompt(ViewStatus.SIDE, 0, busy = true))
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, prompt(ViewStatus.SIDE, 1))
+        guide.onLegs(true)
+        assertNull(prompt(ViewStatus.SIDE, 40_000, active = false))
+        assertNull(prompt(ViewStatus.SIDE, 40_001))
+    }
+
+    @Test
+    fun cameraSideHintsWinOverLegs() {
+        guide.onExcludedRep(ViewStatus.BEHIND)
+        guide.onLegs(true)
+        assertEquals(ViewGuide.Banner.NoCues(ViewStatus.BEHIND), guide.banner(ViewStatus.BEHIND))
+        assertEquals(ViewGuide.Prompt.NO_CUES, prompt(ViewStatus.BEHIND, 0))
+        assertNull(prompt(ViewStatus.BEHIND, 1))
+        learning(CameraView.FRONT, 1)
+        guide.onLegs(true)
+        assertEquals(ViewGuide.Banner.Learning(1, 6), guide.banner(ViewStatus.FRONT))
+        assertEquals(ViewGuide.Prompt.LEARN, prompt(ViewStatus.FRONT, 2))
+        assertNull(prompt(ViewStatus.FRONT, 3))
+    }
+
+    @Test
+    fun legs_resetClearsEverything() {
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, legsStroke(0))
+        guide.resetLegs()
+        assertNull(guide.banner(ViewStatus.SIDE))
+        assertEquals(ViewGuide.Prompt.LEGS_NOT_SEEN, legsStroke(1))
+    }
 }
