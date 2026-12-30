@@ -148,11 +148,45 @@ Proposed rule (by estimated angle, not implemented):
 |---|---|
 | Up to 10° | As now |
 | 10–25° | Shift knee, lean, shoulder (front) or follow-through (behind) |
-| Beyond 25°, either way | No feedback; ask to move the phone side-on |
+| Beyond 25°, either way | Only the cues marked yes in [the camera-side table](#what-each-camera-side-can-show); if none, ask to move the phone |
 
 The 10–25° range means changing the current placement gate (enter above 20°, return below 15°, absolute value).
 
 7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already uses the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
+
+### What each camera side can show
+
+Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 scenes, three-quarter front 21, front 41, behind 8 (too few). Mostly topspin and drive mixed.
+
+- View named from head direction (nose versus ears, median over the scene); of 60 scenes checked by eye on stick figures, about 57 agree.
+- Noise is the real stroke-to-stroke spread in that view. Fault size comes from the two 3D clips with built-in faults seen by a virtual camera.
+- "yes" = the fault moves the number by at least 3 times the noise on both clips, "weak" = 2–3 times, "no" = less.
+
+| Fault and measurement | Side | 45° front | Front (60–75°) | 30–45° behind |
+|---|---|---|---|---|
+| Legs too straight / too deep: knee angle | yes | no | no | yes |
+| Legs too straight / too deep: hip height over feet / torso length | deep yes, straight weak | yes | yes | deep yes, straight weak |
+| Torso lean | yes | yes | not reliable (needs a standing reference) | yes |
+| Elbow too bent at wind-up | yes | yes | no | no |
+| Locked elbow (`elbow_work`) | yes | no (1.9) | no | no |
+| Hand finishes too low (hand height over shoulders) | yes | yes | yes | yes |
+| Hand not lowered before the stroke | yes | yes | yes | yes |
+| Stance too narrow | weak | yes | yes | no |
+| Missing torso turn | no | no | no | no |
+
+Real check, same coach filmed from several sides (4 coaches, 51 strokes from the front or three-quarter front, norm = that coach's own side view):
+
+- Today's angle norms criticise 51 of 51.
+- Hand finish height (tolerance 0.15 torso lengths) criticises 3 of 51.
+- Example `GLDK9kKicGc`, side vs front: shoulder angle 62° vs 16–42°, finish elbow 107° vs 50–69°, hand finish height −0.09 vs −0.10..−0.03 torso lengths.
+
+Limits:
+
+- Forward lean shortens the torso in the image from the front, so hip height / torso then reads as straight legs. A 2-second upright stance at the start gives a fixed scale and removes this.
+- Hand finish height differs between coaches (−0.18 to +0.39), so its norm must be personal or wide.
+- The app does not separate forehand from backhand, and today it refuses to start unless the camera is side-on.
+
+Recommendation: ONE drill that finds the camera side in the first seconds and switches the set of cues, not three drills. Side stays the default advice because only it shows the elbow.
 
 ## YouTube lesson poses
 
@@ -180,7 +214,7 @@ Norms built from the other coaches (without the topspin lesson), tested on the c
 
 Move General to the new knee/lean measurement? Recommendation: yes, but only after the phone check of the lesson drill, as a separate PR, dropping the speed band at the same time.
 
-Add the signed camera angle and the rule above? Recommended first step: signed angle plus no feedback beyond 25° either way. Norm shift second, after a real recording at three angles.
+Build the one view-aware drill (camera side detection, cue set per side, hip height and hand height measurements, short standing reference)?
 
 ## Video sources
 
