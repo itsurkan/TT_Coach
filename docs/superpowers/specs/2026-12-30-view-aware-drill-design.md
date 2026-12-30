@@ -96,6 +96,9 @@ one for a view this drill has no cues for. Before the start the screen shows the
 
 ## Replay through the shipped code
 
+Made while a separate lesson drill still existed. It has since been removed, and General measures the
+legs and lean over the whole stroke with new bands (L-64).
+
 Shared tests: 843, 0 failed.
 
 ### Lesson scenes

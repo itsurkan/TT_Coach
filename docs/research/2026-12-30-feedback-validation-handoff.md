@@ -3,8 +3,9 @@
 ## Status
 
 - Branch `claude/affectionate-babbage-3fdbko`, draft [PR #5](https://github.com/itsurkan/TT_Coach/pull/5), CI green on `a02c5409`.
+- Decided and in PR #5: General took over the leg measurement and the lesson drill was removed, see [Decision](#decision-general-takes-over-the-leg-measurement).
 - No phone run yet.
-- Background: [lesson-drill derivation](../shipped-baseline-derivation.md#lesson-drill-forehand_rosario_bands-2026-12-30), [L-64](../DESIGN_LIMITATIONS.md).
+- Background: [v7 derivation](../shipped-baseline-derivation.md#v7-general-drill-whole-stroke-legs-2026-12-30), [L-64](../DESIGN_LIMITATIONS.md).
 
 ## Question and method
 
@@ -14,9 +15,11 @@
 
 ## Findings
 
+Measured before the change. "General now" and "today" mean the old General (v6). The lesson drill mentioned below no longer exists.
+
 ### Knee cue
 
-The General drill reads the BACK knee at wind-up, which looks straight even in a deep stance. The alternative is the front (non-hitting-side) knee, median over the whole stroke, band 122–142°. The band came from the lesson clip and `video_3`/`video_4`, not from the phone recordings.
+The old General drill read the BACK knee at wind-up, which looks straight even in a deep stance. The alternative was the front (non-hitting-side) knee, median over the whole stroke, band 122–142°. The band came from the lesson clip and `video_3`/`video_4`, not from the phone recordings.
 
 | On 66 phone reps | General now | Front knee, whole stroke |
 |---|---|---|
@@ -33,9 +36,9 @@ The General drill reads the BACK knee at wind-up, which looks straight even in a
 | Wide bands that make the lesson clip fully clean (`elbow_windup` >= 115, `elbow_work` >= 25, shoulder 50–98, follow-through 65–101) | 6/12 |
 
 - Do not widen the arm bands; collect more people first.
-- General flags all 9 lesson strokes: technique differs between good players. That is why the lesson became its own drill.
+- General flags all 9 lesson strokes: technique differs between good players. That is why the lesson became its own drill, since removed.
 
-### What moving General would do
+### Projection before the change
 
 Front knee 122–142 plus whole-stroke lean 16–40. 7 recordings, 101 reps, real settings (hip 0.8, gate on).
 
@@ -56,9 +59,10 @@ Caveats:
 
 ### Hip tolerance
 
-- With General's 0.8, walking towards the camera at the end of a clip is counted as a stroke (own clip: 9 found, 8 real; the same happens on `video_4`).
+- With the old General's 0.8, walking towards the camera at the end of a clip is counted as a stroke (own clip: 9 found, 8 real; the same happens on `video_4`).
 - With 0.4, no real stroke was lost on 8 recordings and 2 false ones disappeared.
 - Not solved by 0.4: on `video_4` (10 real strokes by eye, the last one ends at 14.0 s) a false stroke at 15742 ms remains, with implausible angles (knee 176°, `elbow_work` −14°). Another one at 3910 ms falls before the start gate opens, so it is not coached.
+- General now uses 0.4.
 
 ### Own side-on clip
 
@@ -150,7 +154,7 @@ Proposed rule (by estimated angle, not implemented). **Superseded by the [view-a
 | 10–25° | Shift knee, lean, shoulder (front) or follow-through (behind) |
 | Beyond 25°, either way | Only the cues marked yes in [the camera-side table](#what-each-camera-side-can-show); if none, ask to move the phone |
 
-7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already uses the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
+7. A separate knee problem exists at a perfect side view: the General drill reads the back knee at wind-up, which turns towards the camera. The lesson drill already used the front knee. Back vs front knee on the same strokes, four side-view lessons plus the lesson clip: 175/115, 160/130, 166/131, 170/129, 161/109° (the last is a topspin lesson).
 
 ### What each camera side can show
 
@@ -209,9 +213,38 @@ Norms built from the other coaches (without the topspin lesson), tested on the c
 - `lLsepKnpWOE` is a "4 main mistakes" lesson, but its mistake clips are filmed three-quarter from behind, so the app cannot be checked on them.
 - `_D0FurWO_l0` at 3:11 and 3:33 is topspin, not drive: do not use it for drive norms.
 
-## Decision pending (owner's)
+## Decision: General takes over the leg measurement
 
-Move General to the new knee/lean measurement? Recommendation: yes, but only after the phone check of the lesson drill, as a separate PR, dropping the speed band at the same time.
+Decided 2026-12-30, in PR #5.
+
+- General uses `whole_stroke`: front-leg knee and torso lean over the whole stroke, hip tolerance 0.4, no speed band. Bands v7: knee 122–143, lean 16–40, arm bands unchanged.
+- The lesson drill is removed and its clip is in no shipped norm: one person, 9 strokes, about half slow motion, different arm technique. On 7 own recordings it had 0 of 96 strokes without a cue, and 93 of 94 side-view strokes of other coaches were criticised.
+- A side stroke with none of the drill's metrics measured is not judged. After two side strokes in a row without a knee value the app asks to move the phone back.
+
+7 own side-view recordings, 96–98 strokes, 9 deliberate leg faults, final code:
+
+| | General before (v6) | General now (v7) |
+|---|---|---|
+| Deliberate leg faults named | 4 of 9 | 9 of 9 |
+| Strokes without a cue | 17 of 98 | 47 of 96 |
+| Lean cue on the 52 other strokes of the four phone recordings | 52 | 14 |
+| Knee cue on 35–37 good strokes of three clips | 2 of 37 | 0 of 35 |
+
+The lean band and partly the knee band were chosen on these same recordings, so expect worse on new ones. No phone run.
+
+## Open idea: drills by stroke type
+
+The owner wants 2–3 more precise drills with narrower ranges. Not built.
+
+Method: side view; norm = mean ± 2 SD of the other recordings in the group, 3° dead zone, tested on the recording left out.
+
+- The finish elbow separates two types: 71–91° on the owner's recordings (arm folds), 104–132° on other coaches (arm stays open).
+- Own norm applied to four coaches: 0 of 74 strokes clean.
+- Norm of the four coaches, tested on the one left out: `GLDK9kKicGc` 8/10, `EmYKJLEgSxE` 9/9, `lLsepKnpWOE` 23/24, `_D0FurWO_l0` (topspin) 22/31; 62 of 74 clean.
+- The coaches' pooled norm is wide (shoulder 44–120, knee 94–140): types alone do not give narrow ranges, one player's own baseline does.
+- The owner's recordings also split by lean: 33–42 (`video_3`, `video_4`, own clip) vs 14–30 (smokeB_s1, run2). One group's norm applied to the other gives 0 clean. Unknown whether this is technique or camera position, so build no drill on it before new recordings.
+
+Next: two drills by stroke type (folding arm, open arm), then check with 4–5 club players.
 
 ## Video sources
 
@@ -245,9 +278,7 @@ Clip requirements: side-on, whole body including feet, at least 5 (better 10–1
 ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 <video>
 .venv/bin/python scripts/poses/export_poses_mediapipe.py <video> --model lite --interval <step>
 ./gradlew :shared:jvmTest --tests "com.ttcoachai.shared.drill.LiveFeedbackReplayHarness" \
-  -Pttc.replay.json=<pose.json>                              # General drill
-./gradlew :shared:jvmTest --tests "com.ttcoachai.shared.drill.LiveFeedbackReplayHarness" \
-  -Pttc.replay.json=<pose.json> -Pttc.replay.drill=rosario   # lesson drill
+  -Pttc.replay.json=<pose.json>                              # General drill; -Pttc.replay.drill=general_v6 = old General
 ```
 
 Other properties (`ttc.replay.gate`, `.hand`, `.bands`) are described in the harness KDoc. It does not model the focus filter or a busy voice channel.
@@ -258,20 +289,20 @@ Before trusting a run, check:
 - strokes found vs counted by eye;
 - reported faults vs the by-eye judgement.
 
-New lesson drill: bands = mean ± 2 sd of at least 8 clean strokes, no speed/coil bands, one drill per coach, follow the pattern of commit `a02c5409`.
+New drill: bands = mean ± 2 SD of at least 8 clean strokes, no speed/coil bands. Do not judge it on the strokes the bands came from.
 
 ## Next steps, in order
 
 1. Record from the side, 45° in front and straight in front: 8 normal strokes first, then 5 each of low finish, hand not lowered, nearly straight legs. Expected: from the front the first two are named, legs only from the side.
-2. Phone test of the lesson drill with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs; write down what it said in each part. Also walk through the start from each side, including behind.
-3. If normal reps get praise or silence and faults get the right cue, make the General change as its own PR; otherwise fix the lesson drill only.
+2. Phone test of General with focus "Legs": 10 normal, 3 too deep, 3 with nearly straight legs, then legs out of the picture; write down what it said in each part. Also walk through the start from each side, including behind.
+3. If normal strokes get praise or silence and faults get the right cue, the change is confirmed; otherwise fix the bands.
 4. Film 4–5 club players side-on, about 1 minute each. Worth more than lessons, because they show real mistakes from different people.
 5. Get the authors' permission before relying on the candidate lessons.
-6. Before release: permission for the coach's name, or a neutral drill name.
+6. Then the two drills by stroke type (see [Open idea](#open-idea-drills-by-stroke-type)).
 
 ## Known leftovers
 
-- The explanation picture highlights the back knee although the lesson drill measures the front one.
+- A foot hidden behind the table that MediaPipe guesses inside the picture (score above 0.3) is not noticed.
 - Editing a published drill drops `sharedCommunityId` (older bug).
 - The wrist-speed and coil metrics are unchanged.
 - Test failures seen only in the cloud container (3 Robolectric downloads, 1 from running as root) all pass in CI.

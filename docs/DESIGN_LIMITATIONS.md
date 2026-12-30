@@ -1019,13 +1019,14 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Build/JVM-verified only; no device smoke.
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
 
-### L-64 · Lesson drill «Alois Rosario»: one-clip bands, whole-stroke stance only there — `OPEN`
-- The bands (`FOREHAND_ROSARIO_BANDS`) come from one clip of one person (9 strokes); passing those same strokes is not validation.
-- Only this drill uses whole-stroke stance sampling. The general drill, personal baselines and calibration still sample knee/torso at wind-up, where deep squats measure 146–171° (not detected).
-- The pose picture in the feedback explanation still highlights the RACKET-side knee at wind-up (`SnapshotGeometry.highlightFor`), not the measured front leg.
-- Sharing to Community Drills is hidden for `whole_stroke` drills because the profile is not in the community schema (bands without the profile would cue wrongly).
+### L-64 · General drill: whole-stroke legs, lean band chosen on the test recordings — `OPEN`
+- The lean band (16–40) is chosen, not derived, and only catches gross faults. It and partly the knee band (122–143) were chosen on the recordings used to check them; one player.
+- Personal baselines, calibration, user clones of the old General and drills made with "New" still sample the legs and lean at wind-up, where deep squats measure 146–171° (not detected).
+- A foot hidden behind the table that MediaPipe guesses inside the picture with a score above 0.3 is not noticed, so the knee value may be wrong.
+- General cannot be shared to Community Drills (the schema has no profile field).
+- The lesson drill «Alois Rosario» was removed: one person, 9 strokes, it criticised nearly every stroke of others.
 - No device run yet.
-**Refs:** `MovementProfile`, `SeededDrillsPolicy`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (lesson drill section).
+**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7).
 
 ### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
 - At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.

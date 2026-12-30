@@ -220,24 +220,35 @@ Per-clip means: elbow_windup video_3 136.22 / video_4 153.88; elbow_work video_3
 
 User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` min 150, `elbow_work` min 70 — the user wanted strict elbow checks; note `elbow_work` 70 sits close to the user's own mean 82 and `elbow_windup` 150 vs own mean 161. The other bands are protocol mean±2σ. `elbow_windup` and `elbow_work` are **lower-only** (`CueSidePolicy.LOWER_ONLY`; open max = `+Infinity`, JSON `null`): too little bend/work is cued, more is never. Installed rows migrate once (flag `seeded_drills_v5`).
 
-## Lesson drill: FOREHAND_ROSARIO_BANDS (2026-12-30)
+## v7: General drill, whole-stroke legs (2026-12-30)
 
-Bands of the built-in drill "Forehand Drive Alois Rosario" (`custom_seed_forehand_rosario`, `movementProfile = "whole_stroke"`, flag `seeded_drills_v6`).
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
 
-- Source: the side-view part (from 101.8 s, 16.4 s long) of the PingSkills "Forehand Counterhit" lesson; coach credited: Alois Rosario; the demonstrator is not captioned. The video itself is NOT stored in the repo because its licence is not stated.
-- Poses: MediaPipe lite, native fps. 9 strokes, about half of them slow motion, hence no `stroke_speed` band.
-- Sampling: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke; the other keys use the key frames of v5.
-- Rule: mean ± 2 sample SD, rounded outwards to whole degrees.
+| metric key | band | source |
+|---|---|---|
+| knee_bend (front leg, whole stroke) | 122–143 | pooled mean ± 2 SD (132.5, SD 5.3), 33 strokes of three own side clips: `video_3` 17, `video_4` 9, one uncommitted clip 7 |
+| torso_lean (whole stroke) | 16–40 | chosen, not derived |
+| shoulder_angle | 62–86 | unchanged from v5 |
+| elbow_windup (lower-only) | min 150 | unchanged from v5 |
+| elbow_work (lower-only) | min 70 | unchanged from v5 |
+| follow_through_angle_2d | 68.88–88.10 | unchanged from v5 |
+| stroke_speed, coil_ratio | none | no band, so no cue |
 
-| metric key | mean | SD | min–max | band |
-|---|---|---|---|---|
-| knee_bend (front leg, whole stroke) | 130.5 | 4.9 | 124.0–140.2 | 120–141 |
-| torso_lean (whole stroke) | 19.9 | 2.6 | 15.3–24.7 | 14–26 |
-| elbow_windup (lower-only) | 142.5 | 6.5 | 131.1–151.8 | min 129 |
-| elbow_work (lower-only) | 47.1 | 7.4 | 31.0–56.6 | min 32 |
-| shoulder_angle | 92.6 | 2.6 | 88.2–96.4 | 87–98 |
-| follow_through_angle_2d | 95.5 | 2.4 | 92.3–100.1 | 90–101 |
+Lean: the three clips give 33–42, four phone recordings of the same player mostly 17–25. The wide band catches only gross faults.
 
-Check on 9 deliberate stance faults (smokeB_s1 reps 7–9 and run2_side45 reps 11–13 too deep, run1_side reps 7–9 too upright): 9/9 cued in the right direction with whole-stroke sampling (`WholeStrokeStanceFixtureTest`).
+The previous set is kept as `FOREHAND_PROTOCOL_BANDS_V6` for the migration.
 
-Limits: one clip, one person. The bands were derived from the same 9 strokes they pass, so "9/9 clean" on the lesson is not validation.
+A lesson clip (PingSkills "Forehand Counterhit") was tried as a second built-in drill and is excluded from every shipped norm: one person, 9 strokes, about half slow motion, a different arm technique. On 7 own recordings that drill had 0 of 96 strokes without a cue, and it criticised 93 of 94 side-view strokes of other coaches. With the clip in place of the own third clip the knee band would be 122–142, so excluding it changes nothing there. Installed copies of its seeded row are deleted at app start.
+
+Migration: only the seeded General row (`custom_seed_forehand_general`) that still has the profile `general`. The profile becomes `whole_stroke`; stored knee and lean bands are replaced even if edited (they described another leg and another moment); a blanked one stays blank; speed is dropped only if it is still the old default; other edits stay. User clones of the old General keep the old measurement (`general` profile). A drill id with no row gets the default bands with `ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE`.
+
+Measured on 7 own side-view recordings (96–98 strokes, 9 of them deliberate leg faults), final code:
+
+| | v6 | v7 |
+|---|---|---|
+| deliberate leg faults named | 4 of 9 | 9 of 9 |
+| strokes without a cue | 17 of 98 | 47 of 96 |
+| lean cue on the 52 other strokes of the four phone recordings | 52 | 14 |
+| knee cue on 35–37 good strokes of three clips | 2 of 37 | 0 of 35 |
+
+Limits: the lean band and partly the knee band were chosen on these same recordings, so expect worse on new ones. No phone run.
