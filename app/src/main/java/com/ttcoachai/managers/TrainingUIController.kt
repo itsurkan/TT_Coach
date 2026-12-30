@@ -51,9 +51,13 @@ class TrainingUIController(
         )
     }
 
-    /** Camera-placement prompt card over the live preview (shown until the start gate opens). */
+    /**
+     * Camera-placement prompt card over the live preview (shown until the start gate opens).
+     * The pause button is hidden meanwhile, because it does nothing before the gate opens and would show through the semi-transparent card.
+     */
     fun setPlacementPromptVisible(visible: Boolean) {
         binding.placementPromptPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        binding.root.findViewById<View>(R.id.fab_pause_play)?.visibility = if (visible) View.GONE else View.VISIBLE
     }
 
     /** Found camera side inside the prompt card; hidden while nothing is known. */
