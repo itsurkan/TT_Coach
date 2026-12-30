@@ -42,9 +42,10 @@ class WholeStrokeStanceFixtureTest {
         repCount: Int,
         firstRep: Int,
         expected: List<Double>,
-        direction: CueDirection
+        direction: CueDirection,
+        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.protocolDefaultBands()
     ) {
-        val reps = replay(seq)
+        val reps = replay(seq, bands = bands)
         assertEquals(repCount, reps.size, "placement-ok rep count")
         expected.forEachIndexed { i, value ->
             val rep = reps[firstRep - 1 + i]
@@ -65,6 +66,14 @@ class WholeStrokeStanceFixtureTest {
 
     @Test fun uprightRepsOfRun1CueTooHigh() =
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH)
+
+    /** The drive drill's knee band is wide on purpose, but all 9 deliberate leg faults are outside it. */
+    @Test fun driveBandsCueAllNineLegFaults() {
+        val bands = ShippedBaselines.FOREHAND_DRIVE_BANDS
+        check(TestFixturesV2.smokeBS1Mp(), 16, 7, listOf(80.0, 78.0, 96.0), CueDirection.TOO_LOW, bands)
+        check(TestFixturesV2.smokeRun2Side45Mp(), 23, 11, listOf(83.0, 82.0, 86.0), CueDirection.TOO_LOW, bands)
+        check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH, bands)
+    }
 
     @Test fun oldGeneralSetupCuesFewerOfTheNineFaults() {
         val general = MovementProfile.forKey(MovementProfile.GENERAL)

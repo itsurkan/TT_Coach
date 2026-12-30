@@ -28,6 +28,9 @@ object ShippedBaselines {
      * Protocol-derived shipped default bands (production), v7. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
      * (whole-stroke sampling of `knee_bend`/`torso_lean`).
      *
+     * This is the forehand TOPSPIN norm of ONE player: `video_3`, `video_4` and the own clip are topspin, not
+     * drive (the "protocol" in the name is historical). The drive norm is [FOREHAND_DRIVE_BANDS].
+     *
      * Provenance:
      * - `knee_bend`: front leg, median over the whole stroke, pooled mean +-2 SD of 33 strokes from three own
      *   side-view clips (video_3, video_4 and one uncommitted own clip; 132.5 +- 5.3), rounded outwards.
@@ -99,6 +102,31 @@ object ShippedBaselines {
         DrillMetrics.METRIC_TORSO_LEAN to 32.39..42.35,
         DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.22..89.98,
         DrillMetrics.METRIC_STROKE_SPEED to 3.94..5.68,
+    )
+
+    /**
+     * The forehand DRIVE (the arm stays open at the finish), where [FOREHAND_PROTOCOL_BANDS] is the norm of
+     * a forehand topspin. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE] (whole-stroke sampling).
+     *
+     * Provenance: three coaches' forehand drives filmed from the side in public lessons, 43 strokes
+     * (10, 9, 24), MediaPipe-lite poses, front-leg knee and lean as whole-stroke medians. Every coach weighs
+     * the same: mean of the coach means +- 2 * sqrt(mean within-coach variance + variance between coach means).
+     * A topspin lesson, the lesson clip of the removed drill and the owner's own recordings (topspin) are
+     * not used.
+     * - Tested with one coach left out: 32 of 43 strokes clean (10/10, 7/9, 15/24; the misses of the last one
+     *   are its deeper knee).
+     * - The knee band is wide on purpose: all 9 deliberate leg faults of the owner's recordings are outside it.
+     * - NO `shoulder_angle` (the coaches differ by about 30 degrees: 58, 65, 87), no `stroke_speed`,
+     *   no `coil_ratio`.
+     *
+     * PROVISIONAL: three people, no recordings with arm mistakes, no phone run (L-64).
+     */
+    val FOREHAND_DRIVE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_ELBOW_WINDUP to 154.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 43.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 95.0..118.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 8.0..27.0,
+        DrillMetrics.METRIC_KNEE_BEND to 102.0..148.0,
     )
 
     /** Production default bands (seeding + standard-mode fallback). */

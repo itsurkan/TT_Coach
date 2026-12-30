@@ -79,6 +79,24 @@ class ShippedBaselinesTest {
     }
 
     @Test
+    fun driveBandsKeepTheArmOpenAndLeaveOutShoulderSpeedAndCoil() {
+        val b = ShippedBaselines.FOREHAND_DRIVE_BANDS
+        assertEquals(
+            setOf(
+                DrillMetrics.METRIC_ELBOW_WINDUP, DrillMetrics.METRIC_ELBOW_WORK,
+                DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, DrillMetrics.METRIC_TORSO_LEAN,
+                DrillMetrics.METRIC_KNEE_BEND,
+            ),
+            b.keys
+        )
+        assertEquals(154.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
+        assertEquals(43.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
+        assertEquals(95.0..118.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
+        assertEquals(8.0..27.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
+        assertEquals(102.0..148.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+    }
+
+    @Test
     fun protocolBandsGoWithWholeStrokeSampling() {
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         assertEquals(PostureSampling.WHOLE_STROKE, profile.postureSampling)
