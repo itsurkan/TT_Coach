@@ -10,10 +10,12 @@ import kotlin.math.abs
 /**
  * Samples each coaching angle at its own SLOW key frame instead of the detector's wrist-speed
  * peak (where keypoints blur): WIND-UP ([StrokeKeyFrames.windupFrame]) for knee/torso/elbow_windup,
- * FINISH ([StrokeKeyFrames.finishFrame]) for shoulder/follow-through. ONE function feeds live,
+ * FINISH ([StrokeKeyFrames.finishFrame]) for shoulder/follow-through. With
+ * [PostureSampling.WHOLE_STROKE], knee (front leg) and torso are instead the median over the whole
+ * stroke, and are omitted if no stroke frame yields a value. ONE function feeds live,
  * calibration and batch paths (via [StrokeMetrics]). Keys are OMITTED when unmeasurable.
  *
- * Value = median over every frame whose REAL timestamp is within +-[KEY_FRAME_WINDOW_MS] of the key
+ * Key-frame value = median over every frame whose REAL timestamp is within +-[KEY_FRAME_WINDOW_MS] of the key
  * frame's timestamp of the per-frame (score-gated, sanity-bounded) value; clamped to the frames
  * available. A time window (not a frame count) so 2-3 frame tracking spikes are rejected at any fps.
  */
@@ -36,7 +38,8 @@ object KeyFrameMetrics {
         handedness: Handedness,
         xScale: Float,
         intervalMs: Long,
-        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE
+        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE,
+        postureSampling: PostureSampling = PostureSampling.WINDUP
     ): Map<String, Double> {
         if (frames.isEmpty()) return emptyMap()
         val windup = StrokeKeyFrames.windupFrame(stroke, frames, handedness, minScore).coerceIn(0, frames.lastIndex)
@@ -47,10 +50,32 @@ object KeyFrameMetrics {
         val out = mutableMapOf<String, Double>()
         out.putAll(atWindup)
         out.putAll(atFinish)
+        if (postureSampling == PostureSampling.WHOLE_STROKE) {
+            // Never fall back to the wind-up value: against whole-stroke bands it would cue wrongly.
+            out.remove(DrillMetrics.METRIC_KNEE_BEND)
+            out.remove(DrillMetrics.METRIC_TORSO_LEAN)
+            out.putAll(sampleStroke(frames, stroke, handedness, xScale, minScore, listOf(torsoSpec())))
+            out.putAll(sampleStroke(frames, stroke, opposite(handedness), xScale, minScore, listOf(kneeSpec())))
+        }
         val elbowW = atWindup[DrillMetrics.METRIC_ELBOW_WINDUP]
         val elbowF = atFinish[DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D]
         if (elbowW != null && elbowF != null) out[DrillMetrics.METRIC_ELBOW_WORK] = elbowW - elbowF
         return out
+    }
+
+    private fun opposite(handedness: Handedness) =
+        if (handedness == Handedness.RIGHT) Handedness.LEFT else Handedness.RIGHT
+
+    private fun sampleStroke(
+        frames: List<PoseFrame2D>,
+        stroke: Stroke2D,
+        handedness: Handedness,
+        xScale: Float,
+        minScore: Float,
+        specs: List<MetricSpec>
+    ): Map<String, Double> {
+        val range = stroke.startFrame.coerceAtLeast(0)..stroke.endFrame.coerceAtMost(frames.lastIndex)
+        return medians(range.map { frames[it] }, handedness, xScale, minScore, specs)
     }
 
     private fun sampleAt(
@@ -61,11 +86,21 @@ object KeyFrameMetrics {
         minScore: Float,
         specs: List<MetricSpec>
     ): Map<String, Double> {
-        val byKey = mutableMapOf<String, MutableList<Double>>()
         val ts = frames[frame].timestampMs
-        for (i in frames.indices) {
-            if (abs(frames[i].timestampMs - ts) > KEY_FRAME_WINDOW_MS) continue
-            for ((k, v) in MovementMetrics.extractAtFrame(frames[i], handedness, xScale, specs, minScore)) {
+        val window = frames.filter { abs(it.timestampMs - ts) <= KEY_FRAME_WINDOW_MS }
+        return medians(window, handedness, xScale, minScore, specs)
+    }
+
+    private fun medians(
+        frames: List<PoseFrame2D>,
+        handedness: Handedness,
+        xScale: Float,
+        minScore: Float,
+        specs: List<MetricSpec>
+    ): Map<String, Double> {
+        val byKey = mutableMapOf<String, MutableList<Double>>()
+        for (frame in frames) {
+            for ((k, v) in MovementMetrics.extractAtFrame(frame, handedness, xScale, specs, minScore)) {
                 byKey.getOrPut(k) { mutableListOf() }.add(v)
             }
         }

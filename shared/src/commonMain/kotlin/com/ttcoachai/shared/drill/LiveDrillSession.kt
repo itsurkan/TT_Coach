@@ -63,7 +63,9 @@ class LiveDrillSession(
      * marked `placementOk=false` (same flag as the per-rep yaw gate, so downstream treats both as
      * excluded), its cues are emptied and the cadence is not offered. Default: always allowed.
      */
-    private val placementProvider: () -> Boolean = { true }
+    private val placementProvider: () -> Boolean = { true },
+    /** Where `knee_bend`/`torso_lean` are sampled; see [PostureSampling]. */
+    private val postureSampling: PostureSampling = PostureSampling.WINDUP
 ) {
     private val rules: List<BaselineRule> = BaselineRuleFactory.applyRangeOverrides(rules, metricBands)
 
@@ -197,7 +199,8 @@ class LiveDrillSession(
                     baseline = baseline,
                     rules = rules,
                     cameraYawOverride = cameraYawDeg,
-                    maxCameraYawDeg = maxCameraYawDeg
+                    maxCameraYawDeg = maxCameraYawDeg,
+                    postureSampling = postureSampling
                 )
                 val rep = if (placementProvider()) computed
                           else computed.copy(placementOk = false, cues = emptyList())

@@ -13,8 +13,9 @@ object StrokeMetrics {
         handedness: Handedness,
         xScale: Float,
         intervalMs: Long,
-        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE
+        minScore: Float = AngleCalculations2D.DEFAULT_MIN_SCORE,
+        postureSampling: PostureSampling = PostureSampling.WINDUP
     ): Map<String, Double> =
-        KeyFrameMetrics.extract(frames, stroke, handedness, xScale, intervalMs, minScore) +
+        KeyFrameMetrics.extract(frames, stroke, handedness, xScale, intervalMs, minScore, postureSampling) +
             DerivedMetrics.merge(frames, stroke, handedness, xScale, intervalMs, minScore)
 }

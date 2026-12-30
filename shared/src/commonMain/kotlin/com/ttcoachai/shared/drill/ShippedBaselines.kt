@@ -47,6 +47,22 @@ object ShippedBaselines {
     )
 
     /**
+     * Bands of the PingSkills "Forehand Counterhit" lesson (coach credited in the lesson: Alois Rosario; who
+     * demonstrates is not captioned): mean ± 2 sample SD, rounded outwards to whole degrees, over 9 strokes of
+     * the side-view part, MediaPipe-lite poses. `knee_bend`/`torso_lean` are valid ONLY with
+     * [PostureSampling.WHOLE_STROKE]. No `stroke_speed` (the clip mixes real speed and slow motion) and no
+     * `coil_ratio`. One clip, one person: provisional.
+     */
+    val FOREHAND_ROSARIO_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_KNEE_BEND to 120.0..141.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 14.0..26.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 129.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 32.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 87.0..98.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 90.0..101.0,
+    )
+
+    /**
      * The v5 shipped bands (pre key-frame sampling: peak-sampled elbow/shoulder/knee/torso). Kept ONLY as the
      * "still the old default" reference for the `seeded_drills_v5` key-frame reseed migration.
      */
