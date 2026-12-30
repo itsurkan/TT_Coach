@@ -79,7 +79,7 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun driveBandsKeepTheArmOpenAndLeaveOutShoulderSpeedAndCoil() {
+    fun pooledDriveBandsKeepTheArmOpenAndLeaveOutShoulderSpeedAndCoil() {
         val b = ShippedBaselines.FOREHAND_DRIVE_BANDS
         assertEquals(
             setOf(
@@ -94,6 +94,55 @@ class ShippedBaselinesTest {
         assertEquals(95.0..118.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
         assertEquals(8.0..27.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
         assertEquals(102.0..148.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+    }
+
+    @Test
+    fun lowArmDriveBands() = assertDriveBands(
+        ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS,
+        shoulder = 54.0..73.0, knee = 123.0..134.0, finishElbow = 98.0..113.0, lean = 8.0..29.0,
+        minWindup = 153.0, minWork = 50.0
+    )
+
+    @Test
+    fun highArmDriveBands() = assertDriveBands(
+        ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS,
+        shoulder = 81.0..99.0, knee = 109.0..122.0, finishElbow = 104.0..118.0, lean = 14.0..21.0,
+        minWindup = 156.0, minWork = 43.0
+    )
+
+    /** The two drive drills differ by the upper arm and the legs, so those bands must not meet. */
+    @Test
+    fun theTwoDriveNormsDoNotOverlapAtShoulderAndKnee() {
+        for (key in listOf(DrillMetrics.METRIC_SHOULDER_ANGLE, DrillMetrics.METRIC_KNEE_BEND)) {
+            val low = ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS.getValue(key)
+            val high = ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS.getValue(key)
+            assertTrue(
+                low.endInclusive < high.start || high.endInclusive < low.start,
+                "$key: $low and $high overlap"
+            )
+        }
+    }
+
+    private fun assertDriveBands(
+        bands: Map<String, ClosedRange<Double>>,
+        shoulder: ClosedRange<Double>,
+        knee: ClosedRange<Double>,
+        finishElbow: ClosedRange<Double>,
+        lean: ClosedRange<Double>,
+        minWindup: Double,
+        minWork: Double
+    ) {
+        assertEquals(
+            mapOf(
+                DrillMetrics.METRIC_SHOULDER_ANGLE to shoulder,
+                DrillMetrics.METRIC_KNEE_BEND to knee,
+                DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to finishElbow,
+                DrillMetrics.METRIC_TORSO_LEAN to lean,
+                DrillMetrics.METRIC_ELBOW_WINDUP to minWindup..Double.POSITIVE_INFINITY,
+                DrillMetrics.METRIC_ELBOW_WORK to minWork..Double.POSITIVE_INFINITY,
+            ),
+            bands
+        )
     }
 
     @Test

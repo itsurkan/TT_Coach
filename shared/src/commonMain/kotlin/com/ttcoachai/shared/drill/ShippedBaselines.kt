@@ -29,7 +29,8 @@ object ShippedBaselines {
      * (whole-stroke sampling of `knee_bend`/`torso_lean`).
      *
      * This is the forehand TOPSPIN norm of ONE player: `video_3`, `video_4` and the own clip are topspin, not
-     * drive (the "protocol" in the name is historical). The drive norm is [FOREHAND_DRIVE_BANDS].
+     * drive (the "protocol" in the name is historical). The drive norms are [FOREHAND_DRIVE_LOW_ARM_BANDS]
+     * and [FOREHAND_DRIVE_HIGH_ARM_BANDS].
      *
      * Provenance:
      * - `knee_bend`: front leg, median over the whole stroke, pooled mean +-2 SD of 33 strokes from three own
@@ -105,21 +106,58 @@ object ShippedBaselines {
     )
 
     /**
-     * The forehand DRIVE (the arm stays open at the finish), where [FOREHAND_PROTOCOL_BANDS] is the norm of
-     * a forehand topspin. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE] (whole-stroke sampling).
+     * Forehand DRIVE with the upper arm LOWER at the finish. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
+     * (whole-stroke sampling), like the other drive sets.
      *
-     * Provenance: three coaches' forehand drives filmed from the side in public lessons, 43 strokes
-     * (10, 9, 24), MediaPipe-lite poses, front-leg knee and lean as whole-stroke medians. Every coach weighs
-     * the same: mean of the coach means +- 2 * sqrt(mean within-coach variance + variance between coach means).
-     * A topspin lesson, the lesson clip of the removed drill and the owner's own recordings (topspin) are
-     * not used.
-     * - Tested with one coach left out: 32 of 43 strokes clean (10/10, 7/9, 15/24; the misses of the last one
-     *   are its deeper knee).
-     * - The knee band is wide on purpose: all 9 deliberate leg faults of the owner's recordings are outside it.
-     * - NO `shoulder_angle` (the coaches differ by about 30 degrees: 58, 65, 87), no `stroke_speed`,
-     *   no `coil_ratio`.
+     * Provenance: two public lessons filmed from the side, `GLDK9kKicGc` (9 strokes) and `EmYKJLEgSxE` (9),
+     * MediaPipe-lite poses; one tracking glitch (shoulder 16-17 degrees) dropped. Band = mean of the lesson
+     * means +- 2 * sqrt(mean within-lesson variance + variance between lesson means).
+     * - Check (3 degree deadband): own lessons 18/18 clean, the higher-arm lesson 0/23.
+     * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
+     * - No `stroke_speed`, no `coil_ratio`.
      *
-     * PROVISIONAL: three people, no recordings with arm mistakes, no phone run (L-64).
+     * PROVISIONAL, narrow because it is the norm of TWO people. 13 side strokes of five other lessons
+     * (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked) pass
+     * neither drive norm. No arm-mistake recordings, no phone run (L-64).
+     */
+    val FOREHAND_DRIVE_LOW_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 54.0..73.0,
+        DrillMetrics.METRIC_KNEE_BEND to 123.0..134.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 98.0..113.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 8.0..29.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 153.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY, // lower-only
+    )
+
+    /**
+     * Forehand DRIVE with the upper arm HIGHER at the finish. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE].
+     *
+     * Provenance: one public lesson filmed from the side, `lLsepKnpWOE` (23 strokes), MediaPipe-lite poses; one
+     * tracking glitch (shoulder 16-17 degrees) dropped. Band = mean +- 2 SD.
+     * - Check (3 degree deadband): own lesson 22/23 clean, the two lower-arm lessons 0/18.
+     * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
+     * - No `stroke_speed`, no `coil_ratio`.
+     *
+     * PROVISIONAL, narrow because it is the norm of ONE person; otherwise the limits of
+     * [FOREHAND_DRIVE_LOW_ARM_BANDS] apply (L-64).
+     */
+    val FOREHAND_DRIVE_HIGH_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 81.0..99.0,
+        DrillMetrics.METRIC_KNEE_BEND to 109.0..122.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 104.0..118.0,
+        DrillMetrics.METRIC_TORSO_LEAN to 14.0..21.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 156.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 43.0..Double.POSITIVE_INFINITY, // lower-only
+    )
+
+    /**
+     * The POOLED forehand drive norm of the three lessons above. No built-in drill uses it: it is only the
+     * default for a drill id with no row, where the technique is unknown (e.g. an old `forehand_drive`
+     * session). Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE].
+     *
+     * Provenance: 43 strokes (10, 9, 24), every coach weighing the same, same formula as
+     * [FOREHAND_DRIVE_LOW_ARM_BANDS]. It mixes two techniques, so it has NO `shoulder_angle` (the coaches
+     * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`, no `coil_ratio`.
      */
     val FOREHAND_DRIVE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_ELBOW_WINDUP to 154.0..Double.POSITIVE_INFINITY, // lower-only

@@ -67,9 +67,16 @@ class WholeStrokeStanceFixtureTest {
     @Test fun uprightRepsOfRun1CueTooHigh() =
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH)
 
-    /** The drive drill's knee band is wide on purpose, but all 9 deliberate leg faults are outside it. */
-    @Test fun driveBandsCueAllNineLegFaults() {
-        val bands = ShippedBaselines.FOREHAND_DRIVE_BANDS
+    @Test fun lowArmDriveBandsCueAllNineLegFaults() =
+        cuesAllNineLegFaults(ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS)
+
+    @Test fun highArmDriveBandsCueAllNineLegFaults() =
+        cuesAllNineLegFaults(ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS)
+
+    /** The pooled fallback's knee band is wide, but all 9 deliberate leg faults are still outside it. */
+    @Test fun pooledDriveBandsCueAllNineLegFaults() = cuesAllNineLegFaults(ShippedBaselines.FOREHAND_DRIVE_BANDS)
+
+    private fun cuesAllNineLegFaults(bands: Map<String, ClosedRange<Double>>) {
         check(TestFixturesV2.smokeBS1Mp(), 16, 7, listOf(80.0, 78.0, 96.0), CueDirection.TOO_LOW, bands)
         check(TestFixturesV2.smokeRun2Side45Mp(), 23, 11, listOf(83.0, 82.0, 86.0), CueDirection.TOO_LOW, bands)
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH, bands)
