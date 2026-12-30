@@ -39,6 +39,8 @@ object SnapshotGeometry {
     // Standard MediaPipe pose indices: 26 = right knee, 28 = right ankle
     private const val KNEE_R = 26
     private const val ANKLE_R = 28
+    private const val KNEE_L = 25
+    private const val ANKLE_L = 27
 
     /**
      * 2D-projected angle in degrees at [vertex] between rays to [a] and [b] (x,y only, ignores z).
@@ -90,7 +92,12 @@ object SnapshotGeometry {
         val showArc: Boolean
     )
 
-    fun highlightFor(type: CorrectionType): SnapshotHighlight = when (type) {
+    /**
+     * @param frontLeg highlight the leg opposite the racket side for KNEE_BEND, for drills that measure the front
+     *   leg ([com.ttcoachai.shared.drill.PostureSampling.WHOLE_STROKE]). Like every index here it assumes a
+     *   right-handed player: the racket side is the right one, the front leg the left one.
+     */
+    fun highlightFor(type: CorrectionType, frontLeg: Boolean = false): SnapshotHighlight = when (type) {
         CorrectionType.WRIST -> SnapshotHighlight(
             jointTriple = Triple(ELBOW, WRIST, INDEX_FINGER),
             highlightJoints = listOf(ELBOW, WRIST, INDEX_FINGER),
@@ -141,11 +148,15 @@ object SnapshotGeometry {
             showArc = false
         )
 
-        CorrectionType.KNEE_BEND -> SnapshotHighlight(
-            jointTriple = Triple(HIP_R, KNEE_R, ANKLE_R),
-            highlightJoints = listOf(HIP_R, KNEE_R, ANKLE_R),
-            showArc = true
-        )
+        CorrectionType.KNEE_BEND -> {
+            val (hip, knee, ankle) =
+                if (frontLeg) Triple(HIP_L, KNEE_L, ANKLE_L) else Triple(HIP_R, KNEE_R, ANKLE_R)
+            SnapshotHighlight(
+                jointTriple = Triple(hip, knee, ankle),
+                highlightJoints = listOf(hip, knee, ankle),
+                showArc = true
+            )
+        }
 
         CorrectionType.GENERAL -> SnapshotHighlight(
             jointTriple = null,

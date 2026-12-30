@@ -154,6 +154,21 @@ class SnapshotGeometryTest {
     }
 
     @Test
+    fun highlightFor_kneeBendFrontLeg_highlightsTheLeftLeg() {
+        val highlight = SnapshotGeometry.highlightFor(CorrectionType.KNEE_BEND, frontLeg = true)
+        assertEquals(Triple(23, 25, 27), highlight.jointTriple)
+        assertEquals(listOf(23, 25, 27), highlight.highlightJoints)
+        assertTrue(highlight.showArc)
+    }
+
+    @Test
+    fun highlightFor_frontLeg_changesOnlyKneeBend() {
+        for (type in CorrectionType.entries.filter { it != CorrectionType.KNEE_BEND }) {
+            assertEquals(SnapshotGeometry.highlightFor(type), SnapshotGeometry.highlightFor(type, frontLeg = true))
+        }
+    }
+
+    @Test
     fun highlightFor_elbowWindup_sameElbowArcAsElbowBend() {
         val h = SnapshotGeometry.highlightFor(CorrectionType.ELBOW_WINDUP)
         assertEquals(SnapshotGeometry.highlightFor(CorrectionType.ELBOW_BEND), h)
