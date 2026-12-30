@@ -20,10 +20,12 @@ internal class ViewGuide(
 
     enum class Prompt { NO_CUES, LEARN, READY }
 
-    /** Own-norm progress of one camera side. Each spoken line is said once per side. */
+    /** Own-norm progress of one camera side, known only once a stroke was hit from there (the
+     *  first seconds often show a player still walking into position). Each spoken line is said
+     *  once per side. */
     private class Place {
         var collected = 0
-        var needed = STROKES_TO_LEARN
+        var needed = 0
         val learnt get() = collected >= needed
         var askedToLearn = false
         var readyPending = false
@@ -33,24 +35,36 @@ internal class ViewGuide(
     private val places = mutableMapOf<CameraView, Place>()
     private val noCuesPrompt = ThrottledPrompt(NO_CUES_INTERVAL_MS)
 
+    /** A stroke was hit with no cues possible and the player has not been told yet. */
+    private var noCuesStroke = false
+
     /** A stroke was used to learn the norm of [view]. A count below [needed] after completion
      *  means the norm is being learnt again. */
     fun onLearningRep(view: CameraView, collected: Int, needed: Int) {
         val place = places.getOrPut(view) { Place() }
         place.collected = collected
         place.needed = needed
-        place.readyPending = place.learnt && !place.saidReady
+        place.readyPending = false
+    }
+
+    /**
+     * A stroke of [view] was compared with the own norm. Only this proves the norm was kept: after
+     * the last learning stroke it can still be dropped as unsteady.
+     */
+    fun onJudgedRep(view: CameraView) {
+        val place = places[view] ?: return
+        if (!place.saidReady) place.readyPending = true
+    }
+
+    /** A stroke was hit but not judged, while the camera side is [status]. */
+    fun onExcludedRep(status: ViewStatus) {
+        if (hasNoCues(status)) noCuesStroke = true
     }
 
     fun banner(status: ViewStatus): Banner? {
         if (hasNoCues(status)) return Banner.NoCues(status)
-        val view = learningViewOf(status) ?: return null
-        val place = places[view]
-        return when {
-            place == null -> Banner.Learning(0, STROKES_TO_LEARN)
-            place.learnt -> null
-            else -> Banner.Learning(place.collected, place.needed)
-        }
+        val place = learningViewOf(status)?.let { places[it] } ?: return null
+        return if (place.learnt) null else Banner.Learning(place.collected, place.needed)
     }
 
     /**
@@ -58,12 +72,20 @@ internal class ViewGuide(
      * returned or consumed, so the caller just asks again on a later frame.
      */
     fun nextPrompt(status: ViewStatus, trainingActive: Boolean, voiceBusy: Boolean, nowMs: Long): Prompt? {
-        if (!trainingActive || !hasNoCues(status)) noCuesPrompt.reset()
+        if (!trainingActive || !hasNoCues(status)) {
+            noCuesPrompt.reset()
+            noCuesStroke = false
+        }
         if (!trainingActive || voiceBusy) return null
-        if (hasNoCues(status)) return if (noCuesPrompt.shouldFire(nowMs)) Prompt.NO_CUES else null
+        if (hasNoCues(status)) {
+            if (!noCuesStroke) return null
+            // A stroke inside the throttle interval is dropped, not saved for later: by then
+            // the player may only be walking around.
+            noCuesStroke = false
+            return if (noCuesPrompt.shouldFire(nowMs)) Prompt.NO_CUES else null
+        }
 
-        val view = learningViewOf(status) ?: return null
-        val place = places.getOrPut(view) { Place() }
+        val place = learningViewOf(status)?.let { places[it] } ?: return null
         return when {
             place.readyPending -> {
                 place.readyPending = false
@@ -94,8 +116,6 @@ internal class ViewGuide(
     }
 
     private companion object {
-        /** Shown before the first learning stroke reports the real count. */
-        const val STROKES_TO_LEARN = 6
         const val NO_CUES_INTERVAL_MS = 8000L
     }
 }

@@ -1017,6 +1017,6 @@
     <string name="placement_view_no_drill_cues">Звідси для цієї вправи підказок немає. Поставте телефон збоку</string>
     <string name="placement_learning">Запамʼятовую ваш рух: %1$d з %2$d</string>
     <string name="placement_spoken_behind">Погано видно удар. Поставте телефон збоку</string>
-    <string name="placement_spoken_learn">Зробіть шість звичайних ударів</string>
+    <string name="placement_spoken_learn">Запамʼятовую ваш удар. Бийте як завжди</string>
     <string name="placement_spoken_ready">Готово, тепер підказую</string>
 </resources>

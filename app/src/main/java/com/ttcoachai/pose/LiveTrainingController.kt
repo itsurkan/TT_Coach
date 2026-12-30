@@ -192,6 +192,9 @@ class LiveTrainingController(
     private var tracker: ViewPlacementTracker? = null
     private var trackerAspectRatio: Float = 0f
     private var lastNotifiedView: ViewStatus? = null
+    private var lastFrameTimestampMs = 0L
+    /** A prompt was spoken for the current stroke, so its cue must not cut it off. */
+    private var promptSpokenOnRep = false
     private var gateStartNotified = false
 
     /** True once the start gate has opened (never goes back to false). */
@@ -295,17 +298,25 @@ class LiveTrainingController(
         return true
     }
 
+    /** Tells the listener about a new view status; a frame or a settled stroke can change it. */
+    private fun notifyViewIfChanged() {
+        val status = viewStatus
+        if (status == lastNotifiedView) return
+        lastNotifiedView = status
+        placementListener?.onViewChanged(status)
+    }
+
     /** Spoken camera-side prompts (see [ViewGuide]): only after the gate STARTED (the pre-gate
      *  panel is enough) and only while training is active — not while paused, with the
      *  end-session sheet open or after stop. UI thread only. */
-    private fun maybeSpeakViewPrompt(status: ViewStatus, timestampMs: Long) {
-        val voice = voiceController ?: return
+    private fun maybeSpeakViewPrompt(status: ViewStatus, timestampMs: Long): Boolean {
+        val voice = voiceController ?: return false
         val prompt = guide.nextPrompt(
             status,
             trainingActive = isGateStarted && stateManager.isTrainingActive,
             voiceBusy = voice.isBusy(),
             nowMs = timestampMs
-        ) ?: return
+        ) ?: return false
         val textRes = when (prompt) {
             ViewGuide.Prompt.NO_CUES -> R.string.placement_spoken_behind
             ViewGuide.Prompt.LEARN -> R.string.placement_spoken_learn
@@ -315,6 +326,7 @@ class LiveTrainingController(
         val cfg = android.content.res.Configuration(activity.resources.configuration)
         cfg.setLocale(java.util.Locale(code))
         voice.speakText(activity.createConfigurationContext(cfg).getString(textRes))
+        return true
     }
 
     private fun coachLang(): FeedbackLang {
@@ -395,10 +407,8 @@ class LiveTrainingController(
         // Pre-gate and mid-session: every frame feeds the camera-side tracker; nothing below
         // (session, pose recorder, stats) sees frames until the start gate opens.
         val status = ensureTracker().onFrame(keypoints, timestampMs)
-        if (status != lastNotifiedView) {
-            lastNotifiedView = status
-            placementListener?.onViewChanged(status)
-        }
+        lastFrameTimestampMs = timestampMs
+        notifyViewIfChanged()
         if (isGateStarted) notifyGateStartedOnce()
         maybeSpeakViewPrompt(status, timestampMs)
         if (!isGateStarted) return
@@ -414,6 +424,7 @@ class LiveTrainingController(
         }
 
         val activeSession = ensureSession()
+        promptSpokenOnRep = false
         val feedback: List<SpokenFeedback> = activeSession.onFrame(keypoints, timestampMs)
         for (item in feedback) {
             val isPositive = item.cue == null
@@ -428,7 +439,7 @@ class LiveTrainingController(
             }
             Log.i(TAG, "SPOKEN metricKey=${item.cue?.metricKey ?: "positive"} type=$type voice=${item.voice}")
 
-            if (item.voice) {
+            if (item.voice && !promptSpokenOnRep) {
                 voiceController?.speak(item)
             } else {
                 // showOnly() is a no-op on this screen: voiceController was constructed above
@@ -436,7 +447,7 @@ class LiveTrainingController(
                 // screen. The text this item carries reaches the UI unconditionally via the
                 // stateManager.addFeedback/addFeedbackItems calls below, not through this call.
                 voiceController?.showOnly(item)
-                Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy")
+                Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy-or-prompt")
             }
             stateManager.addFeedback(item.message)
             stateManager.addFeedbackItems(
@@ -485,7 +496,7 @@ class LiveTrainingController(
                 hipTravelMaxTorso = hipTravelMaxTorso,
                 postureSampling = postureSampling,
                 metricBands = metricBands,
-                viewProvider = { ensureTracker().view },
+                viewProvider = { angle -> ensureTracker().onStroke(angle) },
                 cueKeyAllowed = cueKeyAllowed,
                 // Mute disabled correction-type chips BEFORE cadence selection (read live,
                 // not captured — the user can toggle chips from the pause panel mid-session)
@@ -503,6 +514,8 @@ class LiveTrainingController(
             // extra thread marshalling needed here.
             current.onRep = { rep ->
                 logRep(rep)
+                // The stroke itself can have confirmed another camera side.
+                notifyViewIfChanged()
                 val learning = rep.learning
                 val view = rep.cameraView
                 if (learning != null && view != null) {
@@ -521,7 +534,9 @@ class LiveTrainingController(
 
     private fun recordJudgedRep(rep: RepEvent) {
         val scored = synthesizeAnalysisResult(rep)
+        val view = rep.cameraView
         if (scored == null) {
+            guide.onExcludedRep(viewStatus)
             // EXCLUDED: not scored, no carousel/strip capture; tallied separately.
             stateManager.addExcludedRep()
         } else {
@@ -533,6 +548,11 @@ class LiveTrainingController(
                 generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
                 verdict = classify(rep.placementOk, rep.generatedCues)
             )
+            if (view != null) {
+                guide.onJudgedRep(view)
+                // Said now, ahead of this stroke's cue (spoken after onFrame returns).
+                promptSpokenOnRep = maybeSpeakViewPrompt(viewStatus, lastFrameTimestampMs)
+            }
         }
         onUiUpdate()
     }
