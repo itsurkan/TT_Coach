@@ -40,6 +40,14 @@ object DrillMetrics {
     /** elbow(wind-up) - elbow(finish), signed (negative = elbow opened); cues only below its lower bound. */
     const val METRIC_ELBOW_WORK = "elbow_work"
 
+    /** Hitting hand above the shoulders at the finish, in torso lengths ([HandHeightMetrics]). */
+    const val METRIC_FINISH_HEIGHT = "finish_height"
+    /** Hitting hand above the hips before the stroke, in torso lengths ([HandHeightMetrics]). */
+    const val METRIC_START_HEIGHT = "start_height"
+
+    /** Deliberately outside [ALL_KEYS]: used only by the camera views without a side norm. */
+    val HAND_HEIGHT_KEYS = listOf(METRIC_FINISH_HEIGHT, METRIC_START_HEIGHT)
+
     /** The four legacy peak-extracted metrics (see [CoreMetricSpecs.ALL]); legacy/viewer only, NOT coaching keys. */
     val PEAK_KEYS = listOf(
         METRIC_ELBOW_ANGLE, METRIC_SHOULDER_ANGLE, METRIC_KNEE_BEND, METRIC_TORSO_LEAN
