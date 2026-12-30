@@ -1028,6 +1028,7 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - No device run yet.
 - General is now the forehand topspin drill: `video_3`, `video_4` and the own clip are topspin, and the norm is one person's. Topspin lessons show a more open elbow at the finish (`_D0FurWO_l0` about 108, `W1GEi84GG_Q` about 112) than the owner (71–91), so it is not a general topspin norm.
 - Forehand drive drill: three people (public lessons; ask the authors before release). The shoulder is not judged, there are no recordings with arm mistakes, and its knee band (102–148) catches only clear leg faults.
+- Forehand drive drill, elbow at wind-up: the 154° minimum may be too strict. In other shots of the `EmYKJLEgSxE` lesson, not used for the norm, side-view strokes read 143° and 149° (its strokes in the norm: 151–175°).
 - There is ONE personal baseline (`forehand_drive_rtm`) for both strokes: a baseline calibrated on one stroke must not be used for the other. Per-stroke baselines are not built.
 **Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7).
 
