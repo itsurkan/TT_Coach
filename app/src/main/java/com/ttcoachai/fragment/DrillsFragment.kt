@@ -429,7 +429,8 @@ class DrillsFragment : Fragment() {
         difficulty = getString(R.string.difficulty_beginner),
         duration = getString(R.string.duration_10_15),
         category = getString(R.string.drills_custom_category),
-        sharedCommunityId = sharedCommunityId
+        sharedCommunityId = sharedCommunityId,
+        movementProfile = movementProfile
     )
 
     private fun onExerciseSelected(exercise: Exercise) {

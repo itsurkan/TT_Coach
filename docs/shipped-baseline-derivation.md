@@ -219,3 +219,25 @@ Angle keys are no longer sampled at the wrist-speed peak. Frames: WINDUP = backs
 Per-clip means: elbow_windup video_3 136.22 / video_4 153.88; elbow_work video_3 53.10 / video_4 78.99.
 
 User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` min 150, `elbow_work` min 70 — the user wanted strict elbow checks; note `elbow_work` 70 sits close to the user's own mean 82 and `elbow_windup` 150 vs own mean 161. The other bands are protocol mean±2σ. `elbow_windup` and `elbow_work` are **lower-only** (`CueSidePolicy.LOWER_ONLY`; open max = `+Infinity`, JSON `null`): too little bend/work is cued, more is never. Installed rows migrate once (flag `seeded_drills_v5`).
+
+## Lesson drill: FOREHAND_ROSARIO_BANDS (2026-12-30)
+
+Bands of the built-in drill "Forehand Drive Alois Rosario" (`custom_seed_forehand_rosario`, `movementProfile = "whole_stroke"`, flag `seeded_drills_v6`).
+
+- Source: the side-view part (from 101.8 s, 16.4 s long) of the PingSkills "Forehand Counterhit" lesson; coach credited: Alois Rosario; the demonstrator is not captioned. The video itself is NOT stored in the repo because its licence is not stated.
+- Poses: MediaPipe lite, native fps. 9 strokes, about half of them slow motion, hence no `stroke_speed` band.
+- Sampling: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke; the other keys use the key frames of v5.
+- Rule: mean ± 2 sample SD, rounded outwards to whole degrees.
+
+| metric key | mean | SD | min–max | band |
+|---|---|---|---|---|
+| knee_bend (front leg, whole stroke) | 130.5 | 4.9 | 124.0–140.2 | 120–141 |
+| torso_lean (whole stroke) | 19.9 | 2.6 | 15.3–24.7 | 14–26 |
+| elbow_windup (lower-only) | 142.5 | 6.5 | 131.1–151.8 | min 129 |
+| elbow_work (lower-only) | 47.1 | 7.4 | 31.0–56.6 | min 32 |
+| shoulder_angle | 92.6 | 2.6 | 88.2–96.4 | 87–98 |
+| follow_through_angle_2d | 95.5 | 2.4 | 92.3–100.1 | 90–101 |
+
+Check on 9 deliberate stance faults (smokeB_s1 reps 7–9 and run2_side45 reps 11–13 too deep, run1_side reps 7–9 too upright): 9/9 cued in the right direction with whole-stroke sampling (`WholeStrokeStanceFixtureTest`).
+
+Limits: one clip, one person. The bands were derived from the same 9 strokes they pass, so "9/9 clean" on the lesson is not validation.

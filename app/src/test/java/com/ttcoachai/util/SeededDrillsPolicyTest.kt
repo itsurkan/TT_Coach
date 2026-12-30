@@ -399,4 +399,60 @@ class SeededDrillsPolicyTest {
         assertEquals(curB, PerPhaseTargetsCodec.parse(repo.get("custom_a")!!.perPhaseTargetsJson))
         assertTrue(migrateAll(repo.getAll()).isEmpty())
     }
+
+    // --- Lesson drill (flag seeded_drills_v6) ---
+
+    private val rosarioBands = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_ROSARIO_BANDS)
+
+    private fun rosario(json: String = PerPhaseTargetsCodec.encode(rosarioBands)) =
+        SeededDrillsPolicy.buildRosarioEntity("Forehand Drive Alois Rosario", nowMs = 5L, perPhaseTargetsJson = json)
+
+    @Test
+    fun rosarioEntityCarriesWholeStrokeProfileAndTrainsUncalibrated() {
+        val e = rosario()
+        assertEquals("custom_seed_forehand_rosario", e.drillType)
+        assertEquals(SeededDrillsPolicy.SEED_ROSARIO_ID, e.baseTemplate)
+        assertEquals("Forehand Drive Alois Rosario", e.name)
+        assertEquals("standard", e.referenceType)
+        assertEquals(com.ttcoachai.shared.drill.MovementProfile.WHOLE_STROKE, e.movementProfile)
+        assertEquals(5L, e.createdAtMs)
+    }
+
+    @Test
+    fun rosarioSeedsOnceThenOnlyIntoAnEmptyTable() {
+        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = false, tableWasEmpty = false))
+        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = false, tableWasEmpty = true))
+        assertFalse(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = true, tableWasEmpty = false))
+        assertTrue(SeededDrillsPolicy.shouldSeedRosario(v6FlagSet = true, tableWasEmpty = true))
+    }
+
+    @Test
+    fun rosarioSeedDoesNotClobberExistingRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(rosario().copy(name = "My renamed drill"))
+        SeededDrillsPolicy.seedMissing(CustomDrillRepository(dao), listOf(rosario()))
+        assertEquals("My renamed drill", dao.rows.getValue(SeededDrillsPolicy.SEED_ROSARIO_ID).name)
+    }
+
+    @Test
+    fun rosarioBandsRoundTripIncludingOpenMax() {
+        val parsed = PerPhaseTargetsCodec.parse(rosario().perPhaseTargetsJson)
+        assertEquals(rosarioBands, parsed)
+        assertEquals(Float.POSITIVE_INFINITY, parsed.getValue("elbow_windup").second)
+        assertEquals(Float.POSITIVE_INFINITY, parsed.getValue("elbow_work").second)
+    }
+
+    @Test
+    fun keyFrameV5MigrationIsNoOpOnRosarioRow() {
+        val sb = com.ttcoachai.shared.drill.ShippedBaselines
+        val dm = com.ttcoachai.shared.drill.DrillMetrics
+        val changed = SeededDrillsPolicy.migrateKeyFrameV5(
+            listOf(rosario()),
+            pairs(sb.protocolDefaultBands()),
+            listOf(pairs(sb.FOREHAND_PROTOCOL_BANDS_V5), pairs(sb.FOREHAND_PROTOCOL_BANDS_V3), pairs(sb.FOREHAND_PROTOCOL_BANDS_V2)),
+            deadKeys = setOf(dm.METRIC_ELBOW_ANGLE),
+            addedKeys = setOf(dm.METRIC_ELBOW_WINDUP, dm.METRIC_ELBOW_WORK)
+        )
+        assertTrue(changed.isEmpty())
+    }
 }

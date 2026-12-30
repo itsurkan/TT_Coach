@@ -296,6 +296,10 @@ Device smoke test (`Videos/smoke_2026-11-22/`, git-ignored) drove a batch of fix
 
 The 6 angle keys are sampled at **key frames**, not the wrist-speed peak (which jittered into degrees of noise): WINDUP (`StrokeKeyFrames.windupFrame`, backswing apex) for `elbow_windup`/`knee_bend`/`torso_lean`; FINISH (min wrist y, `StrokeKeyFrames.finishFrame`) for `shoulder_angle`/`follow_through_angle_2d`. `elbow_work` = windup − finish elbow (locked-arm signal). Each key-frame value is the median over all frames within ±`KeyFrameMetrics.KEY_FRAME_WINDOW_MS` (100 ms, real timestamps, clamped to available frames) of the key frame — not ±1 frame — so 2–3-frame tracking spikes (device knee at wind-up) are outvoted at any fps; ≈±2 frames at 34 ms, ≈±5 at 17 ms. Band derivation + user overrides: [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md) (v5), seeded via `seeded_drills_v5`. Voice phrases are identical across the 3 styles and have no recorded clips yet (TTS fallback). Open items: L-63. Build/JVM-verified only — no device smoke.
 
+## Lesson drill «Alois Rosario» (2026-12-30)
+
+Second built-in editable drill (`custom_seed_forehand_rosario`, seeded once via `seeded_drills_v6`): "Forehand Drive Alois Rosario" / «Накат Alois Rosario», coach credited in the PingSkills "Forehand Counterhit" lesson. Trains uncalibrated on `ShippedBaselines.FOREHAND_ROSARIO_BANDS` with `movementProfile = "whole_stroke"` (`MovementProfile`): front-leg `knee_bend` and `torso_lean` are whole-stroke medians; in baseline mode the wind-up knee/torso rules are dropped. The General drill keeps wind-up sampling. One clip, one person; limits L-64; derivation in [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md). Build/JVM-verified only — no device smoke.
+
 ## Active Technologies
 
 **Current (2D pivot):**
@@ -419,6 +423,7 @@ Summarized below to avoid re-reads during UI-wiring work — check here before r
 
 ## Gotchas — current (2D pivot)
 
+- **`movementProfile` and `perPhaseTargetsJson` must travel together** — whole-stroke bands without the `whole_stroke` profile give wrong knee cues. Editor edit/clone keep the profile; community sharing is hidden for `whole_stroke` drills.
 - **All 2D geometry takes ONE xScale factor** (`ViewGeometry.xScale` = aspectRatio / cos(cameraYaw)) — never compute angles/speeds on raw normalized coords: schema v2 normalizes x and y by different axes (`x / videoWidth`, `y / videoHeight`). Multiply x-deltas by `xScale` before any trig. Synthetic tests use `xScale = 1f`. [ViewGeometry.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/models/ViewGeometry.kt)
 - **Two topologies, one parser:** `"topology": "coco17"` (17 kp) vs `"halpe26"` (26 kp, `--feet` export); indices 0–16 identical. Legacy v1 (MediaPipe-33, `x,y,z,visibility`, no `schemaVersion`) is a *different format* — `PoseJsonV2Parser` rejects it explicitly; old fixtures still load via `JsonTestUtils`/`TestFixtures`.
 - **Score gating:** angle functions return `null` when any required keypoint `score < 0.3` — no feedback on low-confidence frames. Don't "fix" nulls by lowering the threshold.

@@ -41,6 +41,7 @@ import com.ttcoachai.shared.drill.RepState
 import com.ttcoachai.shared.drill.classify
 import com.ttcoachai.shared.drill.PlacementGate
 import com.ttcoachai.shared.drill.PlacementState
+import com.ttcoachai.shared.drill.PostureSampling
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
 import com.ttcoachai.R
 import com.ttcoachai.shared.drill.FeedbackLang
@@ -83,6 +84,9 @@ class LiveTrainingController(
      *  passes ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL for the General movement
      *  profile, the default otherwise. */
     private val hipTravelMaxTorso: Float = LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO,
+    /** Where `knee_bend`/`torso_lean` are sampled, from the drill's movement profile; forwarded to
+     *  [LiveDrillSession]. The default is the wind-up key frame. */
+    private val postureSampling: PostureSampling = PostureSampling.WINDUP,
     private val onUiUpdate: () -> Unit,
     /**
      * Explicit min..max bands (e.g. custom-drill editor "knees · strike" target, decoded by
@@ -463,6 +467,7 @@ class LiveTrainingController(
                 placementProvider = { ensureMonitor().state != PlacementState.NOT_SIDE_ON },
                 // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
                 hipTravelMaxTorso = hipTravelMaxTorso,
+                postureSampling = postureSampling,
                 metricBands = metricBands,
                 // Mute disabled correction-type chips BEFORE cadence selection (read live,
                 // not captured — the user can toggle chips from the pause panel mid-session)

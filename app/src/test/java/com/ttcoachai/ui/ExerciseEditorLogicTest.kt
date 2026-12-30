@@ -1,6 +1,7 @@
 package com.ttcoachai.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -167,5 +168,17 @@ class ExerciseEditorLogicTest {
     @Test
     fun `isCalibrationRequired false for standard`() {
         assertFalse(isCalibrationRequired(REFERENCE_STANDARD))
+    }
+
+    @Test
+    fun movementProfileForSave_editAndCloneKeepTheLoadedProfile() {
+        assertEquals("whole_stroke", movementProfileForSave(EditorMode.EDIT, "whole_stroke"))
+        assertEquals("general", movementProfileForSave(EditorMode.CLONE, "general"))
+    }
+
+    @Test
+    fun movementProfileForSave_newDrillAndProfilelessSourceHaveNone() {
+        assertNull(movementProfileForSave(EditorMode.NEW, "whole_stroke"))
+        assertNull(movementProfileForSave(EditorMode.CLONE, null))
     }
 }

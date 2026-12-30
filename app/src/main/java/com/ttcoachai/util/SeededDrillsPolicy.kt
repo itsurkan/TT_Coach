@@ -2,10 +2,11 @@ package com.ttcoachai.util
 
 import com.ttcoachai.models.CustomDrillEntity
 import com.ttcoachai.repository.CustomDrillRepository
+import com.ttcoachai.shared.drill.MovementProfile
 
 /**
- * Seeds two editable CustomDrillEntity rows on first run (and after any destructive-migration
- * DB wipe) so the app ships with trainable forehand drills instead of the old hardcoded
+ * Seeds two editable CustomDrillEntity rows (General and the lesson drill) on first run (and after any
+ * destructive-migration DB wipe) so the app ships with trainable forehand drills instead of the old hardcoded
  * unlocked Exercise entries (docs/superpowers/specs/2026-07-27-no-calibration-shipped-baseline-design.md
  * §2). Pure decision + entity-construction logic; the Android-specific bits (flag storage,
  * localized name resolution) live at the call site (TTCoachApplication.onCreate()).
@@ -14,6 +15,7 @@ object SeededDrillsPolicy {
 
     const val SEED_ANDRII_ID = "custom_seed_forehand_andrii"
     const val SEED_GENERAL_ID = "custom_seed_forehand_general"
+    const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
 
     data class SeedNames(val generalName: String)
 
@@ -29,7 +31,7 @@ object SeededDrillsPolicy {
         !flagAlreadySet || existingDrillCount == 0
 
     /**
-     * The single seed row (the Andrii seed was retired 2026-11-22 — [SEED_ANDRII_ID] survives only
+     * The General seed row (the Andrii seed was retired 2026-11-22 — [SEED_ANDRII_ID] survives only
      * so the v2 migration can delete it): `referenceType = "standard"` (no calibration gate — the whole point of
      * this spec) and the SAME [perPhaseTargetsJson] (encoded `ShippedBaselines.protocolDefaultBands()`) — General differs ONLY by [SEED_GENERAL_ID]'s `movementProfile = "general"`
      * (Task G/H reads this to widen the locomotion gate). `baseTemplate` is self-referential
@@ -48,9 +50,30 @@ object SeededDrillsPolicy {
             createdAtMs = nowMs,
             referenceType = "standard",
             perPhaseTargetsJson = perPhaseTargetsJson,
-            movementProfile = "general",
+            movementProfile = MovementProfile.GENERAL,
         ),
     )
+
+    /**
+     * The lesson drill "Forehand Drive Alois Rosario" (flag `seeded_drills_v6`). [perPhaseTargetsJson] must be the
+     * encoded `ShippedBaselines.FOREHAND_ROSARIO_BANDS`: those bands are valid only together with
+     * [MovementProfile.WHOLE_STROKE].
+     */
+    fun buildRosarioEntity(name: String, nowMs: Long, perPhaseTargetsJson: String) = CustomDrillEntity(
+        drillType = SEED_ROSARIO_ID,
+        name = name,
+        baseTemplate = SEED_ROSARIO_ID,
+        createdAtMs = nowMs,
+        referenceType = "standard",
+        perPhaseTargetsJson = perPhaseTargetsJson,
+        movementProfile = MovementProfile.WHOLE_STROKE,
+    )
+
+    /**
+     * Existing installs get the lesson drill once; a deleted row does not come back, except into an empty
+     * table (same limitation as [shouldSeed], L-39).
+     */
+    fun shouldSeedRosario(v6FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v6FlagSet || tableWasEmpty
 
     /**
      * Idempotent insert: writes only the [entities] whose `drillType` has no existing row —

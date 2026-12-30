@@ -155,6 +155,8 @@ class ExerciseEditorActivity : BaseActivity() {
 
     private fun loadInitialState() {
         val copySuffix = getString(R.string.drill_clone_copy_suffix)
+        // Saving before the source row is loaded would drop its fields (movementProfile among them).
+        binding.btnEditorPrimary.isEnabled = false
         lifecycleScope.launch {
             val resolved: EditorState = when (mode) {
                 EditorMode.NEW -> EditorState.emptyNew()
@@ -197,6 +199,7 @@ class ExerciseEditorActivity : BaseActivity() {
                 }
             }
             bindState(resolved)
+            binding.btnEditorPrimary.isEnabled = true
         }
     }
 
@@ -408,6 +411,7 @@ class ExerciseEditorActivity : BaseActivity() {
             baselineId = currentBaselineId,
             strictnessX = binding.sliderStrictness.value,
             perPhaseTargetsJson = encodeAdvancedTargets(),
+            movementProfile = movementProfileForSave(mode, loadedEntity?.movementProfile),
         )
 
         lifecycleScope.launch {

@@ -10,7 +10,7 @@ entries (move resolved ones to the bottom section with the resolving commit/doc)
 - `ACCEPTED` — known and consciously deferred (record why and the revisit trigger)
 - `RESOLVED` — fixed; entry moved to the Resolved section
 
-Last updated: 2026-06-17
+Last updated: 2026-12-30
 
 ---
 
@@ -1017,3 +1017,11 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Key-frame window is now a ±100 ms time median (was ±1 frame; 2026-11-25). Device knee spikes of 3 frames at 34 ms (5-frame window) are only partly outvoted — a 3-frame spike straddling the key frame can still win the median (a9cc6a79 rep 16 knee 176 → 172, still HI). Protocol bands shift slightly (see `tmp/keyframe_window_100ms_report.md`); shipped bands unchanged.
 - Build/JVM-verified only; no device smoke.
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
+
+### L-64 · Lesson drill «Alois Rosario»: one-clip bands, whole-stroke stance only there — `OPEN`
+- The bands (`FOREHAND_ROSARIO_BANDS`) come from one clip of one person (9 strokes); passing those same strokes is not validation.
+- Only this drill uses whole-stroke stance sampling. The general drill, personal baselines and calibration still sample knee/torso at wind-up, where deep squats measure 146–171° (not detected).
+- The pose picture in the feedback explanation still highlights the RACKET-side knee at wind-up (`SnapshotGeometry.highlightFor`), not the measured front leg.
+- Sharing to Community Drills is hidden for `whole_stroke` drills because the profile is not in the community schema (bands without the profile would cue wrongly).
+- No device run yet.
+**Refs:** `MovementProfile`, `SeededDrillsPolicy`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (lesson drill section).

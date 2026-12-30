@@ -150,6 +150,24 @@ class TTCoachApplication : Application() {
             settingsManager.setDrillsSeededV3(true)
             settingsManager.setDrillsSeededV4(true)
             settingsManager.setDrillsSeededV5(true)
+            // v6: the lesson drill. Seeded AFTER the band migrations above so they never touch it;
+            // existingCount was taken before any seeding.
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedRosario(
+                    settingsManager.isDrillsSeededV6(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedMissing(
+                    repo,
+                    listOf(
+                        com.ttcoachai.util.SeededDrillsPolicy.buildRosarioEntity(
+                            getString(R.string.exercise_forehand_rosario_name),
+                            System.currentTimeMillis(),
+                            encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_ROSARIO_BANDS)
+                        )
+                    )
+                )
+            }
+            settingsManager.setDrillsSeededV6(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

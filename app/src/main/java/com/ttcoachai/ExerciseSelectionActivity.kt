@@ -122,5 +122,7 @@ data class Exercise(
     val duration: String,
     val category: String = "Technique",
     val isLocked: Boolean = false,
-    val sharedCommunityId: String? = null
+    val sharedCommunityId: String? = null,
+    /** `CustomDrillEntity.movementProfile` of a custom drill; null for built-ins. */
+    val movementProfile: String? = null
 )

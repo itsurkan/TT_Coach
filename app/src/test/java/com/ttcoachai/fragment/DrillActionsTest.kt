@@ -1,6 +1,7 @@
 package com.ttcoachai.fragment
 
 import com.ttcoachai.Exercise
+import com.ttcoachai.shared.drill.MovementProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -78,5 +79,20 @@ class DrillActionsTest {
         assertFalse(DrillActions.canUnshare(e, isShared = false))
         assertFalse(DrillActions.canShareToCommunity(e, isShared = true))
         assertFalse(DrillActions.canUnshare(e, isShared = true))
+    }
+
+    @Test
+    fun wholeStrokeDrill_cannotBeShared_butCanStillBeUnshared() {
+        val e = ex("custom_seed_forehand_rosario").copy(movementProfile = MovementProfile.WHOLE_STROKE)
+        assertFalse(DrillActions.canShareToCommunity(e, isShared = false))
+        assertTrue(DrillActions.canUnshare(e, isShared = true))
+        assertTrue(DrillActions.canEdit(e))
+        assertTrue(DrillActions.canClone(e))
+    }
+
+    @Test
+    fun generalProfileDrill_canStillBeShared() {
+        val e = ex("custom_seed_forehand_general").copy(movementProfile = MovementProfile.GENERAL)
+        assertTrue(DrillActions.canShareToCommunity(e, isShared = false))
     }
 }

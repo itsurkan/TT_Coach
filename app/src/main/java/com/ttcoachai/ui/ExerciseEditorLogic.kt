@@ -109,5 +109,12 @@ fun stateForMode(mode: EditorMode, source: EditorState?, copySuffix: String): Ed
         EditorMode.EDIT -> requireNotNull(source) { "source must not be null for EDIT mode" }
     }
 
+/**
+ * `movementProfile` to persist: EDIT and CLONE keep the source row's value (null when the source has no row,
+ * e.g. a built-in preset); NEW has none. A drill's bands are only valid with the profile they were made for.
+ */
+fun movementProfileForSave(mode: EditorMode, loadedProfile: String?): String? =
+    if (mode == EditorMode.NEW) null else loadedProfile
+
 /** Whether the given reference type requires a personal-baseline calibration before use. */
 fun isCalibrationRequired(referenceType: String): Boolean = referenceType == REFERENCE_BASELINE

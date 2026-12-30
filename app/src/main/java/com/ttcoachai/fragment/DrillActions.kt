@@ -1,6 +1,7 @@
 package com.ttcoachai.fragment
 
 import com.ttcoachai.Exercise
+import com.ttcoachai.shared.drill.MovementProfile
 
 /**
  * Action-availability rule for the Exercises tab (this slice).
@@ -19,7 +20,12 @@ object DrillActions {
     fun canEdit(exercise: Exercise): Boolean = isCustom(exercise)
     fun canRename(exercise: Exercise): Boolean = isCustom(exercise)
     fun canDelete(exercise: Exercise): Boolean = isCustom(exercise)
-    fun canShareToCommunity(exercise: Exercise, isShared: Boolean): Boolean = isCustom(exercise) && !isShared
+    /**
+     * A [MovementProfile.WHOLE_STROKE] drill is not shareable: the community schema does not carry the profile,
+     * so a copy would keep the bands but sample knee/torso at wind-up and cue wrongly.
+     */
+    fun canShareToCommunity(exercise: Exercise, isShared: Boolean): Boolean =
+        isCustom(exercise) && !isShared && exercise.movementProfile != MovementProfile.WHOLE_STROKE
     fun canUnshare(exercise: Exercise, isShared: Boolean): Boolean = isCustom(exercise) && isShared
 
     /**

@@ -24,10 +24,9 @@ import com.ttcoachai.shared.models.Handedness
 import com.ttcoachai.shared.models.PersonalBaseline
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.DrillFocus
-import com.ttcoachai.shared.drill.LocomotionFilter
+import com.ttcoachai.shared.drill.MovementProfile
 import com.ttcoachai.shared.drill.BandBaselineSynthesizer
 import com.ttcoachai.shared.drill.ShippedBaselines
-import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
 import com.ttcoachai.ui.REFERENCE_STANDARD
 import com.ttcoachai.ui.isCalibrationRequired
 import com.ttcoachai.util.DrillReferenceResolver
@@ -229,18 +228,16 @@ class TrainingActivity : BaseActivity() {
         drillBands: Map<String, ClosedRange<Double>>
     ): Boolean {
         mediaManager.setup()
+        val profile = MovementProfile.forKey(movementProfile)
         val rules = if (isCalibrationRequired(referenceType)) {
-            DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
+            profile.compatibleBaselineRules(
+                DrillFocus.filterRules(BaselineRuleFactory.defaultRules(baseline), focusKeys)
+            )
         } else {
             emptyList()
         }
         val filteredBands = DrillFocus.filterBands(drillBands, focusKeys)
         Log.i(TAG, "startRtmController: focusKeys=$focusKeys metricBands=${filteredBands.keys}")
-        val hipTravelMaxTorso = if (movementProfile == "general") {
-            ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL
-        } else {
-            LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO
-        }
         val controller = LiveTrainingController(
             activity = this@TrainingActivity,
             container = binding.cameraPreviewContainer,
@@ -248,7 +245,8 @@ class TrainingActivity : BaseActivity() {
             settingsManager = SettingsManager(this@TrainingActivity),
             baseline = baseline,
             rules = rules,
-            hipTravelMaxTorso = hipTravelMaxTorso,
+            hipTravelMaxTorso = profile.hipTravelMaxTorso,
+            postureSampling = profile.postureSampling,
             onUiUpdate = { uiController.updateStats() },
             metricBands = filteredBands
         )

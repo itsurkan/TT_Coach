@@ -15,9 +15,9 @@ data class CustomDrillEntity(
     val strictnessX: Float = 1.0f,
     val perPhaseTargetsJson: String = "",
     val sharedCommunityId: String? = null,
-    /** "general" for the widened-locomotion-tolerance profile (see
-     *  ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL), null for the default structured
-     *  tolerance. Editor does not expose this in v1 — seed-only (Task F). Deliberately excluded
+    /** `MovementProfile` key (shared): "general" (widened locomotion tolerance) or "whole_stroke"
+     *  (whole-stroke stance sampling; must travel with its bands), null for the default. Set only by
+     *  seeding; the editor does not expose it but keeps it on edit/clone. Deliberately excluded
      *  from CommunityDrillMapper (never syncs to Firestore), same precedent as drillType/baselineId. */
     val movementProfile: String? = null
 )
