@@ -52,12 +52,17 @@ class TrainingUIController(
     }
 
     /**
-     * Camera-placement prompt card over the live preview (shown until the start gate opens).
-     * The pause button is hidden meanwhile, because it does nothing before the gate opens and would show through the semi-transparent card.
+     * Camera-placement prompt card over the live preview, shown until the start gate opens.
+     * Both pause/resume controls do nothing before the gate opens, so the round button (which
+     * would show through the semi-transparent card) is hidden and the bottom-sheet one is disabled.
      */
     fun setPlacementPromptVisible(visible: Boolean) {
         binding.placementPromptPanel.visibility = if (visible) View.VISIBLE else View.GONE
         binding.root.findViewById<View>(R.id.fab_pause_play)?.visibility = if (visible) View.GONE else View.VISIBLE
+        val resume = binding.drillMenu.btnPauseResume
+        resume.isEnabled = !visible
+        // TTC.Button.Ghost has a fixed text colour, so isEnabled alone would not change its look.
+        resume.alpha = if (visible) 0.4f else 1f
     }
 
     /** Found camera side inside the prompt card; hidden while nothing is known. */
