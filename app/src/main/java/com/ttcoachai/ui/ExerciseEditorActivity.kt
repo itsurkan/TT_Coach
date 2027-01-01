@@ -264,7 +264,8 @@ class ExerciseEditorActivity : BaseActivity() {
     private fun showLessonVideos() {
         val videos = DrillLessonVideos.forDrill(
             loadedEntity?.baseTemplate ?: baseTemplateExtra,
-            intent.getStringExtra(EXTRA_SOURCE_DRILL_TYPE)
+            intent.getStringExtra(EXTRA_SOURCE_DRILL_TYPE),
+            loadedEntity?.movementProfile
         )
         binding.sectionLessonVideos.visibility = if (videos.isEmpty()) View.GONE else View.VISIBLE
         binding.containerLessonVideos.removeAllViews()

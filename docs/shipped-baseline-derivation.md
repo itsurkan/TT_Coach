@@ -224,7 +224,9 @@ User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` mi
 
 **Correction (same day):** `video_3`, `video_4` and the own clip are forehand **topspin**, not drive (earlier sections call them drive clips). So the General drill is now the forehand topspin drill ("Forehand Topspin"), and this norm is one player's topspin. The drive norms are in [Forehand drive drill](#forehand-drive-drill-2026-12-30).
 
-`ShippedBaselines.FOREHAND_PROTOCOL_BANDS`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
+**Superseded for the topspin drill (2027-01-01)** by [Forehand topspin drill from lessons](#forehand-topspin-drill-from-lessons-2027-01-01).
+
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
 
 | metric key | band | source |
 |---|---|---|
@@ -288,7 +290,7 @@ Limits:
 
 Where the data comes from and where it does not:
 
-- The topspin drill's norm comes only from the owner's recordings `video_3`, `video_4` and one uploaded clip. The 41 lessons with extracted poses were never part of General.
+- The v7 topspin norm came only from the owner's recordings `video_3`, `video_4` and one uploaded clip (since 2027-01-01 it comes from lessons, see below). The 41 lessons with extracted poses were never part of v7.
 - Of those 41 lessons only three have enough side-view drives. The rest show other camera sides, too few strokes, topspin or mixed strokes.
 - To widen a group, add new side-view lessons only to the group whose shoulder angle they match.
 
@@ -300,16 +302,58 @@ Pooled fallback: `FOREHAND_DRIVE_BANDS` (all three lessons, 43 strokes: elbow_wi
 
 | Drill | Strokes | Clips (median, degrees) | Minimum |
 |---|---|---|---|
-| Forehand Topspin | 34 | three own side clips (48, 50, 62) | 33 |
+| Forehand Topspin (v7; since 2027-01-01 [27, from lessons](#forehand-topspin-drill-from-lessons-2027-01-01)) | 34 | three own side clips (48, 50, 62) | 33 |
 | Forehand Drive, lower arm | 18 | `GLDK9kKicGc` (40), `EmYKJLEgSxE` (29) | 17 |
 | Forehand Drive, higher arm | 23 | three side scenes of `lLsepKnpWOE` (53, 54, 51) | 35 |
 | Pooled fallback | | coaches' medians 29, 40, 53 | none |
 
 - Dropped before computing: one non-stroke at the end of `video_4` (the player leaves the frame, 3°) and one stroke with a cut-off finish (20°).
 - The pooled fallback stays silent: the technique is unknown and no single minimum fits all three coaches.
-- Seeding: new installs get the bands. An installed General row gets 33 when it moves to the v7 set; edited bands stay. An existing drive row is not rewritten.
+- Seeding: new installs get the bands. An installed General row moving to `whole_stroke` gets the current topspin minimum (27); edited bands stay. An existing drive row is not rewritten.
 
 Check:
 
 - On 178 side strokes of the owner's recordings and lessons (each clip judged by one topspin or drive minimum) the cue fired 3 times. None of the three was a complete stroke: the player leaving the frame, a finish cut off by the video, a slow arm movement without elbow bend.
 - Simulated strokes from 3D points that finish as usual but do not turn back, phone exactly side-on: cued on every stroke (8 of 8, 6 of 6). With 30% of the usual turn also on every stroke; with 60% on 4 of 9 and 1 of 5.
+
+## Forehand topspin drill from lessons (2027-01-01)
+
+`ShippedBaselines.FOREHAND_TOPSPIN_BANDS` is the norm of the built-in "Forehand Topspin" drill. It replaces the v7 set (the owner's recordings), which is kept as `FOREHAND_PROTOCOL_BANDS_V7` for the migration and for tests on the owner's fixtures. `whole_stroke` profile, no stroke speed.
+
+| metric key | band |
+|---|---|
+| shoulder_angle | 61–125 |
+| follow_through_angle_2d | 89–137 |
+| elbow_windup (lower-only) | min 129 |
+| elbow_work (lower-only) | min 10 |
+| torso_lean (whole stroke) | -1–17 |
+| knee_bend (front leg, whole stroke) | 97–148 |
+| shoulder_turn (lower-only) | min 27 |
+
+Source: 85 side-view strokes of five people in five public lessons, MediaPipe-lite poses, slow motion brought to real speed, repeated clips counted once: `rWLPIFzyVkE` (a pupil, 22 strokes), `QIxLCvkzAUs` (4), `_D0FurWO_l0` from 3:11 (37), `-KqSH_FC6o8` (8), `gww_YdavlUI` at 2:40 and 4:01 (14). Poses: `data/youtube_poses_topspin_2026-12-31/` on the branch of [PR #6](https://github.com/itsurkan/TT_Coach/pull/6).
+
+Left out: national-team players, strokes against backspin, strokes shown as mistakes or in pieces, and the owner's recordings.
+
+Stroke filter: camera within 15° of side-on by the shoulders, full forward and upward swing, `elbow_work` >= 10, shoulder >= 45, turn >= 15, wrist speed 3.5–20 torso lengths/s, arm keypoint score >= 0.4. The filter cuts off the lowest values, so the minimums are partly set by it.
+
+Medians per person (degrees):
+
+| person | strokes | shoulder | elbow finish | elbow wind-up | elbow work | lean | front knee | turn |
+|---|---|---|---|---|---|---|---|---|
+| `rWLPIFzyVkE` | 22 | 113 | 107 | 140 | 42 | 11 | 118 | 72 |
+| `QIxLCvkzAUs` | 4 | 96 | 109 | 151 | 43 | 7 | 144 | 66 |
+| `_D0FurWO_l0` | 37 | 97 | 108 | 171 | 62 | 13 | 109 | 61 |
+| `-KqSH_FC6o8` | 8 | 81 | 116 | 149 | 34 | 6 | 136 | 34 |
+| `gww_YdavlUI` | 14 | 77 | 125 | 154 | 25 | 4 | 137 | 63 |
+
+Rule: mean of the five medians ± 2 × √(median within-person variance (MAD) + variance between people), every person weighing the same, rounded outwards, and never beyond the lowest/highest value any of the 85 strokes showed. The last part only changes the knee maximum (148 instead of 160) and the `elbow_work` minimum (10 instead of 6).
+
+Check (cue dead zones on): 68 of the 85 strokes get no cue, and 111 of 132 strokes of other people in topspin videos not used for the norm (several are professionals). v7 passed 0 of both.
+
+One drill, not several: the upper arm at the finish differs between people (medians 77, 81, 96, 97, 113) but one coach alone ranges from 48 to 103, and two norms split by arm height passed fewer strokes of other people (mean over people: high 47%, low 19%, one norm 69%).
+
+Links: the editor lists four of the lessons (`LessonVideos.FOREHAND_TOPSPIN`), for the `whole_stroke` drill and its clones only. `gww_YdavlUI` is not linked: it looks like a copy of another coach's lesson on a third-party channel; find the original upload before release.
+
+Installed rows (flag `seeded_drills_v9`): in the General row and its `whole_stroke` clones, bands still equal to v7 move to the new set; edited bands stay, blanked ones stay blank. Clones with the `general` profile are not touched.
+
+Limits: provisional and wide, only five people. It catches gross faults (rigid arm, no body turn, straight legs, bent over, folded or straight elbow at the finish). When a person is left out, on average 41% of their strokes pass the norm of the other four, so a player with a correct but different stroke will still get some unneeded cues. Of the nine deliberate leg faults in the owner's recordings 8 are cued (the missed one has the knee at 96°). No recordings with arm mistakes, no phone run ([L-64](DESIGN_LIMITATIONS.md)).

@@ -11,7 +11,7 @@ class LiveDrillSessionOpenBandSmokeTest {
     @Test
     fun shippedBandsProduceNoNanOrInfiniteCueValues() {
         val seq = TestFixturesV2.smokeBS1Mp()
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio,

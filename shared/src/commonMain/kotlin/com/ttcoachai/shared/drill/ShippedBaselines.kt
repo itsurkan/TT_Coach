@@ -25,14 +25,45 @@ import com.ttcoachai.shared.models.PersonalBaseline
 object ShippedBaselines {
 
     /**
-     * Protocol-derived shipped default bands (production), v7. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
-     * (whole-stroke sampling of `knee_bend`/`torso_lean`).
-     *
-     * This is the forehand TOPSPIN norm of ONE player: `video_3`, `video_4` and the own clip are topspin, not
-     * drive (the "protocol" in the name is historical). The drive norms are [FOREHAND_DRIVE_LOW_ARM_BANDS]
-     * and [FOREHAND_DRIVE_HIGH_ARM_BANDS].
+     * The forehand TOPSPIN norm (production default). Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
+     * (whole-stroke sampling of `knee_bend`/`torso_lean`). The drive norms are [FOREHAND_DRIVE_LOW_ARM_BANDS]
+     * and [FOREHAND_DRIVE_HIGH_ARM_BANDS]. No `stroke_speed`.
      *
      * Provenance:
+     * - 85 side-view strokes of five people in five public lessons, MediaPipe-lite poses, slow motion brought
+     *   to real speed, repeated clips counted once: `rWLPIFzyVkE` (a pupil, 22 strokes), `QIxLCvkzAUs` (4),
+     *   `_D0FurWO_l0` from 3:11 (37), `-KqSH_FC6o8` (8), `gww_YdavlUI` at 2:40 and 4:01 (14).
+     * - Left out: national-team players, strokes against backspin, strokes shown as mistakes or in pieces, and
+     *   the owner's recordings.
+     * - Band = mean of the five medians +- 2 * sqrt(median within-person variance (MAD) + variance between
+     *   people), every person weighing the same, rounded outwards, and never beyond the lowest/highest value
+     *   any of the 85 strokes showed. That last rule only changes the knee maximum (148 instead of 160) and
+     *   the `elbow_work` minimum (10 instead of 6).
+     * - Check (cue deadbands on): 68 of the 85 strokes get no cue, and 111 of 132 strokes of other people in
+     *   topspin videos not used for the norm (several are professionals). V7 passed 0 of both.
+     * - One drill, not several: the upper arm at the finish differs between people (medians 77, 81, 96, 97, 113)
+     *   but one coach alone ranges from 48 to 103, and two norms split by arm height passed fewer strokes of
+     *   other people (high 47%, low 19%, one norm 69%, mean over people).
+     *
+     * PROVISIONAL and wide: only five people, catches gross faults (rigid arm, no body turn, straight legs,
+     * bent over, folded or straight elbow at the finish). No recordings with arm mistakes, no phone run (L-64).
+     */
+    val FOREHAND_TOPSPIN_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_KNEE_BEND to 97.0..148.0,
+        DrillMetrics.METRIC_TORSO_LEAN to -1.0..17.0,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 61.0..125.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 129.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 10.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 89.0..137.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 27.0..Double.POSITIVE_INFINITY, // lower-only
+    )
+
+    /**
+     * The v7 shipped bands: the topspin norm of ONE player, the owner. Kept ONLY as the "still the old default"
+     * reference for the `seeded_drills_v9` migration and for tests on the owner's recordings.
+     *
+     * Provenance:
+     * - `video_3`, `video_4` and the own clip are topspin, not drive (the "protocol" in the name is historical).
      * - `knee_bend`: front leg, median over the whole stroke, pooled mean +-2 SD of 33 strokes from three own
      *   side-view clips (video_3, video_4 and one uncommitted own clip; 132.5 +- 5.3), rounded outwards.
      * - `torso_lean`: whole-stroke median; a wide band CHOSEN on the owner's own recordings (three clips give
@@ -46,7 +77,7 @@ object ShippedBaselines {
      *   were dropped before computing.
      * - No `stroke_speed`: its band (two clips) was dropped because it became the most frequent cue.
      */
-    val FOREHAND_PROTOCOL_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+    val FOREHAND_PROTOCOL_BANDS_V7: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_KNEE_BEND to 122.0..143.0,
         DrillMetrics.METRIC_TORSO_LEAN to 16.0..40.0,
         DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..86.0,
@@ -119,7 +150,7 @@ object ShippedBaselines {
      * - Check (3 degree deadband): own lessons 18/18 clean, the higher-arm lesson 0/23.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
      * - `shoulder_turn` (lower-only): 18 strokes of `GLDK9kKicGc` (median 40) and `EmYKJLEgSxE` (29), same formula
-     *   as in [FOREHAND_PROTOCOL_BANDS]. The two coaches turn very differently, so the low limit catches only
+     *   as in [FOREHAND_PROTOCOL_BANDS_V7]. The two coaches turn very differently, so the low limit catches only
      *   strokes with almost no turn.
      * - No `stroke_speed`.
      *
@@ -145,7 +176,7 @@ object ShippedBaselines {
      * - Check (3 degree deadband): own lesson 22/23 clean, the two lower-arm lessons 0/18.
      * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
      * - `shoulder_turn` (lower-only): 23 strokes of three side scenes of `lLsepKnpWOE` (medians 53, 54, 51), same
-     *   formula as in [FOREHAND_PROTOCOL_BANDS].
+     *   formula as in [FOREHAND_PROTOCOL_BANDS_V7].
      * - No `stroke_speed`.
      *
      * PROVISIONAL, narrow because it is the norm of ONE person; otherwise the limits of
@@ -181,7 +212,7 @@ object ShippedBaselines {
     )
 
     /** Production default bands (seeding + standard-mode fallback). */
-    fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_PROTOCOL_BANDS
+    fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_TOPSPIN_BANDS
 
     /** The movement profile [protocolDefaultBands] must be used with. */
     const val PROTOCOL_MOVEMENT_PROFILE = MovementProfile.WHOLE_STROKE

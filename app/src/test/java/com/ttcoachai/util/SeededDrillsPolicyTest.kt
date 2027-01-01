@@ -406,13 +406,19 @@ class SeededDrillsPolicyTest {
     private val sb = com.ttcoachai.shared.drill.ShippedBaselines
     private val profiles = com.ttcoachai.shared.drill.MovementProfile
     private val v6B = curB
-    private val v7B = pairs(sb.protocolDefaultBands())
+    private val v7B = pairs(sb.FOREHAND_PROTOCOL_BANDS_V7)
+    private val topspinB = pairs(sb.protocolDefaultBands())
 
     private fun general(bands: Map<String, Pair<Float, Float>>, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) =
         seedRow(PerPhaseTargetsCodec.encode(bands), id).copy(movementProfile = profiles.GENERAL)
 
     private fun upgrade(row: CustomDrillEntity) =
-        SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).singleOrNull() ?: row
+        SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), topspinB, v6B).singleOrNull() ?: row
+
+    /** What the whole-stroke upgrade alone leaves of a V6 row: the arm bands, moved later by the v9 step. */
+    private val v6Kept = v6B.filterKeys {
+        it in setOf("shoulder_angle", "elbow_windup", "elbow_work", "follow_through_angle_2d")
+    }
 
     private fun bandsOf(row: CustomDrillEntity) = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson)
 
@@ -420,7 +426,7 @@ class SeededDrillsPolicyTest {
     fun defaultGeneralRowMovesToNewSetAndProfile() {
         val out = upgrade(general(v6B))
         assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
-        assertEquals(v7B, bandsOf(out))
+        assertEquals(topspinB + v6Kept, bandsOf(out))
     }
 
     @Test
@@ -428,7 +434,7 @@ class SeededDrillsPolicyTest {
         val row = general(v6B + ("knee_bend" to (100f to 110f)) + ("shoulder_angle" to (20f to 50f)))
             .copy(name = "Mine", focusCsv = "LEGS", referenceType = "baseline", strictnessX = 1.5f)
         val out = upgrade(row)
-        assertEquals(v7B.getValue("knee_bend"), bandsOf(out).getValue("knee_bend"))
+        assertEquals(topspinB.getValue("knee_bend"), bandsOf(out).getValue("knee_bend"))
         assertEquals(20f to 50f, bandsOf(out).getValue("shoulder_angle"))
         assertEquals(
             row.copy(perPhaseTargetsJson = out.perPhaseTargetsJson, movementProfile = profiles.WHOLE_STROKE),
@@ -453,7 +459,7 @@ class SeededDrillsPolicyTest {
     @Test
     fun upgradeAddsTheShoulderTurnMinimum() {
         val out = upgrade(general(v6B))
-        assertEquals(33f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
+        assertEquals(27f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
     }
 
     @Test
@@ -466,7 +472,7 @@ class SeededDrillsPolicyTest {
     fun userEditedOldRowKeepsItsEditsThroughTheWholeChain() {
         val out = fullChain(general(v5B + ("shoulder_angle" to (20f to 50f)) + ("follow_through_angle_2d" to (60f to 70f))))
         assertEquals(
-            v7B + ("shoulder_angle" to (20f to 50f)) + ("follow_through_angle_2d" to (60f to 70f)) -
+            topspinB + ("shoulder_angle" to (20f to 50f)) + ("follow_through_angle_2d" to (60f to 70f)) -
                 "stroke_speed",
             bandsOf(out)
         )
@@ -503,25 +509,78 @@ class SeededDrillsPolicyTest {
                 it, v6B, allOld, setOf("elbow_angle"), setOf("elbow_windup", "elbow_work")
             )
         }
-        step { SeededDrillsPolicy.upgradeGeneralToWholeStroke(it, v7B, v6B) }
+        step { SeededDrillsPolicy.upgradeGeneralToWholeStroke(it, topspinB, v6B) }
+        step { SeededDrillsPolicy.moveTopspinToLessonBands(it, v7B, topspinB) }
         return row
     }
 
     @Test
     fun fullChainFromOldEraRowsEndsAtTheNewSet() {
-        for (old in listOf(oldB, v2B, v3B, v5B)) {
+        for (old in listOf(oldB, v2B, v3B, v5B, v6B)) {
             val out = fullChain(general(old))
-            assertEquals(v7B, bandsOf(out))
+            assertEquals(topspinB, bandsOf(out))
             assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
         }
     }
 
     @Test
     fun freshRowPassesThroughTheWholeChainUnchanged() {
-        val fresh = SeededDrillsPolicy.buildSeedEntities(names, 1L, PerPhaseTargetsCodec.encode(v7B)).single()
+        val fresh = SeededDrillsPolicy.buildSeedEntities(names, 1L, PerPhaseTargetsCodec.encode(topspinB)).single()
         val out = fullChain(fresh)
-        assertEquals(v7B, bandsOf(out))
-        assertEquals(profiles.WHOLE_STROKE, out.movementProfile)
+        assertEquals(fresh, out)
+    }
+
+    // --- the topspin norm comes from lessons (seeded_drills_v9) ---
+
+    private fun wholeStroke(bands: Map<String, Pair<Float, Float>>, id: String = SeededDrillsPolicy.SEED_GENERAL_ID) =
+        general(bands, id).copy(movementProfile = profiles.WHOLE_STROKE)
+
+    private fun toLessons(vararg rows: CustomDrillEntity) =
+        SeededDrillsPolicy.moveTopspinToLessonBands(rows.toList(), v7B, topspinB)
+
+    @Test
+    fun wholeStrokeV7RowEndsAtTheLessonBands() {
+        assertEquals(topspinB, bandsOf(toLessons(wholeStroke(v7B)).single()))
+        assertEquals(topspinB, bandsOf(fullChain(wholeStroke(v7B))))
+    }
+
+    @Test
+    fun editedBandStaysAndBlankStaysBlank() {
+        val row = wholeStroke(v7B + ("elbow_windup" to (140f to Float.POSITIVE_INFINITY)) - "torso_lean")
+        assertEquals(
+            topspinB + ("elbow_windup" to (140f to Float.POSITIVE_INFINITY)) - "torso_lean",
+            bandsOf(toLessons(row).single())
+        )
+    }
+
+    @Test
+    fun wholeStrokeCloneMovesAndGeneralProfileCloneDoesNot() {
+        val clone = wholeStroke(v7B, "custom_1").copy(baseTemplate = SeededDrillsPolicy.SEED_GENERAL_ID)
+        val oldClone = general(v7B, "custom_2").copy(baseTemplate = SeededDrillsPolicy.SEED_GENERAL_ID)
+        val out = toLessons(clone, oldClone).single()
+        assertEquals(clone.copy(perPhaseTargetsJson = out.perPhaseTargetsJson), out)
+        assertEquals(topspinB, bandsOf(out))
+    }
+
+    @Test
+    fun driveRowsAndTheirClonesAreNotMoved() {
+        val rows = listOf(SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID, SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID)
+            .flatMap { listOf(wholeStroke(v7B, it), wholeStroke(v7B, "custom_9").copy(baseTemplate = it)) }
+        assertTrue(toLessons(*rows.toTypedArray()).isEmpty())
+    }
+
+    @Test
+    fun lessonBandsAreWrittenOnceAndOnlyToChangedRows() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        repo.save(wholeStroke(v7B))
+        repo.save(wholeStroke(v7B, "custom_1").copy(baseTemplate = SeededDrillsPolicy.SEED_GENERAL_ID))
+        repo.save(general(v7B, "custom_2").copy(baseTemplate = SeededDrillsPolicy.SEED_GENERAL_ID))
+        SeededDrillsPolicy.moveTopspinToLessonBands(repo, v7B, topspinB)
+        assertEquals(topspinB, bandsOf(repo.get(SeededDrillsPolicy.SEED_GENERAL_ID)!!))
+        assertEquals(topspinB, bandsOf(repo.get("custom_1")!!))
+        assertEquals(v7B, bandsOf(repo.get("custom_2")!!))
+        assertTrue(toLessons(*repo.getAll().toTypedArray()).isEmpty())
     }
 
     @Test

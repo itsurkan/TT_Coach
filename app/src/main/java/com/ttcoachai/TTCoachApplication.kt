@@ -161,6 +161,15 @@ class TTCoachApplication : Application() {
                 floats(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands()),
                 floats(v6Bands)
             )
+            if (!settingsManager.isDrillsSeededV9()) {
+                // v9: the topspin norm comes from lessons; only bands still equal to the v7 default move.
+                com.ttcoachai.util.SeededDrillsPolicy.moveTopspinToLessonBands(
+                    repo,
+                    floats(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7),
+                    floats(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                )
+                settingsManager.setDrillsSeededV9(true)
+            }
             com.ttcoachai.util.SeededDrillsPolicy.retireRemovedSeeds(repo)
             com.ttcoachai.util.SeededDrillsPolicy.renameGeneralToTopspin(
                 repo, getString(R.string.exercise_forehand_general_name)

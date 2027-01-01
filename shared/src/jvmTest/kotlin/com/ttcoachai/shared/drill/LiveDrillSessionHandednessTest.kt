@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class LiveDrillSessionHandednessTest {
 
     private fun live(seq: PoseSequence2D, hand: Handedness): List<RepEvent> {
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio, rules = emptyList(),

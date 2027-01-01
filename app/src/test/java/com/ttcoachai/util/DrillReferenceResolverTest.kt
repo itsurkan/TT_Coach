@@ -33,7 +33,7 @@ class DrillReferenceResolverTest {
     @Test
     fun builtInDefaultsCarryTheOpenShoulderTurnMinimumAndThePooledOnesNone() {
         for ((id, minimum) in listOf(
-            "custom_seed_forehand_general" to 33.0,
+            "custom_seed_forehand_general" to 27.0,
             "custom_seed_forehand_drive_low" to 17.0,
             "custom_seed_forehand_drive_high" to 35.0,
         )) {

@@ -67,7 +67,19 @@ class ShippedBaselinesTest {
             assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
-        // v7
+        assertEquals(97.0..148.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
+        assertEquals(-1.0..17.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
+        assertEquals(61.0..125.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
+        assertEquals(129.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
+        assertEquals(10.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
+        assertEquals(89.0..137.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
+        assertEquals(27.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_SHOULDER_TURN))
+    }
+
+    @Test
+    fun v7BandsAreKeptForTheMigration() {
+        val b = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
+        assertEquals(ShippedBaselines.protocolDefaultBands().keys, b.keys)
         assertEquals(122.0..143.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
         assertEquals(16.0..40.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
         assertEquals(62.0..86.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))

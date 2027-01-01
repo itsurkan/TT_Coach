@@ -17,7 +17,7 @@ class RepWindupSnapshotTest {
     fun windupIsFarFromEndPoseWhileValleyStartIsNot() {
         val seq = TestFixturesV2.smokeBS1Mp()
         val ar = seq.aspectRatio
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = ar, rules = emptyList(),

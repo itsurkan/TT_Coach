@@ -18,7 +18,7 @@ class WholeStrokeStanceFixtureTest {
     private fun replay(
         seq: PoseSequence2D,
         sampling: PostureSampling = shipped.postureSampling,
-        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.protocolDefaultBands(),
+        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7,
         hipTravelMaxTorso: Float = shipped.hipTravelMaxTorso
     ): List<RepEvent> {
         val session = LiveDrillSession(
@@ -43,7 +43,7 @@ class WholeStrokeStanceFixtureTest {
         firstRep: Int,
         expected: List<Double>,
         direction: CueDirection,
-        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.protocolDefaultBands()
+        bands: Map<String, ClosedRange<Double>> = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
     ) {
         val reps = replay(seq, bands = bands)
         assertEquals(repCount, reps.size, "placement-ok rep count")
@@ -66,6 +66,22 @@ class WholeStrokeStanceFixtureTest {
 
     @Test fun uprightRepsOfRun1CueTooHigh() =
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH)
+
+    /** The lesson norm is wide: the one missed fault is the deep rep with the knee at 96 degrees. */
+    @Test fun topspinBandsCueEightOfTheNineLegFaults() {
+        fun faults(seq: PoseSequence2D, firstRep: Int, direction: CueDirection): List<Pair<Double, Boolean>> =
+            replay(seq, bands = ShippedBaselines.FOREHAND_TOPSPIN_BANDS).drop(firstRep - 1).take(3).map { rep ->
+                rep.metrics.getValue(DrillMetrics.METRIC_KNEE_BEND) to
+                    rep.cues.any { it.metricKey == DrillMetrics.METRIC_KNEE_BEND && it.direction == direction }
+            }
+        val all = faults(TestFixturesV2.smokeBS1Mp(), 7, CueDirection.TOO_LOW) +
+            faults(TestFixturesV2.smokeRun2Side45Mp(), 11, CueDirection.TOO_LOW) +
+            faults(TestFixturesV2.smokeRun1SideMp(), 7, CueDirection.TOO_HIGH)
+        println("TOPSPIN leg faults: $all")
+        assertEquals(9, all.size)
+        assertEquals(8, all.count { it.second }, "$all")
+        assertEquals(96.0, all.single { !it.second }.first, 1.0)
+    }
 
     @Test fun lowArmDriveBandsCueAllNineLegFaults() =
         cuesAllNineLegFaults(ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS)

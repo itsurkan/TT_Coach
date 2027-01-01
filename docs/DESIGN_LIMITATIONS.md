@@ -1020,19 +1020,21 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
 
 ### L-64 · Built-in forehand drills (topspin, drive): provisional norms — `OPEN`
-- The lean band (16–40) is chosen, not derived, and only catches gross faults. It and partly the knee band (122–143) were chosen on the recordings used to check them; one player.
+- The topspin norm (since 2027-01-01) is from 85 side strokes of five people in public lessons: provisional and wide, it catches gross faults. With one person left out, on average 41% of their strokes pass the norm of the other four, so a correct but different stroke still gets some unneeded cues. The stroke filter cuts off the lowest values, so the minimums are partly set by it.
+- The owner's own strokes (elbow at the finish 71–79, lean 36–39) now get a cue on every stroke of the three clips, because lessons show an open elbow (89–137) and lean up to 17.
+- One topspin source, `gww_YdavlUI`, is not linked in the app: it looks like a copy of another coach's lesson on a third-party channel; find the original upload before release. Ask the authors of all lessons.
 - Personal baselines, calibration, user clones of the old General and drills made with "New" still sample the legs and lean at wind-up, where deep squats measure 146–171° (not detected).
 - A foot hidden behind the table that MediaPipe guesses inside the picture with a score above 0.3 is not noticed, so the knee value may be wrong.
 - General cannot be shared to Community Drills (the schema has no profile field).
 - The lesson drill «Alois Rosario» was removed: one person, 9 strokes, it criticised nearly every stroke of others.
 - No device run yet.
-- General is now the forehand topspin drill: `video_3`, `video_4` and the own clip are topspin, and the norm is one person's. Topspin lessons show a more open elbow at the finish (`_D0FurWO_l0` about 108, `W1GEi84GG_Q` about 112) than the owner (71–91), so it is not a general topspin norm.
+- General is the forehand topspin drill. Old user clones with the `general` profile keep the owner's numbers.
 - Forehand drive drills (public lessons; ask the authors before release): the bands are narrow because "lower arm" is the norm of two people and "higher arm" of one. 13 side strokes of five other lessons (stroke type not checked) pass neither. No recordings with arm mistakes, no phone run.
 - Drive, elbow at wind-up: the minimum (153 lower arm, 156 higher) may be too strict. In other shots of the `EmYKJLEgSxE` lesson, not used for the norm, side-view strokes read 143° and 149°.
-- Of the 41 lessons with extracted poses only three have enough side-view drives; the rest show other camera sides, too few strokes, topspin or mixed strokes. None is part of the topspin norm.
-- The editor of the drive drills links to their lessons on YouTube (links only, no video stored or embedded); a removed or private video leaves a dead link.
+- Of the 41 lessons with extracted poses only three have enough side-view drives; the rest show other camera sides, too few strokes, topspin or mixed strokes. The topspin norm has its own sources (see the derivation).
+- The editor of the topspin and drive drills links to their lessons on YouTube (links only, no video stored or embedded); a removed or private video leaves a dead link.
 - There is ONE personal baseline (`forehand_drive_rtm`) for both strokes: a baseline calibrated on one stroke must not be used for the other. Per-stroke baselines are not built.
-**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7).
+**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7, topspin from lessons).
 
 ### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
 - At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.
@@ -1053,7 +1055,7 @@ It replaced `coil_ratio`, which compared the stroke's start and end frames; in c
 - No recording of real strokes without a turn yet.
 - Hips are not measured, only the shoulders.
 - Only from the side. There is no 45 degree or front rule.
-- The three built-in drills have a minimum (topspin 33, lower arm 17, higher arm 35, [derivation](shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30)); the pooled fallback has none. A personal baseline calibrated from now on includes it.
+- The three built-in drills have a minimum (topspin 27, lower arm 17, higher arm 35, [derivation](shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30); the topspin one since 2027-01-01 comes from lessons); the pooled fallback has none. A personal baseline calibrated from now on includes it.
 - With the phone about 10 to 15 degrees towards the player's front, a player who does not turn looks the same as a 45 degree view, so the app takes the 45 degree view and gives no turn cue: a missed cue, not a false one. About 20 degrees towards the back it takes the view from behind.
 - The lower-arm limit (17) catches only strokes with almost no turn, because its two coaches turn very differently.
 - No phone run.

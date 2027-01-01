@@ -129,8 +129,11 @@ object SeededDrillsPolicy {
 
     private const val BAND_TOLERANCE = 1e-3f
 
+    // The equality check covers open-max bands: Infinity - Infinity is NaN, which is within no tolerance.
+    private fun sameValue(a: Float, b: Float): Boolean = a == b || kotlin.math.abs(a - b) <= BAND_TOLERANCE
+
     private fun sameBand(a: Pair<Float, Float>, b: Pair<Float, Float>): Boolean =
-        kotlin.math.abs(a.first - b.first) <= BAND_TOLERANCE && kotlin.math.abs(a.second - b.second) <= BAND_TOLERANCE
+        sameValue(a.first, b.first) && sameValue(a.second, b.second)
 
     private val WHOLE_STROKE_KEYS = listOf(DrillMetrics.METRIC_KNEE_BEND, DrillMetrics.METRIC_TORSO_LEAN)
 
@@ -292,6 +295,29 @@ object SeededDrillsPolicy {
     ) {
         val rows = listOfNotNull(repo.get(SEED_GENERAL_ID))
         for (updated in upgradeGeneralToWholeStroke(rows, newBands, v6Bands)) repo.save(updated)
+    }
+
+    /**
+     * `seeded_drills_v9`: the topspin norm now comes from lessons. In the General row and its clones, bands still
+     * equal to [v7Bands] move to [newBands]; edited bands stay, blanked ones stay blank. Rows with the `general`
+     * profile are left alone: [newBands] are valid only with [MovementProfile.WHOLE_STROKE].
+     * Returns only rows that changed.
+     */
+    fun moveTopspinToLessonBands(
+        existing: List<CustomDrillEntity>,
+        v7Bands: Map<String, Pair<Float, Float>>,
+        newBands: Map<String, Pair<Float, Float>>
+    ): List<CustomDrillEntity> = reseedBands(existing, v7Bands, newBands) {
+        (it.drillType == SEED_GENERAL_ID || it.baseTemplate == SEED_GENERAL_ID) &&
+            it.movementProfile == MovementProfile.WHOLE_STROKE
+    }
+
+    suspend fun moveTopspinToLessonBands(
+        repo: CustomDrillRepository,
+        v7Bands: Map<String, Pair<Float, Float>>,
+        newBands: Map<String, Pair<Float, Float>>
+    ) {
+        for (updated in moveTopspinToLessonBands(repo.getAll(), v7Bands, newBands)) repo.save(updated)
     }
 
     /**

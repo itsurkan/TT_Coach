@@ -30,7 +30,7 @@ class LiveBatchRepParityTest {
 
     private fun compare(seq: PoseSequence2D, hand: Handedness): Parity {
         val aspect = seq.aspectRatio
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val baseline = BandBaselineSynthesizer.fromBands(bands)
         val session = LiveDrillSession(
@@ -114,7 +114,7 @@ class LiveBatchRepParityTest {
 
     @Test fun resetThenReplayGivesIdenticalReps() {
         val seq = TestFixturesV2.smokeBS1Mp()
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
         val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = seq.aspectRatio, rules = emptyList(),
