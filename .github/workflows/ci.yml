@@ -24,6 +24,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric downloads its Android jar itself, at test time, into ~/.m2, which
+      # setup-gradle does not cache. Maven Central rate-limits it (HTTP 429), so keep it.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle') }}
+          restore-keys: robolectric-
+
       # JVM tests only — instrumented tests (androidTest) need a device, run locally
       - name: Run unit tests
         run: ./gradlew test --console=plain
