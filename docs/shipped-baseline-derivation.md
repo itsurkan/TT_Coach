@@ -264,12 +264,12 @@ Two built-in drills, each with the norm of its own lessons only: "Forehand Drive
 
 | metric key | lower arm | higher arm |
 |---|---|---|
-| shoulder_angle | 54–73 | 81–99 |
-| knee_bend (front leg, whole stroke) | 123–134 | 109–122 |
+| shoulder_angle | 54–73 | 80–101 |
+| knee_bend (front leg, whole stroke) | 121–138 | 104–123 |
 | follow_through_angle_2d | 98–113 | 104–118 |
 | torso_lean (whole stroke) | 8–29 | 14–21 |
-| elbow_windup (lower-only) | min 153 | min 156 |
-| elbow_work (lower-only) | min 50 | min 43 |
+| elbow_windup (lower-only) | min 145 | min 156 |
+| elbow_work (lower-only) | min 40 | min 43 |
 | shoulder_turn (lower-only) | min 17 | min 35 |
 | stroke_speed | none, so no cue | none, so no cue |
 
@@ -280,12 +280,14 @@ Source: public lessons filmed from the side, MediaPipe-lite poses.
 - One tracking glitch per group (shoulder 16–17°) was dropped.
 - Links only: the editor of these two drills lists the lessons (`LessonVideos`) and opens them on YouTube. No video is stored or embedded.
 
-Check (3° dead zone): the lower-arm norm gives 18/18 clean on its own lessons and 0/23 on the other; the higher-arm norm gives 22/23 on its own and 0/18 on the other two. All 9 deliberate leg faults of the owner's recordings are outside both knee bands (`WholeStrokeStanceFixtureTest`).
+Widened on 2027-01-02 by the [own-video rule](#own-video-rule-2027-01-02); the formula gave shoulder 81–99, knee 123–134 / 109–122, elbow_windup 153, elbow_work 50.
+
+Check of the formula bands (3° dead zone): the lower-arm norm gives 18/18 clean on its own lessons and 0/23 on the other; the higher-arm norm gives 22/23 on its own and 0/18 on the other two. All 9 deliberate leg faults of the owner's recordings are outside both knee bands (`WholeStrokeStanceFixtureTest`).
 
 Limits:
 
 - The bands are narrow because they are the norm of two people, and of one person.
-- 13 side strokes of five other lessons (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked) pass neither norm.
+- 13 side strokes of five other lessons (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked): 1 passes the lower-arm norm, 12 pass neither.
 - No recordings with arm mistakes, no phone run.
 
 Where the data comes from and where it does not:
@@ -322,11 +324,11 @@ Check:
 
 | metric key | band |
 |---|---|
-| shoulder_angle | 61–125 |
-| follow_through_angle_2d | 89–137 |
+| shoulder_angle | 50–125 |
+| follow_through_angle_2d | 20–137 (the low end never cues) |
 | elbow_windup (lower-only) | min 129 |
 | elbow_work (lower-only) | min 10 |
-| torso_lean (whole stroke) | -1–17 |
+| torso_lean (whole stroke) | -1–23 |
 | knee_bend (front leg, whole stroke) | 97–148 |
 | shoulder_turn (lower-only) | min 27 |
 
@@ -346,24 +348,47 @@ Medians per person (degrees):
 | `-KqSH_FC6o8` | 8 | 81 | 116 | 149 | 34 | 6 | 136 | 34 |
 | `gww_YdavlUI` | 14 | 77 | 125 | 154 | 25 | 4 | 137 | 63 |
 
-Rule: mean of the five medians ± 2 × √(median within-person variance (MAD) + variance between people), every person weighing the same, rounded outwards, and never beyond the lowest/highest value any of the 85 strokes showed. The last part only changes the knee maximum (148 instead of 160) and the `elbow_work` minimum (10 instead of 6).
+Rule: mean of the five medians ± 2 × √(median within-person variance (MAD) + variance between people), every person weighing the same, rounded outwards, and never beyond the lowest/highest value any of the 85 strokes showed. The last part only changes the knee maximum (148 instead of 160) and the `elbow_work` minimum (10 instead of 6). The [own-video rule](#own-video-rule-2027-01-02) then widened shoulder (61 by the formula), lean (17) and the elbow at the finish (89).
 
-Check (cue dead zones on): 68 of the 85 strokes get no cue, and 111 of 132 strokes of other people in topspin videos not used for the norm (several are professionals). v7 passed 0 of both.
+Check (cue dead zones on): 82 of the 85 strokes get no cue (68 with the formula bands), and 122 (111) of 132 strokes of other people in topspin videos not used for the norm (several are professionals). v7 passed 0 of both.
 
-One drill, not several: the upper arm at the finish differs between people (medians 77, 81, 96, 97, 113) but one coach alone ranges from 48 to 103, and two norms split by arm height passed fewer strokes of other people (mean over people: high 47%, low 19%, one norm 69%).
+One drill, not several: the upper arm at the finish differs between people (medians 77, 81, 96, 97, 113) but one coach alone ranges from 48 to 103, and two norms split by arm height passed fewer strokes of other people (mean over people: high 47%, low 19%, one norm 69%; measured with the formula bands).
 
 Links: the editor lists four of the lessons (`LessonVideos.FOREHAND_TOPSPIN`), for the `whole_stroke` drill and its clones only. `gww_YdavlUI` is not linked: it looks like a copy of another coach's lesson on a third-party channel; find the original upload before release.
 
 Installed rows (flag `seeded_drills_v9`): in the General row and its `whole_stroke` clones, bands still equal to v7 move to the new set; edited bands stay, blanked ones stay blank. Clones with the `general` profile are not touched.
 
-Limits: provisional and wide, only five people. It catches gross faults (rigid arm, no body turn, straight legs, bent over, folded or straight elbow at the finish). When a person is left out, on average 41% of their strokes pass the norm of the other four, so a player with a correct but different stroke will still get some unneeded cues. Of the nine deliberate leg faults in the owner's recordings 8 are cued (the missed one has the knee at 96°). No recordings with arm mistakes, no phone run ([L-64](DESIGN_LIMITATIONS.md)).
+Limits: provisional and wide, only five people. It catches gross faults (rigid arm, no body turn, straight legs, bent over, straight elbow at the finish). With the formula bands, when a person is left out, on average 41% of their strokes pass the norm of the other four, so a player with a correct but different stroke will still get some unneeded cues. Of the nine deliberate leg faults in the owner's recordings 8 are cued (the missed one has the knee at 96°). No recordings with arm mistakes, no phone run ([L-64](DESIGN_LIMITATIONS.md)).
 
 ## Forehand topspin, big swing (2027-01-02)
 
-A separate built-in drill, by the owner's decision: their own topspin with a bigger swing, for honing the movement. `ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS` is the v7 set unchanged (derivation in the v7 section above), `whole_stroke` profile. Row `custom_seed_forehand_topspin_big_swing`, added once (flag `seeded_drills_v10`) after all band migrations, so `seeded_drills_v9` never moves it. No lesson links: it is not made from lessons.
+A separate built-in drill, by the owner's decision: their own topspin with a bigger swing, for honing the movement. `ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS` is the v7 set (derivation in the v7 section above) with lower elbow minimums: 130° at the wind-up and 50° of elbow work. `whole_stroke` profile. Row `custom_seed_forehand_topspin_big_swing`, added once (flag `seeded_drills_v10`) after all band migrations, so `seeded_drills_v9` never moves it. No lesson links: it is not made from lessons.
 
 What "bigger" means here is the elbow: it opens to 144–159° at the wind-up and closes to 71–79° at the finish (medians of the three own clips), 65–87° of elbow work against 25–62° for the five people of the lesson norm.
 
-On the three own clips 21 of 39 judged strokes get no cue (own clip 5 of 10, `video_3` 6 of 17, `video_4` 10 of 12). Nearly all the cues ask for a more open elbow at the wind-up (minimum 150°) or more elbow work (minimum 70°): the strict minimums the owner chose on 2026-11-25.
+The v7 minimums (150° and 70°, chosen by the owner on 2026-11-25) cued 15 of 36 own strokes, so they were lowered by the [own-video rule](#own-video-rule-2027-01-02): the formula of the lesson norm gives 131° and 49° on the three own clips. Now 35 of 36 get no cue (own clip 9 of 9, `video_3` 16 of 17, `video_4` 10 of 10). Three movements with a negative `elbow_work` at the start or end of a recording are not strokes and are not counted.
 
 Limit: the norm of one player. It criticises other people's good topspin strokes (v7 passed 0 of 217), so it is not a drill for learning the basic topspin.
+
+## Own-video rule (2027-01-02)
+
+Owner's rule: a drill made from certain videos must give a minimum of cues on those same videos. If one of them still gets many, it shows another type of stroke and needs its own drill.
+
+Strokes without a cue on the drill's own videos (cue dead zones on, the stroke filter of the topspin section, `elbow_work` >= 10):
+
+| drill | before | after | changed |
+|---|---|---|---|
+| Forehand Topspin | 68 of 85 | 82 of 85 | no cue for a folded elbow at the finish; lean up to 23 (was 17); shoulder from 50 (was 61) |
+| Forehand Topspin, big swing | 21 of 36 | 35 of 36 | elbow_windup from 130 (was 150), elbow_work from 50 (was 70) |
+| Forehand Drive, lower arm | 17 of 23 | 22 of 23 | knee 121–138 (was 123–134), elbow_windup from 145 (was 153), elbow_work from 40 (was 50) |
+| Forehand Drive, higher arm | 24 of 30 | 28 of 30 | knee 104–123 (was 109–122), shoulder 80–101 (was 81–99) |
+
+- The drives are counted here on every side-view stroke of their lessons, 23 and 30, not only on the 18 and 23 the formula used.
+- No drill was split further. In the topspin lessons the cues came from single scenes, not from another stroke: one scene of `rWLPIFzyVkE` (from 3:26) has more lean, 24–25°. Two norms, {`QIxLCvkzAUs`, `-KqSH_FC6o8`} against the other three, passed 81 of 85 own strokes, but the first group would be 12 strokes of two people.
+- The drills still tell strokes apart: big swing passes 0 strokes of any other source and its own pass no other drill. The lower-arm drill passes 1 of 30 higher-arm strokes, the higher-arm drill 0 of 23 lower-arm ones. The topspin drill is the wide one and passes 52 of the 53 drives.
+- Deliberate leg faults of the owner's recordings: 9 of 9 cued by the big swing and both drives, 8 of 9 by topspin, as before.
+- Price: the widened limits were chosen on the same strokes they are counted on. Only the 132 topspin strokes of other people are an independent check (111 before, 122 after).
+
+Folded elbow: the topspin band starts at 20°, the lowest value `SanityBounds` lets through, so only a too straight elbow is cued. The drives keep both ends.
+
+Installed rows (flag `seeded_drills_v11`): in the four built-in rows and their `whole_stroke` clones, bands still equal to the previous default move; edited and blank ones stay.

@@ -201,6 +201,11 @@ class TTCoachApplication : Application() {
                 )
             }
             settingsManager.setDrillsSeededV10(true)
+            if (!settingsManager.isDrillsSeededV11()) {
+                // v11: built-in bands fitted to their own videos; only bands still equal to the old default move.
+                com.ttcoachai.util.SeededDrillsPolicy.moveToOwnVideoFit(repo)
+                settingsManager.setDrillsSeededV11(true)
+            }
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

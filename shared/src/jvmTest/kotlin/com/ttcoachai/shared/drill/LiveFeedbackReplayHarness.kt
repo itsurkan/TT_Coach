@@ -47,7 +47,7 @@ class LiveFeedbackReplayHarness {
         val file = File(path).let { if (it.isAbsolute) it else File("../$path") }
         require(file.exists()) { "Missing pose JSON: ${file.absolutePath}" }
 
-        val drill = option("ttc.replay.drill", "general", "general_v7", "general_v6", "drive", "drive_low", "drive_high")
+        val drill = option("ttc.replay.drill", "general", "general_v7", "general_v6", "drive", "drive_low", "drive_high", "big_swing")
         val gateOn = option("ttc.replay.gate", "on", "off") == "on"
         val handedness = if (option("ttc.replay.hand", "R", "L") == "L") Handedness.LEFT else Handedness.RIGHT
         val profile = MovementProfile.forKey(
@@ -60,6 +60,7 @@ class LiveFeedbackReplayHarness {
                 "drive" -> ShippedBaselines.FOREHAND_DRIVE_BANDS
                 "drive_low" -> ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS
                 "drive_high" -> ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS
+                "big_swing" -> ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
                 else -> ShippedBaselines.protocolDefaultBands()
             }
 

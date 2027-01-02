@@ -4,6 +4,7 @@ import com.ttcoachai.models.CustomDrillEntity
 import com.ttcoachai.repository.CustomDrillRepository
 import com.ttcoachai.shared.drill.DrillMetrics
 import com.ttcoachai.shared.drill.MovementProfile
+import com.ttcoachai.shared.drill.ShippedBaselines
 
 /**
  * Seeds the editable General CustomDrillEntity row on first run (and after any destructive-migration DB
@@ -320,10 +321,11 @@ object SeededDrillsPolicy {
         existing: List<CustomDrillEntity>,
         v7Bands: Map<String, Pair<Float, Float>>,
         newBands: Map<String, Pair<Float, Float>>
-    ): List<CustomDrillEntity> = reseedBands(existing, v7Bands, newBands) {
-        (it.drillType == SEED_GENERAL_ID || it.baseTemplate == SEED_GENERAL_ID) &&
-            it.movementProfile == MovementProfile.WHOLE_STROKE
-    }
+    ): List<CustomDrillEntity> = reseedBands(existing, v7Bands, newBands) { isWholeStrokeDrillOf(it, SEED_GENERAL_ID) }
+
+    /** The built-in row [id] or a clone of it, measured the way the built-in bands require. */
+    private fun isWholeStrokeDrillOf(row: CustomDrillEntity, id: String): Boolean =
+        (row.drillType == id || row.baseTemplate == id) && row.movementProfile == MovementProfile.WHOLE_STROKE
 
     suspend fun moveTopspinToLessonBands(
         repo: CustomDrillRepository,
@@ -331,6 +333,31 @@ object SeededDrillsPolicy {
         newBands: Map<String, Pair<Float, Float>>
     ) {
         for (updated in moveTopspinToLessonBands(repo.getAll(), v7Bands, newBands)) repo.save(updated)
+    }
+
+    /**
+     * `seeded_drills_v11`: the built-in bands were fitted to the drills' own videos. In each built-in drill and
+     * its clones, bands still equal to the previous default move to the current one; edited bands stay, blanked
+     * ones stay blank. Returns only rows that changed.
+     */
+    fun moveToOwnVideoFit(existing: List<CustomDrillEntity>): List<CustomDrillEntity> {
+        fun pairs(b: Map<String, ClosedRange<Double>>) =
+            b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+        fun move(id: String, before: Map<String, ClosedRange<Double>>, now: Map<String, ClosedRange<Double>>) =
+            // Changed keys only: reseedBands reports a row as changed for any match, even of an equal band.
+            reseedBands(existing, pairs(before.filter { (key, band) -> now[key] != band }), pairs(now)) {
+                isWholeStrokeDrillOf(it, id)
+            }
+        return with(ShippedBaselines) {
+            move(SEED_GENERAL_ID, TOPSPIN_BEFORE_OWN_VIDEO_FIT, FOREHAND_TOPSPIN_BANDS) +
+                move(SEED_TOPSPIN_BIG_SWING_ID, FOREHAND_PROTOCOL_BANDS_V7, FOREHAND_TOPSPIN_BIG_SWING_BANDS) +
+                move(SEED_DRIVE_LOW_ARM_ID, DRIVE_LOW_ARM_BEFORE_OWN_VIDEO_FIT, FOREHAND_DRIVE_LOW_ARM_BANDS) +
+                move(SEED_DRIVE_HIGH_ARM_ID, DRIVE_HIGH_ARM_BEFORE_OWN_VIDEO_FIT, FOREHAND_DRIVE_HIGH_ARM_BANDS)
+        }
+    }
+
+    suspend fun moveToOwnVideoFit(repo: CustomDrillRepository) {
+        for (updated in moveToOwnVideoFit(repo.getAll())) repo.save(updated)
     }
 
     /**

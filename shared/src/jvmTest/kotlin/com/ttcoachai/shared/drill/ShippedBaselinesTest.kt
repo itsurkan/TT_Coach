@@ -69,11 +69,11 @@ class ShippedBaselinesTest {
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
         assertEquals(97.0..148.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
-        assertEquals(-1.0..17.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
-        assertEquals(61.0..125.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
+        assertEquals(-1.0..23.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
+        assertEquals(50.0..125.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
         assertEquals(129.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
         assertEquals(10.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
-        assertEquals(89.0..137.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
+        assertEquals(20.0..137.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
         assertEquals(27.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_SHOULDER_TURN))
     }
 
@@ -91,8 +91,14 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun bigSwingTopspinIsTheV7SetAndNotTheLessonNorm() {
-        assertEquals(ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7, ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+    fun bigSwingTopspinIsTheV7SetExceptTheElbowMinimumsAndNotTheLessonNorm() {
+        assertEquals(
+            ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7 + mapOf(
+                DrillMetrics.METRIC_ELBOW_WINDUP to 130.0..Double.POSITIVE_INFINITY,
+                DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY,
+            ),
+            ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
+        )
         assertNotEquals(ShippedBaselines.protocolDefaultBands(), ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
     }
 
@@ -117,28 +123,37 @@ class ShippedBaselinesTest {
     @Test
     fun lowArmDriveBands() = assertDriveBands(
         ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS,
-        shoulder = 54.0..73.0, knee = 123.0..134.0, finishElbow = 98.0..113.0, lean = 8.0..29.0,
-        minWindup = 153.0, minWork = 50.0, minTurn = 17.0
+        shoulder = 54.0..73.0, knee = 121.0..138.0, finishElbow = 98.0..113.0, lean = 8.0..29.0,
+        minWindup = 145.0, minWork = 40.0, minTurn = 17.0
     )
 
     @Test
     fun highArmDriveBands() = assertDriveBands(
         ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS,
-        shoulder = 81.0..99.0, knee = 109.0..122.0, finishElbow = 104.0..118.0, lean = 14.0..21.0,
+        shoulder = 80.0..101.0, knee = 104.0..123.0, finishElbow = 104.0..118.0, lean = 14.0..21.0,
         minWindup = 156.0, minWork = 43.0, minTurn = 35.0
     )
 
-    /** The two drive drills differ by the upper arm and the legs, so those bands must not meet. */
+    /** The upper arm is what separates the two drive drills, so those bands must not meet. */
     @Test
-    fun theTwoDriveNormsDoNotOverlapAtShoulderAndKnee() {
-        for (key in listOf(DrillMetrics.METRIC_SHOULDER_ANGLE, DrillMetrics.METRIC_KNEE_BEND)) {
-            val low = ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS.getValue(key)
-            val high = ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS.getValue(key)
-            assertTrue(
-                low.endInclusive < high.start || high.endInclusive < low.start,
-                "$key: $low and $high overlap"
-            )
-        }
+    fun theTwoDriveNormsDoNotOverlapAtTheShoulder() {
+        val low = ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE)
+        val high = ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE)
+        assertTrue(low.endInclusive < high.start, "$low and $high overlap")
+    }
+
+    /** In topspin a folded elbow at the finish is a technique, not a mistake; only "too straight" cues. */
+    @Test
+    fun topspinNeverCuesAFoldedElbowAtTheFinishButStillAStraightOne() {
+        val key = DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D
+        val bands = ShippedBaselines.FOREHAND_TOPSPIN_BANDS
+        fun cues(value: Double) = DrillFeedbackEngine.evaluateRep(
+            mapOf(key to value),
+            BandBaselineSynthesizer.fromBands(bands),
+            BaselineRuleFactory.applyRangeOverrides(emptyList(), bands)
+        )
+        assertTrue(cues(70.0).isEmpty(), "${cues(70.0)}")
+        assertEquals(listOf(CueDirection.TOO_HIGH), cues(145.0).map { it.direction })
     }
 
     private fun assertDriveBands(

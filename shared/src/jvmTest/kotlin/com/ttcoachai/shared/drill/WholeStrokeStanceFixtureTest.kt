@@ -115,6 +115,28 @@ class WholeStrokeStanceFixtureTest {
         assertTrue(cued < 9, "old General setup cued $cued of 9")
     }
 
+    /** A built-in drill must cue little on the recordings it was made from (the owner's, RTMPose exports). */
+    @Test fun bigSwingTopspinRarelyCuesItsOwnRecordings() {
+        val clips = listOf("video_3" to TestFixturesV2.loadVideo3Rtm(), "video_4" to TestFixturesV2.loadVideo4Rtm())
+        var strokes = 0
+        var clean = 0
+        for ((name, seq) in clips) {
+            val reps = replay(seq, bands = ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+            val own = reps.filter { (it.metrics[DrillMetrics.METRIC_ELBOW_WORK] ?: 0.0) >= 10.0 }
+            strokes += own.size
+            clean += own.count { it.cues.isEmpty() }
+            println("BIG_SWING $name: placementOk=${reps.size} elbow_work>=10=${own.size} noCue=${own.count { it.cues.isEmpty() }}")
+            own.filter { it.cues.isNotEmpty() }.forEach { rep ->
+                println("BIG_SWING $name rep@${rep.peakMs}: " + rep.cues.joinToString {
+                    "${it.metricKey} ${it.direction} ${rep.metrics[it.metricKey]}"
+                })
+            }
+        }
+        println("BIG_SWING total: noCue=$clean of $strokes")
+        assertTrue(strokes > 0)
+        assertTrue(clean >= 0.8 * strokes, "no cue on $clean of $strokes")
+    }
+
     /** Why whole-stroke sampling exists: at wind-up the back knee looks straight even in a deep squat. */
     @Test fun windupSamplingDoesNotSeeTheDeepSquats() {
         val deep = replay(TestFixturesV2.smokeBS1Mp(), PostureSampling.WINDUP).subList(6, 9) +

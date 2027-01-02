@@ -583,6 +583,74 @@ class SeededDrillsPolicyTest {
         assertTrue(toLessons(*repo.getAll().toTypedArray()).isEmpty())
     }
 
+    // --- bands fitted to the drills' own videos (seeded_drills_v11) ---
+
+    private fun bandsBefore(changed: Map<String, Pair<Float, Float>>, now: Map<String, Pair<Float, Float>>) = now + changed
+
+    private val open = Float.POSITIVE_INFINITY
+
+    /** id to (previous default set, current default set). */
+    private val ownVideoFit by lazy { listOf(
+        SeededDrillsPolicy.SEED_GENERAL_ID to (bandsBefore(
+            mapOf("torso_lean" to (-1f to 17f), "shoulder_angle" to (61f to 125f),
+                "follow_through_angle_2d" to (89f to 137f)),
+            topspinB) to topspinB),
+        SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID to (v7B to pairs(sb.FOREHAND_TOPSPIN_BIG_SWING_BANDS)),
+        SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID to (bandsBefore(
+            mapOf("knee_bend" to (123f to 134f), "elbow_windup" to (153f to open), "elbow_work" to (50f to open)),
+            low) to low),
+        SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID to (bandsBefore(
+            mapOf("shoulder_angle" to (81f to 99f), "knee_bend" to (109f to 122f)),
+            high) to high),
+    ) }
+
+    @Test
+    fun ownVideoFitMovesTheDefaultRowsAndClonesOfAllFourDrills() {
+        for ((id, sets) in ownVideoFit) {
+            val (before, now) = sets
+            val row = wholeStroke(before, id)
+            val clone = wholeStroke(before, "custom_1").copy(baseTemplate = id)
+            val out = SeededDrillsPolicy.moveToOwnVideoFit(listOf(row, clone))
+            assertEquals(id, listOf(id, "custom_1"), out.map { it.drillType })
+            for (moved in out) assertEquals(id, now, bandsOf(moved))
+            assertTrue(id, SeededDrillsPolicy.moveToOwnVideoFit(out).isEmpty())
+        }
+    }
+
+    @Test
+    fun ownVideoFitKeepsEditedAndBlankedBands() {
+        for ((id, sets) in ownVideoFit) {
+            val (before, now) = sets
+            val changed = before.keys.filter { before[it] != now[it] }
+            val edited = changed[0] to (1f to 2f)
+            val blanked = changed[1]
+            val row = wholeStroke(before + edited - blanked, id)
+            val out = SeededDrillsPolicy.moveToOwnVideoFit(listOf(row))
+            // Big swing changes two keys only, so nothing is left to move there.
+            val result = out.singleOrNull() ?: row
+            assertEquals(id, now + edited - blanked, bandsOf(result))
+        }
+    }
+
+    @Test
+    fun ownVideoFitLeavesGeneralProfileClonesAndFreshRowsAlone() {
+        for ((id, sets) in ownVideoFit) {
+            val (before, now) = sets
+            val oldClone = general(before, "custom_2").copy(baseTemplate = id)
+            assertTrue(id, SeededDrillsPolicy.moveToOwnVideoFit(listOf(oldClone, wholeStroke(now, id))).isEmpty())
+        }
+    }
+
+    @Test
+    fun ownVideoFitIsSavedToTheRepository() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        for ((id, sets) in ownVideoFit) repo.save(wholeStroke(sets.first, id))
+        SeededDrillsPolicy.moveToOwnVideoFit(repo)
+        for ((id, sets) in ownVideoFit) assertEquals(id, sets.second, bandsOf(repo.get(id)!!))
+        assertTrue(SeededDrillsPolicy.moveToOwnVideoFit(repo.getAll()).isEmpty())
+    }
+
     @Test
     fun retireRemovedSeedsDeletesOnlyThoseRows() = runBlocking {
         val dao = FakeCustomDrillDao()
@@ -671,7 +739,7 @@ class SeededDrillsPolicyTest {
     private suspend fun seedBigSwing(repo: CustomDrillRepository, nowMs: Long = 5000L) =
         SeededDrillsPolicy.seedTopspinBigSwing(repo, "Big", nowMs, PerPhaseTargetsCodec.encode(bigSwing))
 
-    @Test fun bigSwingRowIsAStandardWholeStrokeDrillWithTheV7Bands() = runBlocking {
+    @Test fun bigSwingRowIsAStandardWholeStrokeDrillWithItsOwnBands() = runBlocking {
         val dao = FakeCustomDrillDao()
         seedBigSwing(CustomDrillRepository(dao))
         val row = dao.rows.values.single()
@@ -680,7 +748,7 @@ class SeededDrillsPolicyTest {
         assertEquals(row.drillType, row.baseTemplate)
         assertEquals("standard", row.referenceType)
         assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
-        assertEquals(v7B, bandsOf(row))
+        assertEquals(bigSwing, bandsOf(row))
         assertEquals(5000L, row.createdAtMs)
     }
 
@@ -705,7 +773,7 @@ class SeededDrillsPolicyTest {
         assertEquals(row, dao.rows.getValue(bigSwingId))
     }
 
-    /** Its bands equal the v7 default, but it is not the General drill: no General migration moves it. */
+    /** Most of its bands equal the v7 default, but it is not the General drill: no General migration moves it. */
     @Test fun generalMigrationsLeaveTheBigSwingRowAndItsCloneAlone() = runBlocking {
         val dao = FakeCustomDrillDao()
         val repo = CustomDrillRepository(dao)
