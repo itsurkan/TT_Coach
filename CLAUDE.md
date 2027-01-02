@@ -1,6 +1,6 @@
 # TT_Coach_AI Development Guidelines
 
-Last updated: 2026-11-22 (smoke fixes + camera placement gate; market re-check under Phase 4). Read the "Current direction" section first — it overrides older context below.
+Last updated: 2027-01-02 (topspin norm from lessons, `shoulder_turn` replaces `coil_ratio`). Read the "Current direction" section first — it overrides older context below.
 
 ## Current direction — 2D PIVOT (2026-06-10, branch `2d`)
 
@@ -131,22 +131,22 @@ The RTM live-drill coaching set is **8 honest per-axis cues**, each backed by ex
 | Elbow work | `ELBOW_BEND` | `elbow_work` = elbow(WINDUP) − elbow(FINISH); **lower-only** | precise ° |
 | Elbow wind-up | `ELBOW_WINDUP` | `elbow_windup` (shoulder-elbow-wrist @ WINDUP); **lower-only** | precise ° |
 | Elbow position | `ELBOW_POSITION` | `shoulder_angle` (hip-shoulder-elbow) @ FINISH | precise ° |
-| Body rotation | `BODY_ROTATION` | `coil_ratio` | **qualitative** |
+| Body rotation | `BODY_ROTATION` | `shoulder_turn` (side view, backswing to finish); **lower-only** | **qualitative** |
 | Posture | `POSTURE` | `torso_lean` @ WINDUP | precise ° |
 | Knee bend | `KNEE_BEND` | `knee_bend` @ WINDUP | precise ° |
 | Follow-through | `FOLLOW_THROUGH` | `follow_through_angle_2d` @ FINISH | precise ° |
 | Stroke speed | `STROKE_SPEED` | `stroke_speed` | **qualitative** |
 
-- **Key model:** `ALL_KEYS` = 8 (6 angle keys sampled at key frames + `stroke_speed` + `coil_ratio`).
+- **Key model:** `ALL_KEYS` = 8 (6 angle keys sampled at key frames + `stroke_speed` + `shoulder_turn`).
   `StrokeMetrics.compute` = `KeyFrameMetrics` (WINDUP/FINISH sampling) + `DerivedMetrics.merge`, ONE
   function called from `DrillRepProcessor.computeRep` (live), `MovementCalibrator.calibrate` (baseline),
   `MovementAnalyzer.analyze` (batch), always with the SAME `view.xScale`. Never add a fourth hand-rolled
   copy — three copies is how the paths silently diverge.
 - `shoulder_tilt` is **dropped from coaching** (the constant and `AngleCalculations2D.shoulderTilt`
   stay — the viewer still uses them).
-- `coil_ratio` = shoulder-width foreshortening drive.start→drive.end ([ShoulderCoil.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/ShoulderCoil.kt),
-  ported from `poses_viewer/src/drill2d/shoulderCoil.ts`) — a LOW-CONFIDENCE, yaw-confounded proxy,
-  deliberately qualitative-only; still needs protocol-footage tuning.
+- `shoulder_turn` = shoulder angle at the deepest backswing against the finish, approximate degrees
+  ([ShoulderTurn.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/ShoulderTurn.kt)); side view only,
+  never a number in text or voice; 5 degree deadband. Old `coil_ratio` bands are dropped on decode. L-66.
 - **Per-path chips:** `CorrectionTypeAvailability.visibleFor(livePath)` — RTM = the 8 above; LEGACY =
   the original 6 (WRIST/CONTACT_HEIGHT are RTM-hidden — Stage 2, they need hand keypoints / the ball).
   Visibility only; it never mutates stored per-type enabled settings. Wired in `TrainingUIController`
@@ -263,7 +263,7 @@ The general row carries a new column `movementProfile="general"` (`AppDatabase` 
 migration) that widens `hipTravelMaxTorso` through `LiveTrainingController`.
 
 Editor: the 10 advanced rows are now 7, bound to `DrillMetrics.ALL_KEYS` (5 precise-degree metrics,
-`stroke_speed` in torso-lengths/s, `coil_ratio` as a ratio; EN+UA labels). `PerPhaseTargetsCodec` keys
+`stroke_speed` in torso-lengths/s, `coil_ratio` as a ratio, since 2026-12-30 `shoulder_turn` in degrees; EN+UA labels). `PerPhaseTargetsCodec` keys
 on `DrillMetrics` keys with decimal values plus a legacy-key map (`"knees · strike"` → `knee_bend`,
 `"torso tilt · strike"` → `torso_lean`) so old community-shared drill blobs still decode.
 
@@ -291,7 +291,7 @@ Device smoke test (`Videos/smoke_2026-11-22/`, git-ignored) drove a batch of fix
 - **Upload model label:** session JSON `model` = `PoseBackendVariant.modelLabel()` (e.g. `mediapipe-pose-lite-gpu`) — `f062d88`.
 - **Live rep set follows the whole session (2026-11-22b):** `LiveSessionRepEvidence` keeps a session tally for the forward-direction vote (locked once 3 stroke-like strokes per direction) and speed banding; reps emit only 300 ms after the stroke end (`EMIT_MARGIN_MS`); every interval is the median of real timestamps (`FrameInterval`), batch included — L-59/L-60/L-61.
 - **Direction vote (2026-11-22c, UNCOMMITTED until user sign-off):** vertical-rise vote replaces speed-dominance as the primary forward/recovery signal (L-59/L-60 resolved; L-62 flat-technique fallback). It exposed that video_3's old forward set was recovery swings, so protocol bands were re-derived (v3, `seeded_drills_v3`; shoulder and knee are user overrides).
-- **L-58 resolved for the 6 angle keys (2026-11-25)** — see "Key-frame metrics"; `stroke_speed`/`coil_ratio` remainder still peak/drive-timed.
+- **L-58 resolved for the 6 angle keys (2026-11-25)** — see "Key-frame metrics"; `stroke_speed` remainder still peak-timed.
 
 ## Key-frame metrics (shipped 2026-11-25)
 
@@ -299,11 +299,13 @@ The 6 angle keys are sampled at **key frames**, not the wrist-speed peak (which 
 
 ## General drill v7: whole-stroke legs (2026-12-30)
 
-The built-in General drill uses `movementProfile = "whole_stroke"`: front-leg `knee_bend` and `torso_lean` are whole-stroke medians, hip tolerance 0.4, no speed band; bands `FOREHAND_PROTOCOL_BANDS` (old set `_V6` for the migration). A missing drill row gets these bands with `PROTOCOL_MOVEMENT_PROFILE`. Old user clones keep the `general` profile. General cannot be shared. Legs out of the picture are not judged, and the app asks to move the phone back (`LegsNotSeenTracker`). The lesson drill «Alois Rosario» was removed (one person, 9 strokes; it criticised nearly every stroke of others); its seeded row is deleted at app start. Limits L-64; derivation in [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md) (v7). Build/JVM-verified only, no device smoke. Validation and next steps: [docs/research/2026-12-30-feedback-validation-handoff.md](docs/research/2026-12-30-feedback-validation-handoff.md).
+The built-in General drill uses `movementProfile = "whole_stroke"`: front-leg `knee_bend` and `torso_lean` are whole-stroke medians, hip tolerance 0.4, no speed band; bands then were the owner's, now `FOREHAND_PROTOCOL_BANDS_V7`, kept for the migration and fixture tests only (see the topspin norm below; `_V6` is the set before). A missing General row gets `protocolDefaultBands()` with `PROTOCOL_MOVEMENT_PROFILE`. Old user clones keep the `general` profile. General cannot be shared. Legs out of the picture are not judged, and the app asks to move the phone back (`LegsNotSeenTracker`). The lesson drill «Alois Rosario» was removed (one person, 9 strokes; it criticised nearly every stroke of others); its seeded row is deleted at app start. Limits L-64; derivation in [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md) (v7). Build/JVM-verified only, no device smoke. Validation and next steps: [docs/research/2026-12-30-feedback-validation-handoff.md](docs/research/2026-12-30-feedback-validation-handoff.md).
 
-**Two strokes, separate drills (correction, same day):** the owner's own recordings (`video_3`, `video_4`, own clips) are forehand **topspin**, not drive. The seeded General row (id unchanged) is now named «Forehand Topspin» / «Топспін справа» (old default names are renamed, a user's name stays); its bands `FOREHAND_PROTOCOL_BANDS` are one player's topspin norm, from `video_3`, `video_4` and one uploaded clip only (no lesson is part of it). The drive has TWO drills, seeded once via `seeded_drills_v8`, because the lessons differ in how high the upper arm is at the finish: `custom_seed_forehand_drive_low` («…, рука нижче», two lessons) and `custom_seed_forehand_drive_high` («…, рука вище», one lesson). Add a new side-view lesson only to the group whose shoulder angle it matches. A drill id with no row gets its built-in bands, else the pooled `FOREHAND_DRIVE_BANDS`. Provisional (L-64); the new "keep the elbow open" phrases have no recorded clips yet (TTS).
+**Two strokes, separate drills (correction, same day):** the owner's own recordings (`video_3`, `video_4`, own clips) are forehand **topspin**, not drive. The seeded General row (id unchanged) is now named «Forehand Topspin» / «Топспін справа» (old default names are renamed, a user's name stays). Its bands come from lessons since 2027-01-01 (next paragraph). The drive has TWO drills, seeded once via `seeded_drills_v8`, because the lessons differ in how high the upper arm is at the finish: `custom_seed_forehand_drive_low` («…, рука нижче», two lessons) and `custom_seed_forehand_drive_high` («…, рука вище», one lesson). Add a new side-view lesson only to the group whose shoulder angle it matches. A drill id with no row gets its built-in bands, else the pooled `FOREHAND_DRIVE_BANDS`. Provisional (L-64); the new "keep the elbow open" phrases have no recorded clips yet (TTS).
 
-The drill editor lists the lessons a drive drill was made from (`LessonVideos` in shared, looked up by `baseTemplate` in `DrillLessonVideos`, so clones keep them): links opened with `ACTION_VIEW` only, no video is stored or embedded.
+**Topspin norm from lessons (2027-01-01):** `FOREHAND_TOPSPIN_BANDS` (= `protocolDefaultBands()`) is measured on 85 side-view strokes of five people in five public lessons. Kept out by the owner's decision: the owner's own recordings and national-team players (the app is mostly for beginners); also strokes against backspin and shown mistakes. ONE topspin drill: a split by arm height was tested and criticised more good strokes of other people. The bands are wide and catch gross faults only; the owner's own topspin gets a cue on every stroke. `seeded_drills_v9` moves bands still equal to V7 in the General row and its `whole_stroke` clones; edited and blank ones stay. Derivation: [docs/shipped-baseline-derivation.md](docs/shipped-baseline-derivation.md#forehand-topspin-drill-from-lessons-2027-01-01).
+
+The drill editor lists the lessons a built-in topspin or drive drill was made from (`LessonVideos` in shared, looked up by `baseTemplate` in `DrillLessonVideos`, so clones keep them; topspin only with the `whole_stroke` profile; its fifth source is not linked, L-64): links opened with `ACTION_VIEW` only, no video is stored or embedded.
 
 ## View-aware forehand drill (2026-12-30)
 
@@ -454,9 +456,9 @@ Summarized below to avoid re-reads during UI-wiring work — check here before r
 - **Wrist-speed peaks ≠ reps** — ~half are recovery swings on real footage. Pipeline order is detect → `ForwardStrokeFilter` (direction is decided VERTICAL-RISE-FIRST — wrist rise over 200 ms before + 150 ms after the speed peak, per-stroke votes, with a per-stroke veto of strokes that clearly fall; speed-dominance → head facing only as fallback when the vote is undecided, L-62; live keeps a whole-session tally with hysteresis) → `RepFilter` (median banding); reordering or skipping silently corrupts baselines. [ForwardStrokeFilter.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/ForwardStrokeFilter.kt), [DrillCalibrator.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/DrillCalibrator.kt)
 - **SanityBounds drops, never coaches** — out-of-band values are tracking glitches removed from the rep; feedback always compares against the personal baseline. [SanityBounds.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/drill/SanityBounds.kt)
 - **Head-facing (facingSign) is noisy on real footage** — fine for synthetic tests; torso-lean sign and the `ForwardStrokeFilter` fallback both depend on it (L-04 still OPEN). [AngleCalculations2D.kt](shared/src/commonMain/kotlin/com/ttcoachai/shared/analysis/AngleCalculations2D.kt)
-- **Trust rule:** precise degree numbers only for the 6 in-plane coaching metrics (`elbow_windup`, `elbow_work`, `shoulder_angle`, `knee_bend`, `torso_lean`, `follow_through_angle_2d`; the legacy `elbow_angle` also stays on the `MetricPrecisionPolicy` allowlist but is no longer a coaching key); `stroke_speed` and `coil_ratio` are qualitative, rotational cues qualitative-only or silent. Encoded as an explicit allowlist in `MetricPrecisionPolicy` (NOT derived from `ALL_KEYS` — that's what wrongly made the derived proxies "precise").
+- **Trust rule:** precise degree numbers only for the 6 in-plane coaching metrics (`elbow_windup`, `elbow_work`, `shoulder_angle`, `knee_bend`, `torso_lean`, `follow_through_angle_2d`; the legacy `elbow_angle` also stays on the `MetricPrecisionPolicy` allowlist but is no longer a coaching key); `stroke_speed` and `shoulder_turn` are qualitative, rotational cues qualitative-only or silent. Encoded as an explicit allowlist in `MetricPrecisionPolicy` (NOT derived from `ALL_KEYS` — that's what wrongly made the derived proxies "precise").
 - **Key-frame sampling replaces peak sampling for all 6 angle keys** (`KeyFrameMetrics`); never add a hand-rolled copy outside `StrokeMetrics.compute`.
-- **Lower-only keys (`elbow_windup`, `elbow_work`) live in `CueSidePolicy.LOWER_ONLY`**, — only `DrillFeedbackEngine` turns it into cue suppression (`PerPhaseTargetsCodec` and `ExerciseEditorActivity` also read it, for open-max band encoding/UI); nothing else may special-case them.
+- **Lower-only keys (`elbow_windup`, `elbow_work`, `shoulder_turn`) live in `CueSidePolicy.LOWER_ONLY`**, — only `DrillFeedbackEngine` turns it into cue suppression (`PerPhaseTargetsCodec` and `ExerciseEditorActivity` also read it, for open-max band encoding/UI); nothing else may special-case them.
 - **Open-max bands are `hi = +Infinity`** (lower-only); `PerPhaseTargetsCodec` encodes it as JSON `null` and decodes `null` back. It does NOT remap legacy `elbow_angle` (old blobs lose that band).
 - **Adding a `CorrectionType` value touches ~14 places — one fails silently at runtime.** Five exhaustive `when`s fail to compile (`SnapshotGeometry.highlightFor`, `StrokeSnapshotSelector.snapshotFrameFor`, `SessionAnalyticsBuilder.displayNameKey` + `displayName`, `FeedbackListAdapter.labelRes`). `FeedbackExplanationCatalog.TABLE` is a `Map` read via `getValue` — a missing entry compiles fine and **crashes at runtime** the first time a user taps "explain" (add EN+UA). Also wire by hand (no compile check): `LiveTrainingController.mapMetricToCorrectionType`, `CorrectionTypeAvailability`, `DrillFocus`, the chip registries in `TrainingUIController` AND `FeedbackFragment`, both chip layouts (`layout_drill_menu_content.xml`, `fragment_feedback.xml`), and strings EN+UK (`focus_*` — resolved via `getIdentifier` in `SessionReviewFragment`, so a missing one silently shows the enum name — plus `live_fb_*` / `correction_*`). (`FeedbackExplanationSheet.captionRes` and `PoseSnapshotView` have `else` arms and are safe.)
 - **`DrillMetrics.ALL_KEYS` membership is load-bearing for tests.** The message catalogs (`CoreMessageTemplates`/`FeedbackMessageCatalog`) have a fallback so they stay green when a key is added, but `VoicePresetCatalog` has **no fallback** and its test asserts a non-null phrase per key — a new metric key needs phrases added to `poses_viewer/src/drill2d/voiceStyle.ts` (the hashed source of truth for clip lookup) and ported **verbatim** into `VoicePresetCatalog`.
