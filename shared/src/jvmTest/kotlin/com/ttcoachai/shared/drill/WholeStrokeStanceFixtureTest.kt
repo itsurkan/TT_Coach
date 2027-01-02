@@ -67,21 +67,14 @@ class WholeStrokeStanceFixtureTest {
     @Test fun uprightRepsOfRun1CueTooHigh() =
         check(TestFixturesV2.smokeRun1SideMp(), 17, 7, listOf(160.0, 155.0, 161.0), CueDirection.TOO_HIGH)
 
-    /** The lesson norm is wide: the one missed fault is the deep rep with the knee at 96 degrees. */
-    @Test fun topspinBandsCueEightOfTheNineLegFaults() {
-        fun faults(seq: PoseSequence2D, firstRep: Int, direction: CueDirection): List<Pair<Double, Boolean>> =
-            replay(seq, bands = ShippedBaselines.FOREHAND_TOPSPIN_BANDS).drop(firstRep - 1).take(3).map { rep ->
-                rep.metrics.getValue(DrillMetrics.METRIC_KNEE_BEND) to
-                    rep.cues.any { it.metricKey == DrillMetrics.METRIC_KNEE_BEND && it.direction == direction }
-            }
-        val all = faults(TestFixturesV2.smokeBS1Mp(), 7, CueDirection.TOO_LOW) +
-            faults(TestFixturesV2.smokeRun2Side45Mp(), 11, CueDirection.TOO_LOW) +
-            faults(TestFixturesV2.smokeRun1SideMp(), 7, CueDirection.TOO_HIGH)
-        println("TOPSPIN leg faults: $all")
-        assertEquals(9, all.size)
-        assertEquals(8, all.count { it.second }, "$all")
-        assertEquals(96.0, all.single { !it.second }.first, 1.0)
-    }
+    @Test fun lowStanceTopspinBandsCueAllNineLegFaults() =
+        cuesAllNineLegFaults(ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS)
+
+    @Test fun shortSwingTopspinBandsCueAllNineLegFaults() =
+        cuesAllNineLegFaults(ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS)
+
+    @Test fun bigSwingTopspinBandsCueAllNineLegFaults() =
+        cuesAllNineLegFaults(ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
 
     @Test fun lowArmDriveBandsCueAllNineLegFaults() =
         cuesAllNineLegFaults(ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS)
@@ -115,26 +108,27 @@ class WholeStrokeStanceFixtureTest {
         assertTrue(cued < 9, "old General setup cued $cued of 9")
     }
 
-    /** A built-in drill must cue little on the recordings it was made from (the owner's, RTMPose exports). */
-    @Test fun bigSwingTopspinRarelyCuesItsOwnRecordings() {
+    /**
+     * The 80% rule on the recordings the big-swing drill was made from (the owner's, RTMPose exports): in each
+     * clip, each band stays silent on at least 80% of the strokes that have the metric.
+     */
+    @Test fun eachBigSwingBandHoldsOnEightyPercentOfEachOwnRecording() {
+        val bands = ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
         val clips = listOf("video_3" to TestFixturesV2.loadVideo3Rtm(), "video_4" to TestFixturesV2.loadVideo4Rtm())
-        var strokes = 0
-        var clean = 0
+        val failures = mutableListOf<String>()
         for ((name, seq) in clips) {
-            val reps = replay(seq, bands = ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
-            val own = reps.filter { (it.metrics[DrillMetrics.METRIC_ELBOW_WORK] ?: 0.0) >= 10.0 }
-            strokes += own.size
-            clean += own.count { it.cues.isEmpty() }
-            println("BIG_SWING $name: placementOk=${reps.size} elbow_work>=10=${own.size} noCue=${own.count { it.cues.isEmpty() }}")
-            own.filter { it.cues.isNotEmpty() }.forEach { rep ->
-                println("BIG_SWING $name rep@${rep.peakMs}: " + rep.cues.joinToString {
-                    "${it.metricKey} ${it.direction} ${rep.metrics[it.metricKey]}"
-                })
+            val own = replay(seq, bands = bands)
+                .filter { (it.metrics[DrillMetrics.METRIC_ELBOW_WORK] ?: 0.0) >= 10.0 }
+            for (key in bands.keys) {
+                val measured = own.filter { key in it.metrics }
+                val silent = measured.count { rep -> rep.cues.none { it.metricKey == key } }
+                val line = "$name $key: no cue on $silent of ${measured.size}"
+                println("BIG_SWING $line")
+                if (measured.isEmpty() || silent < 0.8 * measured.size) failures += line
             }
+            println("BIG_SWING $name: strokes=${own.size} noCueAtAll=${own.count { it.cues.isEmpty() }}")
         }
-        println("BIG_SWING total: noCue=$clean of $strokes")
-        assertTrue(strokes > 0)
-        assertTrue(clean >= 0.8 * strokes, "no cue on $clean of $strokes")
+        assertTrue(failures.isEmpty(), "$failures")
     }
 
     /** Why whole-stroke sampling exists: at wind-up the back knee looks straight even in a deep squat. */

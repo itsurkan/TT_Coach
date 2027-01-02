@@ -19,14 +19,16 @@ object SeededDrillsPolicy {
     const val SEED_DRIVE_LOW_ARM_ID = "custom_seed_forehand_drive_low"
     const val SEED_DRIVE_HIGH_ARM_ID = "custom_seed_forehand_drive_high"
     const val SEED_TOPSPIN_BIG_SWING_ID = "custom_seed_forehand_topspin_big_swing"
+    const val SEED_TOPSPIN_SHORT_SWING_ID = "custom_seed_forehand_topspin_short_swing"
 
     /** The retired lesson drill; the id survives only so [retireRemovedSeeds] can delete the row. */
     const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
     /** The single pooled drive drill of earlier test builds, replaced by the two drive drills. */
     private const val SEED_POOLED_DRIVE_ID = "custom_seed_forehand_drive"
 
-    /** Names General was seeded with before it was renamed to the topspin drill. */
-    private val OLD_GENERAL_NAMES = setOf("Forehand Drive General", "Накат справа General")
+    /** Earlier default names of General: the drive names, then the topspin names without the stance. */
+    private val OLD_GENERAL_NAMES =
+        setOf("Forehand Drive General", "Накат справа General", "Forehand Topspin", "Топспін справа")
 
     data class SeedNames(val generalName: String)
 
@@ -66,9 +68,9 @@ object SeededDrillsPolicy {
     )
 
     /**
-     * Rows added after General (drives: flag `seeded_drills_v8`; big-swing topspin: `seeded_drills_v10`) are
-     * added once per install, so a deleted row stays deleted, except into an empty table: the same rule as
-     * General ([shouldSeed], L-39).
+     * Rows added after General (drives: flag `seeded_drills_v8`; big-swing topspin: `seeded_drills_v10`;
+     * short-swing topspin: `seeded_drills_v12`) are added once per install, so a deleted row stays deleted,
+     * except into an empty table: the same rule as General ([shouldSeed], L-39).
      */
     fun shouldSeedOnce(flagSet: Boolean, tableWasEmpty: Boolean): Boolean = !flagSet || tableWasEmpty
 
@@ -101,9 +103,28 @@ object SeededDrillsPolicy {
      * `ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS`, valid only with [MovementProfile.WHOLE_STROKE].
      * Stamped to sort below the higher-arm drive.
      */
-    suspend fun seedTopspinBigSwing(repo: CustomDrillRepository, name: String, nowMs: Long, json: String) {
-        val atMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 3 } ?: nowMs
-        seedMissing(repo, listOf(builtInRow(SEED_TOPSPIN_BIG_SWING_ID, name, atMs, json)))
+    suspend fun seedTopspinBigSwing(repo: CustomDrillRepository, name: String, nowMs: Long, json: String) =
+        seedBelowGeneral(repo, SEED_TOPSPIN_BIG_SWING_ID, name, msBelowGeneral = 3, nowMs, json)
+
+    /**
+     * Inserts the short-swing topspin row unless it exists. [json] must be the encoded
+     * `ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS`, valid only with [MovementProfile.WHOLE_STROKE].
+     * Stamped to sort right below the big swing.
+     */
+    suspend fun seedTopspinShortSwing(repo: CustomDrillRepository, name: String, nowMs: Long, json: String) =
+        seedBelowGeneral(repo, SEED_TOPSPIN_SHORT_SWING_ID, name, msBelowGeneral = 4, nowMs, json)
+
+    /** Without a General row the stamps count from [nowMs], big swing first. */
+    private suspend fun seedBelowGeneral(
+        repo: CustomDrillRepository,
+        id: String,
+        name: String,
+        msBelowGeneral: Long,
+        nowMs: Long,
+        json: String
+    ) {
+        val atMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - msBelowGeneral } ?: (nowMs + 3 - msBelowGeneral)
+        seedMissing(repo, listOf(builtInRow(id, name, atMs, json)))
     }
 
     private fun builtInRow(id: String, name: String, createdAtMs: Long, json: String) = CustomDrillEntity(
@@ -335,29 +356,49 @@ object SeededDrillsPolicy {
         for (updated in moveTopspinToLessonBands(repo.getAll(), v7Bands, newBands)) repo.save(updated)
     }
 
-    /**
-     * `seeded_drills_v11`: the built-in bands were fitted to the drills' own videos. In each built-in drill and
-     * its clones, bands still equal to the previous default move to the current one; edited bands stay, blanked
-     * ones stay blank. Returns only rows that changed.
-     */
-    fun moveToOwnVideoFit(existing: List<CustomDrillEntity>): List<CustomDrillEntity> {
-        fun pairs(b: Map<String, ClosedRange<Double>>) =
-            b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
-        fun move(id: String, before: Map<String, ClosedRange<Double>>, now: Map<String, ClosedRange<Double>>) =
-            // Changed keys only: reseedBands reports a row as changed for any match, even of an equal band.
-            reseedBands(existing, pairs(before.filter { (key, band) -> now[key] != band }), pairs(now)) {
-                isWholeStrokeDrillOf(it, id)
-            }
-        return with(ShippedBaselines) {
-            move(SEED_GENERAL_ID, TOPSPIN_BEFORE_OWN_VIDEO_FIT, FOREHAND_TOPSPIN_BANDS) +
-                move(SEED_TOPSPIN_BIG_SWING_ID, FOREHAND_PROTOCOL_BANDS_V7, FOREHAND_TOPSPIN_BIG_SWING_BANDS) +
-                move(SEED_DRIVE_LOW_ARM_ID, DRIVE_LOW_ARM_BEFORE_OWN_VIDEO_FIT, FOREHAND_DRIVE_LOW_ARM_BANDS) +
-                move(SEED_DRIVE_HIGH_ARM_ID, DRIVE_HIGH_ARM_BEFORE_OWN_VIDEO_FIT, FOREHAND_DRIVE_HIGH_ARM_BANDS)
-        }
+    /** A built-in drill's current bands and every earlier default of each of them. */
+    private class BuiltInBands(
+        val now: Map<String, ClosedRange<Double>>,
+        val earlier: Map<String, List<ClosedRange<Double>>>
+    )
+
+    private val BUILT_IN_BANDS = with(ShippedBaselines) {
+        mapOf(
+            SEED_GENERAL_ID to BuiltInBands(FOREHAND_TOPSPIN_LOW_STANCE_BANDS, TOPSPIN_LOW_STANCE_EARLIER_DEFAULTS),
+            SEED_TOPSPIN_BIG_SWING_ID to
+                BuiltInBands(FOREHAND_TOPSPIN_BIG_SWING_BANDS, TOPSPIN_BIG_SWING_EARLIER_DEFAULTS),
+            SEED_DRIVE_LOW_ARM_ID to BuiltInBands(FOREHAND_DRIVE_LOW_ARM_BANDS, DRIVE_LOW_ARM_EARLIER_DEFAULTS),
+            SEED_DRIVE_HIGH_ARM_ID to BuiltInBands(FOREHAND_DRIVE_HIGH_ARM_BANDS, DRIVE_HIGH_ARM_EARLIER_DEFAULTS),
+        )
     }
 
-    suspend fun moveToOwnVideoFit(repo: CustomDrillRepository) {
-        for (updated in moveToOwnVideoFit(repo.getAll())) repo.save(updated)
+    private fun ClosedRange<Double>.toPair(): Pair<Float, Float> = start.toFloat() to endInclusive.toFloat()
+
+    /**
+     * `seeded_drills_v12`: the built-in bands became narrow. In each built-in drill and its clones, a band still
+     * equal to any earlier default of that drill moves to the current one; edited bands stay, blanked ones stay
+     * blank. Returns only rows that changed.
+     */
+    fun moveBuiltInsToNarrowBands(existing: List<CustomDrillEntity>): List<CustomDrillEntity> =
+        existing.mapNotNull { row ->
+            val bands = BUILT_IN_BANDS.entries.firstOrNull { isWholeStrokeDrillOf(row, it.key) }?.value
+                ?: return@mapNotNull null
+            var changed = false
+            val moved = PerPhaseTargetsCodec.parse(row.perPhaseTargetsJson).mapValues { (key, stored) ->
+                val now = bands.now[key]?.toPair()
+                val isEarlier = bands.earlier[key].orEmpty().any { sameBand(it.toPair(), stored) }
+                if (now != null && isEarlier && !sameBand(now, stored)) {
+                    changed = true
+                    now
+                } else {
+                    stored
+                }
+            }
+            if (changed) row.copy(perPhaseTargetsJson = PerPhaseTargetsCodec.encode(moved)) else null
+        }
+
+    suspend fun moveBuiltInsToNarrowBands(repo: CustomDrillRepository) {
+        for (updated in moveBuiltInsToNarrowBands(repo.getAll())) repo.save(updated)
     }
 
     /**

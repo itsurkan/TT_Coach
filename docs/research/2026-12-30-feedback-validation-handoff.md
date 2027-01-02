@@ -178,7 +178,7 @@ Data: 94 lesson scenes with at least 3 forehand strokes (599 strokes): side 24 s
 | Stance too narrow | weak | yes | yes | no |
 | Missing torso turn | yes (see below) | no | no | no |
 
-Correction: "no" for the side view was wrong. `shoulder_turn` (backswing to finish, [L-66](../DESIGN_LIMITATIONS.md)) reads 3-4 degrees with the turn removed against 45-54 with it, in simulation. The three built-in drills now have a minimum (topspin 33, since 2027-01-01 27; lower arm 17, higher arm 35; [derivation](../shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30)). Not yet checked on real strokes without a turn.
+Correction: "no" for the side view was wrong. `shoulder_turn` (backswing to finish, [L-66](../DESIGN_LIMITATIONS.md)) reads 3-4 degrees with the turn removed against 45-54 with it, in simulation. The three drills of that time had a minimum (topspin 33, lower arm 17, higher arm 35; [derivation](../shipped-baseline-derivation.md#shoulder-turn-bands-2026-12-30)); since 2027-01-02 there are five drills with minimums 59, 38, 51, 32, 52 ([80% rule](../shipped-baseline-derivation.md#narrow-built-in-drills-the-80-rule-2027-01-02)). Not yet checked on real strokes without a turn.
 
 Real check, same coach filmed from several sides (4 coaches, 51 strokes from the front or three-quarter front, norm = that coach's own side view):
 
@@ -219,7 +219,7 @@ Norms built from the other coaches (without the topspin lesson), tested on the c
 
 Decided 2026-12-30, in PR #5.
 
-- General uses `whole_stroke`: front-leg knee and torso lean over the whole stroke, hip tolerance 0.4, no speed band. Bands v7: knee 122–143, lean 16–40, arm bands unchanged. (Correction 2027-01-01: the topspin drill now has the norm from lessons.)
+- General uses `whole_stroke`: front-leg knee and torso lean over the whole stroke, hip tolerance 0.4, no speed band. Bands v7: knee 122–143, lean 16–40, arm bands unchanged. (Correction 2027-01-02: every built-in drill now has limits by the [80% rule](../shipped-baseline-derivation.md#narrow-built-in-drills-the-80-rule-2027-01-02).)
 - The lesson drill is removed and its clip is in no shipped norm: one person, 9 strokes, about half slow motion, different arm technique. On 7 own recordings it had 0 of 96 strokes without a cue, and 93 of 94 side-view strokes of other coaches were criticised.
 - A side stroke with none of the drill's metrics measured is not judged. After two side strokes in a row without a knee value the app asks to move the phone back.
 
@@ -236,7 +236,7 @@ The lean band and partly the knee band were chosen on these same recordings, so 
 
 ## Open idea: drills by stroke type
 
-**Correction (2027-01-01):** the topspin norm now comes from five public lessons, not from the owner's recordings ([derivation](../shipped-baseline-derivation.md#forehand-topspin-drill-from-lessons-2027-01-01)); the text below describes the state before it.
+**Correction (2027-01-02):** there are now five narrow drills (three topspin, two drive), each with limits by the [80% rule](../shipped-baseline-derivation.md#narrow-built-in-drills-the-80-rule-2027-01-02); the text below describes an earlier state.
 
 The owner wants 2–3 more precise drills with narrower ranges. Three are built now: forehand topspin (the General row) and two forehand drives, lower arm and higher arm (`custom_seed_forehand_drive_low`, `_high`, [derivation](../shipped-baseline-derivation.md#forehand-drive-drill-2026-12-30)).
 

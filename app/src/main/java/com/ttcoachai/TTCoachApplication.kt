@@ -201,11 +201,23 @@ class TTCoachApplication : Application() {
                 )
             }
             settingsManager.setDrillsSeededV10(true)
-            if (!settingsManager.isDrillsSeededV11()) {
-                // v11: built-in bands fitted to their own videos; only bands still equal to the old default move.
-                com.ttcoachai.util.SeededDrillsPolicy.moveToOwnVideoFit(repo)
-                settingsManager.setDrillsSeededV11(true)
+            if (!settingsManager.isDrillsSeededV12()) {
+                // v12: narrow built-in bands (only bands still equal to an earlier default move) and the
+                // short-swing topspin row.
+                com.ttcoachai.util.SeededDrillsPolicy.moveBuiltInsToNarrowBands(repo)
             }
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
+                    settingsManager.isDrillsSeededV12(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedTopspinShortSwing(
+                    repo,
+                    getString(R.string.exercise_forehand_topspin_short_swing_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV12(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

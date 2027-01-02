@@ -27,24 +27,22 @@ class LessonVideoTest {
     }
 
     @Test
-    fun theTopspinNormListsItsLessons() {
+    fun eachTopspinNormListsItsOwnLesson() {
         assertEquals(
-            listOf(
-                "https://www.youtube.com/watch?v=rWLPIFzyVkE&t=110s",
-                "https://www.youtube.com/watch?v=QIxLCvkzAUs&t=123s",
-                "https://www.youtube.com/watch?v=_D0FurWO_l0&t=191s",
-                "https://www.youtube.com/watch?v=-KqSH_FC6o8&t=162s"
-            ),
-            LessonVideos.FOREHAND_TOPSPIN.map { it.url }
+            listOf("https://www.youtube.com/watch?v=_D0FurWO_l0&t=191s"),
+            LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE.map { it.url }
+        )
+        assertEquals(
+            listOf("https://www.youtube.com/watch?v=-KqSH_FC6o8&t=162s"),
+            LessonVideos.FOREHAND_TOPSPIN_SHORT_SWING.map { it.url }
         )
         assertEquals(
             listOf(
-                "TT_TOLMACHEV" to "Держи локоть! Топ-спин справа. #tabletennis #настольныйтеннис #рекомендации",
-                "Артём Уточкин" to "ТОП-СПИН СПРАВА в НАСТОЛЬНОМ ТЕННИСЕ (3 быстрых совета по технике топ-спина справа)",
                 "LINK Channel" to "【卓球】フォア打ち・フォアハンドドライブ基礎の基礎！横山友一コーチのフォームを様々な角度から徹底解析！！",
                 "卓球完全攻略 Meコーチ" to "【卓球ドライブ】初心者でも無理なく入る！フォアドライブ打ち方の基本を完全解説"
             ),
-            LessonVideos.FOREHAND_TOPSPIN.map { it.author to it.title }
+            (LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE + LessonVideos.FOREHAND_TOPSPIN_SHORT_SWING)
+                .map { it.author to it.title }
         )
     }
 

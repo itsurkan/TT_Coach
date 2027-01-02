@@ -23,7 +23,8 @@ import kotlin.test.Test
  *
  * Properties (forwarded by shared/build.gradle.kts):
  * - `ttc.replay.json`   pose JSON, absolute or relative to the repo root (required to run)
- * - `ttc.replay.drill`  `general` (default: the topspin drill, shipped bands and profile)
+ * - `ttc.replay.drill`  `general` (default: the low-stance topspin drill, shipped bands and profile)
+ *   | `short_swing`, `big_swing` (the other two topspin drills)
  *   | `general_v7` (the former topspin norm, the owner's) | `general_v6` (the old General drill)
  *   | `drive_low`, `drive_high` (the two forehand drive drills) | `drive` (the pooled drive fallback)
  * - `ttc.replay.gate`   `on` (default) | `off`
@@ -47,7 +48,7 @@ class LiveFeedbackReplayHarness {
         val file = File(path).let { if (it.isAbsolute) it else File("../$path") }
         require(file.exists()) { "Missing pose JSON: ${file.absolutePath}" }
 
-        val drill = option("ttc.replay.drill", "general", "general_v7", "general_v6", "drive", "drive_low", "drive_high", "big_swing")
+        val drill = option("ttc.replay.drill", "general", "general_v7", "general_v6", "drive", "drive_low", "drive_high", "big_swing", "short_swing")
         val gateOn = option("ttc.replay.gate", "on", "off") == "on"
         val handedness = if (option("ttc.replay.hand", "R", "L") == "L") Handedness.LEFT else Handedness.RIGHT
         val profile = MovementProfile.forKey(
@@ -61,6 +62,7 @@ class LiveFeedbackReplayHarness {
                 "drive_low" -> ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS
                 "drive_high" -> ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS
                 "big_swing" -> ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
+                "short_swing" -> ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS
                 else -> ShippedBaselines.protocolDefaultBands()
             }
 

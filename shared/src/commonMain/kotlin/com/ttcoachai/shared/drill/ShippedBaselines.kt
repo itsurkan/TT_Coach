@@ -24,48 +24,45 @@ import com.ttcoachai.shared.models.PersonalBaseline
  */
 object ShippedBaselines {
 
-    /**
-     * The forehand TOPSPIN norm (production default). Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
-     * (whole-stroke sampling of `knee_bend`/`torso_lean`). The drive norms are [FOREHAND_DRIVE_LOW_ARM_BANDS]
-     * and [FOREHAND_DRIVE_HIGH_ARM_BANDS]. No `stroke_speed`.
+    /*
+     * The 80% rule for the five built-in drills: one drill trains one technique, so each band is the narrowest
+     * interval that holds on at least 80% of the strokes of EVERY source video and of every scene of it with at
+     * least 10 strokes (lower-only: the highest minimum), moved inwards by the cue deadband and rounded outwards.
+     * If a band cannot be narrow, split the drill or drop the video; never widen. Seven bands at 80% add up, so
+     * far fewer than 80% of strokes get no cue at all.
      *
-     * Provenance:
-     * - 85 side-view strokes of five people in five public lessons, MediaPipe-lite poses, slow motion brought
-     *   to real speed, repeated clips counted once: `rWLPIFzyVkE` (a pupil, 22 strokes), `QIxLCvkzAUs` (4),
-     *   `_D0FurWO_l0` from 3:11 (37), `-KqSH_FC6o8` (8), `gww_YdavlUI` at 2:40 and 4:01 (14).
-     * - Left out: national-team players, strokes against backspin, strokes shown as mistakes or in pieces, and
-     *   the owner's recordings.
-     * - Band = mean of the five medians +- 2 * sqrt(median within-person variance (MAD) + variance between
-     *   people), every person weighing the same, rounded outwards, and never beyond the lowest/highest value
-     *   any of the 85 strokes showed. That last rule only changes the knee maximum (148 instead of 160) and
-     *   the `elbow_work` minimum (10 instead of 6).
-     * - The formula bands (lean -1..17, shoulder 61..125, finish elbow 89..137) were then widened so that the
-     *   drill does not criticise its own sources (cue deadbands on): 82 of the 85 strokes get no cue (68 before),
-     *   and 122 of 132 strokes of other people in topspin videos not used for the norm (111 before; several are
-     *   professionals). V7 passed 0 of both. 8 of the 9 deliberate leg faults of the owner's recordings are cued.
-     * - One drill, not several: the upper arm at the finish differs between people (medians 77, 81, 96, 97, 113)
-     *   but one coach alone ranges from 48 to 103, and two norms split by arm height passed fewer strokes of
-     *   other people (high 47%, low 19%, one norm 69%, mean over people).
-     *
-     * PROVISIONAL and wide: only five people, catches gross faults (rigid arm, no body turn, straight legs,
-     * bent over, straight elbow at the finish). No recordings with arm mistakes, no phone run (L-64).
+     * All five are valid only with [PROTOCOL_MOVEMENT_PROFILE] (whole-stroke sampling of `knee_bend` and
+     * `torso_lean`), have no `stroke_speed`, and are PROVISIONAL (L-64).
      */
-    val FOREHAND_TOPSPIN_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_KNEE_BEND to 97.0..148.0,
-        DrillMetrics.METRIC_TORSO_LEAN to -1.0..23.0,
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 50.0..125.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 129.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 10.0..Double.POSITIVE_INFINITY, // lower-only
-        // Low end = SanityBounds floor, so a folded elbow never cues: in topspin folding is a technique, not a
-        // mistake (owner's decision 2027-01-02). Only "too straight" cues.
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 20.0..137.0,
-        DrillMetrics.METRIC_SHOULDER_TURN to 27.0..Double.POSITIVE_INFINITY, // lower-only
+
+    /**
+     * Forehand topspin, low stance (production default). Norm of one person: `_D0FurWO_l0`, 37 strokes
+     * in two scenes, 17 with no cue.
+     */
+    val FOREHAND_TOPSPIN_LOW_STANCE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 83.0..103.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 99.0..116.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 170.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 58.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 8.0..18.0,
+        DrillMetrics.METRIC_KNEE_BEND to 103.0..119.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 59.0..Double.POSITIVE_INFINITY, // lower-only
+    )
+
+    /** Forehand topspin, short swing. Norm of one person: `-KqSH_FC6o8`, 8 strokes, 5 with no cue. */
+    val FOREHAND_TOPSPIN_SHORT_SWING_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 78.0..85.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 110.0..122.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 149.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 25.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 2.0..9.0,
+        DrillMetrics.METRIC_KNEE_BEND to 133.0..140.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 38.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
      * The v7 shipped bands: the topspin norm of ONE player, the owner. Used as the "still the old default"
-     * reference for the `seeded_drills_v9` and `v11` migrations, for tests on the owner's recordings and as the base
-     * of [FOREHAND_TOPSPIN_BIG_SWING_BANDS].
+     * reference for the `seeded_drills_v9` and `v12` migrations and for tests on the owner's recordings.
      *
      * Provenance:
      * - `video_3`, `video_4` and the own clip are topspin, not drive (the "protocol" in the name is historical).
@@ -93,16 +90,17 @@ object ShippedBaselines {
     )
 
     /**
-     * Norm of the built-in "Forehand Topspin, big swing" drill: one player (the owner), for practising a bigger
-     * movement, not a norm for other players. Valid only with [PROTOCOL_MOVEMENT_PROFILE] (whole_stroke).
-     *
-     * [FOREHAND_PROTOCOL_BANDS_V7] with lower elbow minimums: its 150/70 cued 15 of the owner's own 36 strokes.
-     * The minimums here follow the three own clips (the topspin formula above gives 131 and 49): 35 of 36 own
-     * strokes get no cue. Movements with `elbow_work` < 10 (start or end of a recording) are not counted.
+     * Forehand topspin, big swing. Norm of one person (the owner): three own clips of 9, 17 and 10 strokes,
+     * 6, 9 and 8 with no cue.
      */
-    val FOREHAND_TOPSPIN_BIG_SWING_BANDS: Map<String, ClosedRange<Double>> = FOREHAND_PROTOCOL_BANDS_V7 + mapOf(
-        DrillMetrics.METRIC_ELBOW_WINDUP to 130.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY, // lower-only
+    val FOREHAND_TOPSPIN_BIG_SWING_BANDS: Map<String, ClosedRange<Double>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 63.0..76.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.0..79.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 138.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 58.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 34.0..41.0,
+        DrillMetrics.METRIC_KNEE_BEND to 126.0..137.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 51.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -159,57 +157,31 @@ object ShippedBaselines {
     )
 
     /**
-     * Forehand DRIVE with the upper arm LOWER at the finish. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE]
-     * (whole-stroke sampling), like the other drive sets.
-     *
-     * Provenance: two public lessons filmed from the side, `GLDK9kKicGc` (9 strokes) and `EmYKJLEgSxE` (9),
-     * MediaPipe-lite poses; one tracking glitch (shoulder 16-17 degrees) dropped. Band = mean of the lesson
-     * means +- 2 * sqrt(mean within-lesson variance + variance between lesson means).
-     * - Knee and the two elbow minimums were then widened to the drill's own videos: of ALL 23 side-view strokes
-     *   of the two lessons (not only the 18 used for the formula) 22 get no cue (17 before).
-     * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - `shoulder_turn` (lower-only): 18 strokes of `GLDK9kKicGc` (median 40) and `EmYKJLEgSxE` (29), same formula
-     *   as in [FOREHAND_PROTOCOL_BANDS_V7]. The two coaches turn very differently, so the low limit catches only
-     *   strokes with almost no turn.
-     * - No `stroke_speed`.
-     *
-     * PROVISIONAL, narrow because it is the norm of TWO people. 13 side strokes of five other lessons
-     * (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked):
-     * one passes this norm, 12 pass neither drive norm. No arm-mistake recordings, no phone run (L-64).
+     * Forehand drive, upper arm LOWER at the finish. Norm of two people: `GLDK9kKicGc` (14 strokes, 8 with no
+     * cue) and `EmYKJLEgSxE` (9, 6 with no cue).
      */
     val FOREHAND_DRIVE_LOW_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 54.0..73.0,
-        DrillMetrics.METRIC_KNEE_BEND to 121.0..138.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 98.0..113.0,
-        DrillMetrics.METRIC_TORSO_LEAN to 8.0..29.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 145.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 40.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_SHOULDER_TURN to 17.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..70.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 101.0..108.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 152.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 49.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 15.0..22.0,
+        DrillMetrics.METRIC_KNEE_BEND to 124.0..135.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 32.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
-     * Forehand DRIVE with the upper arm HIGHER at the finish. Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE].
-     *
-     * Provenance: one public lesson filmed from the side, `lLsepKnpWOE` (23 strokes), MediaPipe-lite poses; one
-     * tracking glitch (shoulder 16-17 degrees) dropped. Band = mean +- 2 SD.
-     * - Shoulder and knee were then widened to the drill's own video: 28 of 30 side-view strokes get no cue
-     *   (24 before).
-     * - All 9 deliberate leg faults of the owner's recordings are outside the knee band.
-     * - `shoulder_turn` (lower-only): 23 strokes of three side scenes of `lLsepKnpWOE` (medians 53, 54, 51), same
-     *   formula as in [FOREHAND_PROTOCOL_BANDS_V7].
-     * - No `stroke_speed`.
-     *
-     * PROVISIONAL, narrow because it is the norm of ONE person; otherwise the limits of
-     * [FOREHAND_DRIVE_LOW_ARM_BANDS] apply (L-64).
+     * Forehand drive, upper arm HIGHER at the finish. Norm of one person: `lLsepKnpWOE`, 30 strokes,
+     * 16 with no cue.
      */
     val FOREHAND_DRIVE_HIGH_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 80.0..101.0,
-        DrillMetrics.METRIC_KNEE_BEND to 104.0..123.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 104.0..118.0,
-        DrillMetrics.METRIC_TORSO_LEAN to 14.0..21.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 156.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 43.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_SHOULDER_TURN to 35.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 86.0..92.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 107.0..114.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 164.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 53.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 13.0..20.0,
+        DrillMetrics.METRIC_KNEE_BEND to 112.0..119.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 52.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -217,8 +189,8 @@ object ShippedBaselines {
      * default for a drill id with no row, where the technique is unknown (e.g. an old `forehand_drive`
      * session). Valid ONLY with [PROTOCOL_MOVEMENT_PROFILE].
      *
-     * Provenance: 43 strokes (10, 9, 24), every coach weighing the same, same formula as
-     * [FOREHAND_DRIVE_LOW_ARM_BANDS]. It mixes two techniques, so it has NO `shoulder_angle` (the coaches
+     * Provenance: 43 strokes (10, 9, 24) of the three drive lessons, every coach weighing the same: mean of the
+     * lesson means +- 2 * sqrt(mean within-lesson variance + variance between lesson means). It mixes two techniques, so it has NO `shoulder_angle` (the coaches
      * average 58, 65, 87 degrees) and a wide knee band. No `stroke_speed`. No `shoulder_turn` either, so it stays
      * silent: the coaches' medians are 29, 40 and 53 degrees, and with an unknown technique no single minimum
      * fits them.
@@ -231,28 +203,54 @@ object ShippedBaselines {
         DrillMetrics.METRIC_KNEE_BEND to 102.0..148.0,
     )
 
-    // The previous defaults of the bands later fitted to the drills' own videos, changed keys only. "Still the old
-    // default" reference for the `seeded_drills_v11` migration. (Big swing: [FOREHAND_PROTOCOL_BANDS_V7].)
+    // Every earlier default of each built-in drill, per metric: the "still the old default" reference for the
+    // `seeded_drills_v12` migration.
 
-    val TOPSPIN_BEFORE_OWN_VIDEO_FIT: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_TORSO_LEAN to -1.0..17.0,
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 61.0..125.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 89.0..137.0,
+    val TOPSPIN_LOW_STANCE_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
+        DrillMetrics.METRIC_KNEE_BEND to listOf(97.0..148.0),
+        DrillMetrics.METRIC_TORSO_LEAN to listOf(-1.0..17.0, -1.0..23.0),
+        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(61.0..125.0, 50.0..125.0),
+        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(129.0),
+        DrillMetrics.METRIC_ELBOW_WORK to atLeast(10.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(89.0..137.0, 20.0..137.0),
+        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(27.0),
     )
 
-    val DRIVE_LOW_ARM_BEFORE_OWN_VIDEO_FIT: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_KNEE_BEND to 123.0..134.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 153.0..Double.POSITIVE_INFINITY,
-        DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY,
+    /** The v7 set, and the lower elbow minimums that followed it. */
+    val TOPSPIN_BIG_SWING_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> =
+        FOREHAND_PROTOCOL_BANDS_V7.mapValues { (key, band) ->
+            listOf(band) + when (key) {
+                DrillMetrics.METRIC_ELBOW_WINDUP -> atLeast(130.0)
+                DrillMetrics.METRIC_ELBOW_WORK -> atLeast(50.0)
+                else -> emptyList()
+            }
+        }
+
+    val DRIVE_LOW_ARM_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(54.0..73.0),
+        DrillMetrics.METRIC_KNEE_BEND to listOf(123.0..134.0, 121.0..138.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(98.0..113.0),
+        DrillMetrics.METRIC_TORSO_LEAN to listOf(8.0..29.0),
+        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(153.0, 145.0),
+        DrillMetrics.METRIC_ELBOW_WORK to atLeast(50.0, 40.0),
+        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(17.0),
     )
 
-    val DRIVE_HIGH_ARM_BEFORE_OWN_VIDEO_FIT: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 81.0..99.0,
-        DrillMetrics.METRIC_KNEE_BEND to 109.0..122.0,
+    val DRIVE_HIGH_ARM_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
+        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(81.0..99.0, 80.0..101.0),
+        DrillMetrics.METRIC_KNEE_BEND to listOf(109.0..122.0, 104.0..123.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(104.0..118.0),
+        DrillMetrics.METRIC_TORSO_LEAN to listOf(14.0..21.0),
+        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(156.0),
+        DrillMetrics.METRIC_ELBOW_WORK to atLeast(43.0),
+        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(35.0),
     )
+
+    private fun atLeast(vararg minimums: Double): List<ClosedRange<Double>> =
+        minimums.map { it..Double.POSITIVE_INFINITY }
 
     /** Production default bands (seeding + standard-mode fallback). */
-    fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_TOPSPIN_BANDS
+    fun protocolDefaultBands(): Map<String, ClosedRange<Double>> = FOREHAND_TOPSPIN_LOW_STANCE_BANDS
 
     /** The movement profile [protocolDefaultBands] must be used with. */
     const val PROTOCOL_MOVEMENT_PROFILE = MovementProfile.WHOLE_STROKE

@@ -12,11 +12,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The topspin `shoulder_turn` band on the side-view clip `video_3`, as filmed and with the turn removed. */
+/** The big-swing `shoulder_turn` band on `video_3` (its owner's side view), as filmed and with the turn removed. */
 class ShoulderTurnBandsFixtureTest {
 
     private val key = DrillMetrics.METRIC_SHOULDER_TURN
-    private val bands = ShippedBaselines.protocolDefaultBands()
+    private val bands = ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
 
     private val video3 = PoseJsonV2Parser.parse(File("src/commonTest/resources/fixtures/video_3_rtm.json").readText())
 

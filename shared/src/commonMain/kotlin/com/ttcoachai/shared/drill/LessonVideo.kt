@@ -11,14 +11,13 @@ data class LessonVideo(val youtubeId: String, val startSeconds: Int, val author:
 
 /** The lessons behind [ShippedBaselines]' topspin and drive sets; change them together. */
 object LessonVideos {
-    /**
-     * [ShippedBaselines.FOREHAND_TOPSPIN_BANDS]. The norm's fifth source, `gww_YdavlUI`, is not linked: it looks
-     * like a copy of another coach's lesson on a third-party channel.
-     */
-    val FOREHAND_TOPSPIN: List<LessonVideo> = listOf(
-        LessonVideo("rWLPIFzyVkE", 110, "TT_TOLMACHEV", "Держи локоть! Топ-спин справа. #tabletennis #настольныйтеннис #рекомендации"),
-        LessonVideo("QIxLCvkzAUs", 123, "Артём Уточкин", "ТОП-СПИН СПРАВА в НАСТОЛЬНОМ ТЕННИСЕ (3 быстрых совета по технике топ-спина справа)"),
+    /** [ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS]. */
+    val FOREHAND_TOPSPIN_LOW_STANCE: List<LessonVideo> = listOf(
         LessonVideo("_D0FurWO_l0", 191, "LINK Channel", "【卓球】フォア打ち・フォアハンドドライブ基礎の基礎！横山友一コーチのフォームを様々な角度から徹底解析！！"),
+    )
+
+    /** [ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS]. */
+    val FOREHAND_TOPSPIN_SHORT_SWING: List<LessonVideo> = listOf(
         LessonVideo("-KqSH_FC6o8", 162, "卓球完全攻略 Meコーチ", "【卓球ドライブ】初心者でも無理なく入る！フォアドライブ打ち方の基本を完全解説"),
     )
 

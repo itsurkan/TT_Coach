@@ -459,7 +459,7 @@ class SeededDrillsPolicyTest {
     @Test
     fun upgradeAddsTheShoulderTurnMinimum() {
         val out = upgrade(general(v6B))
-        assertEquals(27f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
+        assertEquals(59f to Float.POSITIVE_INFINITY, bandsOf(out).getValue("shoulder_turn"))
     }
 
     @Test
@@ -583,72 +583,178 @@ class SeededDrillsPolicyTest {
         assertTrue(toLessons(*repo.getAll().toTypedArray()).isEmpty())
     }
 
-    // --- bands fitted to the drills' own videos (seeded_drills_v11) ---
-
-    private fun bandsBefore(changed: Map<String, Pair<Float, Float>>, now: Map<String, Pair<Float, Float>>) = now + changed
+    // --- narrow built-in bands (seeded_drills_v12) ---
 
     private val open = Float.POSITIVE_INFINITY
 
-    /** id to (previous default set, current default set). */
-    private val ownVideoFit by lazy { listOf(
-        SeededDrillsPolicy.SEED_GENERAL_ID to (bandsBefore(
-            mapOf("torso_lean" to (-1f to 17f), "shoulder_angle" to (61f to 125f),
-                "follow_through_angle_2d" to (89f to 137f)),
-            topspinB) to topspinB),
-        SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID to (v7B to pairs(sb.FOREHAND_TOPSPIN_BIG_SWING_BANDS)),
-        SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID to (bandsBefore(
-            mapOf("knee_bend" to (123f to 134f), "elbow_windup" to (153f to open), "elbow_work" to (50f to open)),
-            low) to low),
-        SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID to (bandsBefore(
-            mapOf("shoulder_angle" to (81f to 99f), "knee_bend" to (109f to 122f)),
-            high) to high),
+    private fun atLeast(vararg minimums: Float) = minimums.map { it to open }
+
+    private fun v7And(key: String, vararg more: Pair<Float, Float>) = key to (listOf(v7B.getValue(key)) + more)
+
+    /** id to (every earlier default of each key, current default set). */
+    private val narrowMoves by lazy { listOf(
+        Triple(
+            SeededDrillsPolicy.SEED_GENERAL_ID,
+            mapOf(
+                "knee_bend" to listOf(97f to 148f),
+                "torso_lean" to listOf(-1f to 17f, -1f to 23f),
+                "shoulder_angle" to listOf(61f to 125f, 50f to 125f),
+                "elbow_windup" to atLeast(129f),
+                "elbow_work" to atLeast(10f),
+                "follow_through_angle_2d" to listOf(89f to 137f, 20f to 137f),
+                "shoulder_turn" to atLeast(27f),
+            ),
+            topspinB
+        ),
+        Triple(
+            SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID,
+            mapOf(
+                v7And("knee_bend"),
+                v7And("torso_lean"),
+                v7And("shoulder_angle"),
+                v7And("elbow_windup", 130f to open),
+                v7And("elbow_work", 50f to open),
+                v7And("follow_through_angle_2d"),
+                v7And("shoulder_turn"),
+            ),
+            pairs(sb.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+        ),
+        Triple(
+            SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID,
+            mapOf(
+                "shoulder_angle" to listOf(54f to 73f),
+                "knee_bend" to listOf(123f to 134f, 121f to 138f),
+                "follow_through_angle_2d" to listOf(98f to 113f),
+                "torso_lean" to listOf(8f to 29f),
+                "elbow_windup" to atLeast(153f, 145f),
+                "elbow_work" to atLeast(50f, 40f),
+                "shoulder_turn" to atLeast(17f),
+            ),
+            pairs(sb.FOREHAND_DRIVE_LOW_ARM_BANDS)
+        ),
+        Triple(
+            SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID,
+            mapOf(
+                "shoulder_angle" to listOf(81f to 99f, 80f to 101f),
+                "knee_bend" to listOf(109f to 122f, 104f to 123f),
+                "follow_through_angle_2d" to listOf(104f to 118f),
+                "torso_lean" to listOf(14f to 21f),
+                "elbow_windup" to atLeast(156f),
+                "elbow_work" to atLeast(43f),
+                "shoulder_turn" to atLeast(35f),
+            ),
+            pairs(sb.FOREHAND_DRIVE_HIGH_ARM_BANDS)
+        ),
     ) }
 
+    /** The n-th earlier default of each key, the last one where a key has fewer. */
+    private fun earlierSets(earlier: Map<String, List<Pair<Float, Float>>>) =
+        (0 until earlier.values.maxOf { it.size }).map { n ->
+            earlier.mapValues { (_, bands) -> bands[minOf(n, bands.lastIndex)] }
+        }
+
     @Test
-    fun ownVideoFitMovesTheDefaultRowsAndClonesOfAllFourDrills() {
-        for ((id, sets) in ownVideoFit) {
-            val (before, now) = sets
-            val row = wholeStroke(before, id)
-            val clone = wholeStroke(before, "custom_1").copy(baseTemplate = id)
-            val out = SeededDrillsPolicy.moveToOwnVideoFit(listOf(row, clone))
-            assertEquals(id, listOf(id, "custom_1"), out.map { it.drillType })
-            for (moved in out) assertEquals(id, now, bandsOf(moved))
-            assertTrue(id, SeededDrillsPolicy.moveToOwnVideoFit(out).isEmpty())
+    fun everyEarlierDefaultOfAllFourDrillsAndClonesMoves() {
+        for ((id, earlier, now) in narrowMoves) {
+            assertEquals(id, now.keys, earlier.keys)
+            for (before in earlierSets(earlier)) {
+                val row = wholeStroke(before, id)
+                val clone = wholeStroke(before, "custom_1").copy(baseTemplate = id)
+                val out = SeededDrillsPolicy.moveBuiltInsToNarrowBands(listOf(row, clone))
+                assertEquals(id, listOf(id, "custom_1"), out.map { it.drillType })
+                for (moved in out) assertEquals(id, now, bandsOf(moved))
+                assertTrue(id, SeededDrillsPolicy.moveBuiltInsToNarrowBands(out).isEmpty())
+            }
+        }
+    }
+
+    /** A row may hold bands of different builds: each key moves on its own. */
+    @Test
+    fun narrowMoveTakesEachKeyOnItsOwn() {
+        for ((id, earlier, now) in narrowMoves) {
+            val mixed = earlier.entries.mapIndexed { i, (key, bands) -> key to bands[i % bands.size] }.toMap()
+            val out = SeededDrillsPolicy.moveBuiltInsToNarrowBands(listOf(wholeStroke(mixed, id))).single()
+            assertEquals(id, now, bandsOf(out))
         }
     }
 
     @Test
-    fun ownVideoFitKeepsEditedAndBlankedBands() {
-        for ((id, sets) in ownVideoFit) {
-            val (before, now) = sets
-            val changed = before.keys.filter { before[it] != now[it] }
-            val edited = changed[0] to (1f to 2f)
-            val blanked = changed[1]
-            val row = wholeStroke(before + edited - blanked, id)
-            val out = SeededDrillsPolicy.moveToOwnVideoFit(listOf(row))
-            // Big swing changes two keys only, so nothing is left to move there.
-            val result = out.singleOrNull() ?: row
-            assertEquals(id, now + edited - blanked, bandsOf(result))
+    fun narrowMoveKeepsEditedAndBlankedBands() {
+        for ((id, earlier, now) in narrowMoves) {
+            val edited = "shoulder_angle" to (1f to 2f)
+            val blanked = "knee_bend"
+            val row = wholeStroke(earlierSets(earlier).first() + edited - blanked, id)
+            val out = SeededDrillsPolicy.moveBuiltInsToNarrowBands(listOf(row)).single()
+            assertEquals(id, now + edited - blanked, bandsOf(out))
         }
     }
 
     @Test
-    fun ownVideoFitLeavesGeneralProfileClonesAndFreshRowsAlone() {
-        for ((id, sets) in ownVideoFit) {
-            val (before, now) = sets
-            val oldClone = general(before, "custom_2").copy(baseTemplate = id)
-            assertTrue(id, SeededDrillsPolicy.moveToOwnVideoFit(listOf(oldClone, wholeStroke(now, id))).isEmpty())
+    fun narrowMoveLeavesGeneralProfileClonesOtherDrillsAndFreshRowsAlone() {
+        for ((id, earlier, now) in narrowMoves) {
+            val before = earlierSets(earlier).first()
+            val rows = listOf(
+                general(before, "custom_2").copy(baseTemplate = id),
+                wholeStroke(before, "custom_3"),
+                wholeStroke(now, id),
+            )
+            assertTrue(id, SeededDrillsPolicy.moveBuiltInsToNarrowBands(rows).isEmpty())
         }
     }
 
     @Test
-    fun ownVideoFitIsSavedToTheRepository() = runBlocking {
+    fun narrowMoveIsSavedToTheRepository() = runBlocking {
         val dao = FakeCustomDrillDao()
         val repo = CustomDrillRepository(dao)
-        for ((id, sets) in ownVideoFit) repo.save(wholeStroke(sets.first, id))
-        SeededDrillsPolicy.moveToOwnVideoFit(repo)
-        for ((id, sets) in ownVideoFit) assertEquals(id, sets.second, bandsOf(repo.get(id)!!))
-        assertTrue(SeededDrillsPolicy.moveToOwnVideoFit(repo.getAll()).isEmpty())
+        for ((id, earlier, _) in narrowMoves) repo.save(wholeStroke(earlierSets(earlier).last(), id))
+        SeededDrillsPolicy.moveBuiltInsToNarrowBands(repo)
+        for ((id, _, now) in narrowMoves) assertEquals(id, now, bandsOf(repo.get(id)!!))
+        assertTrue(SeededDrillsPolicy.moveBuiltInsToNarrowBands(repo.getAll()).isEmpty())
+    }
+
+    // --- the short-swing topspin (seeded_drills_v12) ---
+
+    private val shortSwing = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS)
+    private val shortSwingId = SeededDrillsPolicy.SEED_TOPSPIN_SHORT_SWING_ID
+
+    private suspend fun seedShortSwing(repo: CustomDrillRepository, nowMs: Long = 5000L) =
+        SeededDrillsPolicy.seedTopspinShortSwing(repo, "Short", nowMs, PerPhaseTargetsCodec.encode(shortSwing))
+
+    @Test fun shortSwingRowIsAStandardWholeStrokeDrillWithItsOwnBands() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        seedShortSwing(CustomDrillRepository(dao))
+        val row = dao.rows.values.single()
+        assertEquals("custom_seed_forehand_topspin_short_swing", row.drillType)
+        assertEquals("Short", row.name)
+        assertEquals(row.drillType, row.baseTemplate)
+        assertEquals("standard", row.referenceType)
+        assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
+        assertEquals(shortSwing, bandsOf(row))
+    }
+
+    @Test fun shortSwingRowSortsRightUnderTheBigSwing() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(seedRow("{}").copy(createdAtMs = 3000L))
+        val repo = CustomDrillRepository(dao)
+        seedBigSwing(repo, nowMs = 9000L)
+        seedShortSwing(repo, nowMs = 9000L)
+        assertEquals(2996L, dao.rows.getValue(shortSwingId).createdAtMs)
+    }
+
+    @Test fun shortSwingStaysUnderTheBigSwingWithoutGeneral() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        seedBigSwing(repo, nowMs = 9000L)
+        seedShortSwing(repo, nowMs = 9000L)
+        assertTrue(dao.rows.getValue(shortSwingId).createdAtMs < dao.rows.getValue(bigSwingId).createdAtMs)
+    }
+
+    @Test fun shortSwingSeedingKeepsAnExistingRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val row = seedRow("{}", shortSwingId).copy(name = "Edited")
+        dao.upsert(row)
+        seedShortSwing(CustomDrillRepository(dao))
+        assertEquals(row, dao.rows.getValue(shortSwingId))
     }
 
     @Test
@@ -773,12 +879,9 @@ class SeededDrillsPolicyTest {
         assertEquals(row, dao.rows.getValue(bigSwingId))
     }
 
-    /** Most of its bands equal the v7 default, but it is not the General drill: no General migration moves it. */
-    @Test fun generalMigrationsLeaveTheBigSwingRowAndItsCloneAlone() = runBlocking {
-        val dao = FakeCustomDrillDao()
-        val repo = CustomDrillRepository(dao)
-        seedBigSwing(repo)
-        val row = dao.rows.getValue(bigSwingId)
+    /** A row of an earlier build holds v7 numbers, but it is not the General drill: no General migration moves it. */
+    @Test fun generalMigrationsLeaveTheBigSwingRowAndItsCloneAlone() {
+        val row = wholeStroke(v7B, bigSwingId)
         val rows = listOf(row, row.copy(drillType = "custom_1", name = "Forehand Drive General"))
         assertTrue(toLessons(*rows.toTypedArray()).isEmpty())
         assertTrue(SeededDrillsPolicy.reseedBands(rows, v7B, topspinB).isEmpty())
@@ -794,9 +897,9 @@ class SeededDrillsPolicyTest {
         seedRow("{}", id).copy(name = name)
 
     @Test fun defaultGeneralNamesBecomeTopspin() {
-        for (old in listOf("Forehand Drive General", "Накат справа General")) {
-            val out = SeededDrillsPolicy.renameGeneralToTopspin(listOf(named(old)), "Топспін справа")
-            assertEquals(listOf(named("Топспін справа")), out)
+        for (old in listOf("Forehand Drive General", "Накат справа General", "Forehand Topspin", "Топспін справа")) {
+            val out = SeededDrillsPolicy.renameGeneralToTopspin(listOf(named(old)), "Топспін справа, низька стійка")
+            assertEquals(old, listOf(named("Топспін справа, низька стійка")), out)
         }
     }
 
@@ -804,10 +907,10 @@ class SeededDrillsPolicyTest {
         val rows = listOf(
             named("My forehand"),
             named("forehand drive general"),
-            named("Forehand Topspin"),
-            named("Forehand Drive General", "custom_1700000000"),
+            named("Forehand Topspin, low stance"),
+            named("Forehand Topspin", "custom_1700000000"),
         )
-        assertTrue(SeededDrillsPolicy.renameGeneralToTopspin(rows, "Forehand Topspin").isEmpty())
+        assertTrue(SeededDrillsPolicy.renameGeneralToTopspin(rows, "Forehand Topspin, low stance").isEmpty())
     }
 
     @Test fun renameIsSavedOnceAndKeepsTheRestOfTheRow() = runBlocking {
@@ -815,8 +918,8 @@ class SeededDrillsPolicyTest {
         val row = seedRow("{\"knee_bend\":[1,2]}").copy(name = "Forehand Drive General", createdAtMs = 42L)
         dao.upsert(row)
         val repo = CustomDrillRepository(dao)
-        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin")
-        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin")
-        assertEquals(row.copy(name = "Forehand Topspin"), dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID))
+        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin, low stance")
+        SeededDrillsPolicy.renameGeneralToTopspin(repo, "Forehand Topspin, low stance")
+        assertEquals(row.copy(name = "Forehand Topspin, low stance"), dao.rows.getValue(SeededDrillsPolicy.SEED_GENERAL_ID))
     }
 }

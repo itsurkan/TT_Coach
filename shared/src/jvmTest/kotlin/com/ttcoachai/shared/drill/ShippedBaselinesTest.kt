@@ -3,7 +3,6 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class ShippedBaselinesTest {
@@ -68,13 +67,6 @@ class ShippedBaselinesTest {
             assertEquals(Double.POSITIVE_INFINITY, b.getValue(k).endInclusive, "$k open max")
         }
         for ((k, r) in b) assertTrue(r.start < r.endInclusive, "$k min<max")
-        assertEquals(97.0..148.0, b.getValue(DrillMetrics.METRIC_KNEE_BEND))
-        assertEquals(-1.0..23.0, b.getValue(DrillMetrics.METRIC_TORSO_LEAN))
-        assertEquals(50.0..125.0, b.getValue(DrillMetrics.METRIC_SHOULDER_ANGLE))
-        assertEquals(129.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WINDUP))
-        assertEquals(10.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
-        assertEquals(20.0..137.0, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
-        assertEquals(27.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_SHOULDER_TURN))
     }
 
     @Test
@@ -91,15 +83,37 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun bigSwingTopspinIsTheV7SetExceptTheElbowMinimumsAndNotTheLessonNorm() {
-        assertEquals(
-            ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7 + mapOf(
-                DrillMetrics.METRIC_ELBOW_WINDUP to 130.0..Double.POSITIVE_INFINITY,
-                DrillMetrics.METRIC_ELBOW_WORK to 50.0..Double.POSITIVE_INFINITY,
-            ),
-            ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
-        )
-        assertNotEquals(ShippedBaselines.protocolDefaultBands(), ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+    fun lowStanceTopspinIsTheDefault() {
+        assertEquals(ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS, ShippedBaselines.protocolDefaultBands())
+    }
+
+    @Test
+    fun lowStanceTopspinBands() = assertBands(
+        ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS,
+        shoulder = 83.0..103.0, knee = 103.0..119.0, finishElbow = 99.0..116.0, lean = 8.0..18.0,
+        minWindup = 170.0, minWork = 58.0, minTurn = 59.0
+    )
+
+    @Test
+    fun shortSwingTopspinBands() = assertBands(
+        ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS,
+        shoulder = 78.0..85.0, knee = 133.0..140.0, finishElbow = 110.0..122.0, lean = 2.0..9.0,
+        minWindup = 149.0, minWork = 25.0, minTurn = 38.0
+    )
+
+    @Test
+    fun bigSwingTopspinBands() = assertBands(
+        ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
+        shoulder = 63.0..76.0, knee = 126.0..137.0, finishElbow = 71.0..79.0, lean = 34.0..41.0,
+        minWindup = 138.0, minWork = 58.0, minTurn = 51.0
+    )
+
+    /** Two drills from two lessons: the legs set them apart. */
+    @Test
+    fun theTwoTopspinLessonNormsDoNotOverlapAtTheKnee() {
+        val low = ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS.getValue(DrillMetrics.METRIC_KNEE_BEND)
+        val short = ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS.getValue(DrillMetrics.METRIC_KNEE_BEND)
+        assertTrue(low.endInclusive < short.start, "$low and $short overlap")
     }
 
     @Test
@@ -121,17 +135,17 @@ class ShippedBaselinesTest {
     }
 
     @Test
-    fun lowArmDriveBands() = assertDriveBands(
+    fun lowArmDriveBands() = assertBands(
         ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS,
-        shoulder = 54.0..73.0, knee = 121.0..138.0, finishElbow = 98.0..113.0, lean = 8.0..29.0,
-        minWindup = 145.0, minWork = 40.0, minTurn = 17.0
+        shoulder = 62.0..70.0, knee = 124.0..135.0, finishElbow = 101.0..108.0, lean = 15.0..22.0,
+        minWindup = 152.0, minWork = 49.0, minTurn = 32.0
     )
 
     @Test
-    fun highArmDriveBands() = assertDriveBands(
+    fun highArmDriveBands() = assertBands(
         ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS,
-        shoulder = 80.0..101.0, knee = 104.0..123.0, finishElbow = 104.0..118.0, lean = 14.0..21.0,
-        minWindup = 156.0, minWork = 43.0, minTurn = 35.0
+        shoulder = 86.0..92.0, knee = 112.0..119.0, finishElbow = 107.0..114.0, lean = 13.0..20.0,
+        minWindup = 164.0, minWork = 53.0, minTurn = 52.0
     )
 
     /** The upper arm is what separates the two drive drills, so those bands must not meet. */
@@ -142,21 +156,7 @@ class ShippedBaselinesTest {
         assertTrue(low.endInclusive < high.start, "$low and $high overlap")
     }
 
-    /** In topspin a folded elbow at the finish is a technique, not a mistake; only "too straight" cues. */
-    @Test
-    fun topspinNeverCuesAFoldedElbowAtTheFinishButStillAStraightOne() {
-        val key = DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D
-        val bands = ShippedBaselines.FOREHAND_TOPSPIN_BANDS
-        fun cues(value: Double) = DrillFeedbackEngine.evaluateRep(
-            mapOf(key to value),
-            BandBaselineSynthesizer.fromBands(bands),
-            BaselineRuleFactory.applyRangeOverrides(emptyList(), bands)
-        )
-        assertTrue(cues(70.0).isEmpty(), "${cues(70.0)}")
-        assertEquals(listOf(CueDirection.TOO_HIGH), cues(145.0).map { it.direction })
-    }
-
-    private fun assertDriveBands(
+    private fun assertBands(
         bands: Map<String, ClosedRange<Double>>,
         shoulder: ClosedRange<Double>,
         knee: ClosedRange<Double>,

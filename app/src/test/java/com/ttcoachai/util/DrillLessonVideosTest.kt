@@ -17,9 +17,9 @@ class DrillLessonVideosTest {
 
     @Test
     fun theTopspinDrillAndItsWholeStrokeClonesShowItsLessons() {
-        assertEquals(LessonVideos.FOREHAND_TOPSPIN, DrillLessonVideos.forDrill(general, general, whole))
-        assertEquals(LessonVideos.FOREHAND_TOPSPIN, DrillLessonVideos.forDrill(general, "custom_1", whole))
-        assertEquals(LessonVideos.FOREHAND_TOPSPIN, DrillLessonVideos.forDrill(null, general, whole))
+        assertEquals(LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE, DrillLessonVideos.forDrill(general, general, whole))
+        assertEquals(LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE, DrillLessonVideos.forDrill(general, "custom_1", whole))
+        assertEquals(LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE, DrillLessonVideos.forDrill(null, general, whole))
     }
 
     /** Old clones of the former General drill keep the owner's numbers, so the lessons are not their source. */
@@ -28,6 +28,13 @@ class DrillLessonVideosTest {
         for (profile in listOf(MovementProfile.GENERAL, null)) {
             assertEquals(emptyList<Any>(), DrillLessonVideos.forDrill(general, "custom_1", profile))
         }
+    }
+
+    @Test
+    fun theShortSwingTopspinAndItsClonesShowItsLesson() {
+        val id = SeededDrillsPolicy.SEED_TOPSPIN_SHORT_SWING_ID
+        assertEquals(LessonVideos.FOREHAND_TOPSPIN_SHORT_SWING, DrillLessonVideos.forDrill(id, id, whole))
+        assertEquals(LessonVideos.FOREHAND_TOPSPIN_SHORT_SWING, DrillLessonVideos.forDrill(id, "custom_1", whole))
     }
 
     @Test

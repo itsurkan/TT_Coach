@@ -86,7 +86,9 @@ class PerPhaseTargetsCodecTest {
     fun builtInBandsRoundTripWithTheirOpenShoulderTurn() {
         val shipped = com.ttcoachai.shared.drill.ShippedBaselines
         for (set in listOf(
-            shipped.FOREHAND_TOPSPIN_BANDS,
+            shipped.FOREHAND_TOPSPIN_LOW_STANCE_BANDS,
+            shipped.FOREHAND_TOPSPIN_SHORT_SWING_BANDS,
+            shipped.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
             shipped.FOREHAND_PROTOCOL_BANDS_V7,
             shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
             shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,

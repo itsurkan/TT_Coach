@@ -33,9 +33,11 @@ class DrillReferenceResolverTest {
     @Test
     fun builtInDefaultsCarryTheOpenShoulderTurnMinimumAndThePooledOnesNone() {
         for ((id, minimum) in listOf(
-            "custom_seed_forehand_general" to 27.0,
-            "custom_seed_forehand_drive_low" to 17.0,
-            "custom_seed_forehand_drive_high" to 35.0,
+            "custom_seed_forehand_general" to 59.0,
+            "custom_seed_forehand_topspin_short_swing" to 38.0,
+            "custom_seed_forehand_topspin_big_swing" to 51.0,
+            "custom_seed_forehand_drive_low" to 32.0,
+            "custom_seed_forehand_drive_high" to 52.0,
         )) {
             assertEquals(
                 id,
@@ -54,6 +56,7 @@ class DrillReferenceResolverTest {
             "custom_seed_forehand_drive_low" to shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
             "custom_seed_forehand_drive_high" to shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,
             "custom_seed_forehand_topspin_big_swing" to shipped.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
+            "custom_seed_forehand_topspin_short_swing" to shipped.FOREHAND_TOPSPIN_SHORT_SWING_BANDS,
         )) {
             assertEquals(id, bands, DrillReferenceResolver.defaultBandsFor(id))
         }

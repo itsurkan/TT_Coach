@@ -28,6 +28,7 @@ object DrillReferenceResolver {
         SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID -> ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS
         SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID -> ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS
         SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID -> ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
+        SeededDrillsPolicy.SEED_TOPSPIN_SHORT_SWING_ID -> ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS
         else -> ShippedBaselines.FOREHAND_DRIVE_BANDS
     }
 
