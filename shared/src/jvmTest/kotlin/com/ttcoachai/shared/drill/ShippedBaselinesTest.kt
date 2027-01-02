@@ -3,6 +3,7 @@ package com.ttcoachai.shared.drill
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class ShippedBaselinesTest {
@@ -87,6 +88,12 @@ class ShippedBaselinesTest {
         assertEquals(70.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_ELBOW_WORK))
         assertEquals(68.88..88.10, b.getValue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D))
         assertEquals(33.0..Double.POSITIVE_INFINITY, b.getValue(DrillMetrics.METRIC_SHOULDER_TURN))
+    }
+
+    @Test
+    fun bigSwingTopspinIsTheV7SetAndNotTheLessonNorm() {
+        assertEquals(ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7, ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+        assertNotEquals(ShippedBaselines.protocolDefaultBands(), ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
     }
 
     @Test

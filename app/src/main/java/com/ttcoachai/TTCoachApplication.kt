@@ -175,7 +175,7 @@ class TTCoachApplication : Application() {
                 repo, getString(R.string.exercise_forehand_general_name)
             )
             // After all band migrations, so none of them touches it; existingCount was taken before any seeding.
-            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedDrives(
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
                     settingsManager.isDrillsSeededV8(), tableWasEmpty = existingCount == 0
                 )
             ) {
@@ -189,6 +189,18 @@ class TTCoachApplication : Application() {
                 )
             }
             settingsManager.setDrillsSeededV8(true)
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
+                    settingsManager.isDrillsSeededV10(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedTopspinBigSwing(
+                    repo,
+                    getString(R.string.exercise_forehand_topspin_big_swing_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV10(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

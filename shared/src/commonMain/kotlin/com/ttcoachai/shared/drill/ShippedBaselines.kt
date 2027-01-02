@@ -59,8 +59,9 @@ object ShippedBaselines {
     )
 
     /**
-     * The v7 shipped bands: the topspin norm of ONE player, the owner. Kept ONLY as the "still the old default"
-     * reference for the `seeded_drills_v9` migration and for tests on the owner's recordings.
+     * The v7 shipped bands: the topspin norm of ONE player, the owner. Used as the "still the old default"
+     * reference for the `seeded_drills_v9` migration, for tests on the owner's recordings and as the set of
+     * [FOREHAND_TOPSPIN_BIG_SWING_BANDS].
      *
      * Provenance:
      * - `video_3`, `video_4` and the own clip are topspin, not drive (the "protocol" in the name is historical).
@@ -86,6 +87,12 @@ object ShippedBaselines {
         DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 68.88..88.10,
         DrillMetrics.METRIC_SHOULDER_TURN to 33.0..Double.POSITIVE_INFINITY, // lower-only
     )
+
+    /**
+     * Norm of the built-in "Forehand Topspin, big swing" drill: one player (the owner), for practising a bigger
+     * movement, not a norm for other players. Valid only with [PROTOCOL_MOVEMENT_PROFILE] (whole_stroke).
+     */
+    val FOREHAND_TOPSPIN_BIG_SWING_BANDS: Map<String, ClosedRange<Double>> = FOREHAND_PROTOCOL_BANDS_V7
 
     /**
      * The v6 shipped bands (wind-up-sampled knee/torso, with `stroke_speed`). Kept ONLY as the "still the old

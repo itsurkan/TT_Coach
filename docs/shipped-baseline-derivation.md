@@ -318,7 +318,7 @@ Check:
 
 ## Forehand topspin drill from lessons (2027-01-01)
 
-`ShippedBaselines.FOREHAND_TOPSPIN_BANDS` is the norm of the built-in "Forehand Topspin" drill. It replaces the v7 set (the owner's recordings), which is kept as `FOREHAND_PROTOCOL_BANDS_V7` for the migration and for tests on the owner's fixtures. `whole_stroke` profile, no stroke speed.
+`ShippedBaselines.FOREHAND_TOPSPIN_BANDS` is the norm of the built-in "Forehand Topspin" drill. It replaces the v7 set (the owner's recordings), which is kept as `FOREHAND_PROTOCOL_BANDS_V7` for the migration, for tests on the owner's fixtures and for the separate [big-swing drill](#forehand-topspin-big-swing-2027-01-02). `whole_stroke` profile, no stroke speed.
 
 | metric key | band |
 |---|---|
@@ -357,3 +357,13 @@ Links: the editor lists four of the lessons (`LessonVideos.FOREHAND_TOPSPIN`), f
 Installed rows (flag `seeded_drills_v9`): in the General row and its `whole_stroke` clones, bands still equal to v7 move to the new set; edited bands stay, blanked ones stay blank. Clones with the `general` profile are not touched.
 
 Limits: provisional and wide, only five people. It catches gross faults (rigid arm, no body turn, straight legs, bent over, folded or straight elbow at the finish). When a person is left out, on average 41% of their strokes pass the norm of the other four, so a player with a correct but different stroke will still get some unneeded cues. Of the nine deliberate leg faults in the owner's recordings 8 are cued (the missed one has the knee at 96°). No recordings with arm mistakes, no phone run ([L-64](DESIGN_LIMITATIONS.md)).
+
+## Forehand topspin, big swing (2027-01-02)
+
+A separate built-in drill, by the owner's decision: their own topspin with a bigger swing, for honing the movement. `ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS` is the v7 set unchanged (derivation in the v7 section above), `whole_stroke` profile. Row `custom_seed_forehand_topspin_big_swing`, added once (flag `seeded_drills_v10`) after all band migrations, so `seeded_drills_v9` never moves it. No lesson links: it is not made from lessons.
+
+What "bigger" means here is the elbow: it opens to 144–159° at the wind-up and closes to 71–79° at the finish (medians of the three own clips), 65–87° of elbow work against 25–62° for the five people of the lesson norm.
+
+On the three own clips 21 of 39 judged strokes get no cue (own clip 5 of 10, `video_3` 6 of 17, `video_4` 10 of 12). Nearly all the cues ask for a more open elbow at the wind-up (minimum 150°) or more elbow work (minimum 70°): the strict minimums the owner chose on 2026-11-25.
+
+Limit: the norm of one player. It criticises other people's good topspin strokes (v7 passed 0 of 217), so it is not a drill for learning the basic topspin.

@@ -44,6 +44,13 @@ class DrillLessonVideosTest {
     }
 
     @Test
+    fun theBigSwingTopspinIsNotMadeFromLessons() {
+        val id = SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID
+        assertEquals(emptyList<Any>(), DrillLessonVideos.forDrill(id, id, whole))
+        assertEquals(emptyList<Any>(), DrillLessonVideos.forDrill(id, "custom_1", whole))
+    }
+
+    @Test
     fun drillsWithoutLessonsShowNothing() {
         for (id in listOf("custom_1700000000", "forehand_drive", null)) {
             assertEquals(emptyList<Any>(), DrillLessonVideos.forDrill(id, id, whole))

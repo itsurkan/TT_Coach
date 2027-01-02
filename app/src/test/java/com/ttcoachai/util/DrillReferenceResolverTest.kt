@@ -53,6 +53,7 @@ class DrillReferenceResolverTest {
             "custom_seed_forehand_general" to shipped.protocolDefaultBands(),
             "custom_seed_forehand_drive_low" to shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
             "custom_seed_forehand_drive_high" to shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,
+            "custom_seed_forehand_topspin_big_swing" to shipped.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
         )) {
             assertEquals(id, bands, DrillReferenceResolver.defaultBandsFor(id))
         }

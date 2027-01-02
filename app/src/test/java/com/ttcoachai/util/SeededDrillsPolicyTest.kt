@@ -606,11 +606,11 @@ class SeededDrillsPolicyTest {
             repo, "Low", "High", nowMs, PerPhaseTargetsCodec.encode(low), PerPhaseTargetsCodec.encode(high)
         )
 
-    @Test fun drivesAreSeededOnceOrIntoAnEmptyTable() {
-        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = false, tableWasEmpty = false))
-        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = false, tableWasEmpty = true))
-        assertTrue(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = true, tableWasEmpty = true))
-        assertFalse(SeededDrillsPolicy.shouldSeedDrives(v8FlagSet = true, tableWasEmpty = false))
+    @Test fun laterRowsAreSeededOnceOrIntoAnEmptyTable() {
+        assertTrue(SeededDrillsPolicy.shouldSeedOnce(flagSet = false, tableWasEmpty = false))
+        assertTrue(SeededDrillsPolicy.shouldSeedOnce(flagSet = false, tableWasEmpty = true))
+        assertTrue(SeededDrillsPolicy.shouldSeedOnce(flagSet = true, tableWasEmpty = true))
+        assertFalse(SeededDrillsPolicy.shouldSeedOnce(flagSet = true, tableWasEmpty = false))
     }
 
     @Test fun driveRowsAreStandardWholeStrokeDrillsWithTheirOwnBands() = runBlocking {
@@ -661,6 +661,63 @@ class SeededDrillsPolicyTest {
             assertTrue(SeededDrillsPolicy.reseedBands(listOf(row), low, curB).isEmpty())
             assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(listOf(row), v7B, v6B).isEmpty())
         }
+    }
+
+    // --- the owner's big-swing topspin (seeded_drills_v10) ---
+
+    private val bigSwing = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+    private val bigSwingId = SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID
+
+    private suspend fun seedBigSwing(repo: CustomDrillRepository, nowMs: Long = 5000L) =
+        SeededDrillsPolicy.seedTopspinBigSwing(repo, "Big", nowMs, PerPhaseTargetsCodec.encode(bigSwing))
+
+    @Test fun bigSwingRowIsAStandardWholeStrokeDrillWithTheV7Bands() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        seedBigSwing(CustomDrillRepository(dao))
+        val row = dao.rows.values.single()
+        assertEquals("custom_seed_forehand_topspin_big_swing", row.drillType)
+        assertEquals("Big", row.name)
+        assertEquals(row.drillType, row.baseTemplate)
+        assertEquals("standard", row.referenceType)
+        assertEquals(profiles.WHOLE_STROKE, row.movementProfile)
+        assertEquals(v7B, bandsOf(row))
+        assertEquals(5000L, row.createdAtMs)
+    }
+
+    @Test fun bigSwingRowSortsBelowTheHigherArmDrive() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        dao.upsert(seedRow("{}").copy(createdAtMs = 3000L))
+        val repo = CustomDrillRepository(dao)
+        seedDrives(repo, nowMs = 9000L)
+        seedBigSwing(repo, nowMs = 9000L)
+        assertEquals(2997L, dao.rows.getValue(bigSwingId).createdAtMs)
+        assertTrue(
+            dao.rows.getValue(bigSwingId).createdAtMs <
+                dao.rows.getValue(SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID).createdAtMs
+        )
+    }
+
+    @Test fun bigSwingSeedingKeepsAnExistingRow() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val row = seedRow("{}", bigSwingId).copy(name = "Edited")
+        dao.upsert(row)
+        seedBigSwing(CustomDrillRepository(dao))
+        assertEquals(row, dao.rows.getValue(bigSwingId))
+    }
+
+    /** Its bands equal the v7 default, but it is not the General drill: no General migration moves it. */
+    @Test fun generalMigrationsLeaveTheBigSwingRowAndItsCloneAlone() = runBlocking {
+        val dao = FakeCustomDrillDao()
+        val repo = CustomDrillRepository(dao)
+        seedBigSwing(repo)
+        val row = dao.rows.getValue(bigSwingId)
+        val rows = listOf(row, row.copy(drillType = "custom_1", name = "Forehand Drive General"))
+        assertTrue(toLessons(*rows.toTypedArray()).isEmpty())
+        assertTrue(SeededDrillsPolicy.reseedBands(rows, v7B, topspinB).isEmpty())
+        assertTrue(SeededDrillsPolicy.dropKeys(rows, setOf("knee_bend")).isEmpty())
+        assertTrue(SeededDrillsPolicy.addMissingBands(rows, mapOf("stroke_speed" to (1f to 2f))).isEmpty())
+        assertTrue(SeededDrillsPolicy.upgradeGeneralToWholeStroke(rows, topspinB, v6B).isEmpty())
+        assertTrue(SeededDrillsPolicy.renameGeneralToTopspin(rows, "Forehand Topspin").isEmpty())
     }
 
     // --- General is the topspin drill: default names are renamed, the player's own name stays ---

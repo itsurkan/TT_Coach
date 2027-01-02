@@ -1021,7 +1021,7 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 
 ### L-64 · Built-in forehand drills (topspin, drive): provisional norms — `OPEN`
 - The topspin norm (since 2027-01-01) is from 85 side strokes of five people in public lessons: provisional and wide, it catches gross faults. With one person left out, on average 41% of their strokes pass the norm of the other four, so a correct but different stroke still gets some unneeded cues. The stroke filter cuts off the lowest values, so the minimums are partly set by it.
-- The owner's own strokes (elbow at the finish 71–79, lean 36–39) now get a cue on every stroke of the three clips, because lessons show an open elbow (89–137) and lean up to 17.
+- The owner's own strokes (elbow at the finish 71–79, lean 36–39) now get a cue on every stroke of the three clips, because lessons show an open elbow (89–137) and lean up to 17. Their stroke has its own drill, "Forehand Topspin, big swing" (the v7 set): the norm of one player, which criticises other people's good strokes.
 - One topspin source, `gww_YdavlUI`, is not linked in the app: it looks like a copy of another coach's lesson on a third-party channel; find the original upload before release. Ask the authors of all lessons.
 - Personal baselines, calibration, user clones of the old General and drills made with "New" still sample the legs and lean at wind-up, where deep squats measure 146–171° (not detected).
 - A foot hidden behind the table that MediaPipe guesses inside the picture with a score above 0.3 is not noticed, so the knee value may be wrong.
@@ -1034,7 +1034,7 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Of the 41 lessons with extracted poses only three have enough side-view drives; the rest show other camera sides, too few strokes, topspin or mixed strokes. The topspin norm has its own sources (see the derivation).
 - The editor of the topspin and drive drills links to their lessons on YouTube (links only, no video stored or embedded); a removed or private video leaves a dead link.
 - There is ONE personal baseline (`forehand_drive_rtm`) for both strokes: a baseline calibrated on one stroke must not be used for the other. Per-stroke baselines are not built.
-**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7, topspin from lessons).
+**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [shipped-baseline-derivation.md](shipped-baseline-derivation.md) (v7, topspin from lessons, big swing).
 
 ### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
 - At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.

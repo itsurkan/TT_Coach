@@ -17,6 +17,7 @@ object SeededDrillsPolicy {
     const val SEED_GENERAL_ID = "custom_seed_forehand_general"
     const val SEED_DRIVE_LOW_ARM_ID = "custom_seed_forehand_drive_low"
     const val SEED_DRIVE_HIGH_ARM_ID = "custom_seed_forehand_drive_high"
+    const val SEED_TOPSPIN_BIG_SWING_ID = "custom_seed_forehand_topspin_big_swing"
 
     /** The retired lesson drill; the id survives only so [retireRemovedSeeds] can delete the row. */
     const val SEED_ROSARIO_ID = "custom_seed_forehand_rosario"
@@ -64,10 +65,11 @@ object SeededDrillsPolicy {
     )
 
     /**
-     * The two drive rows are added once per install (flag `seeded_drills_v8`), so a deleted row stays deleted,
-     * except into an empty table: the same rule as General ([shouldSeed], L-39).
+     * Rows added after General (drives: flag `seeded_drills_v8`; big-swing topspin: `seeded_drills_v10`) are
+     * added once per install, so a deleted row stays deleted, except into an empty table: the same rule as
+     * General ([shouldSeed], L-39).
      */
-    fun shouldSeedDrives(v8FlagSet: Boolean, tableWasEmpty: Boolean): Boolean = !v8FlagSet || tableWasEmpty
+    fun shouldSeedOnce(flagSet: Boolean, tableWasEmpty: Boolean): Boolean = !flagSet || tableWasEmpty
 
     /**
      * Inserts the lower-arm and higher-arm drive rows unless they exist. The two JSONs must be the encoded
@@ -84,23 +86,34 @@ object SeededDrillsPolicy {
         highArmJson: String
     ) {
         val lowArmAtMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 1 } ?: nowMs
-        fun row(id: String, name: String, createdAtMs: Long, json: String) = CustomDrillEntity(
-            drillType = id,
-            name = name,
-            baseTemplate = id,
-            createdAtMs = createdAtMs,
-            referenceType = "standard",
-            perPhaseTargetsJson = json,
-            movementProfile = MovementProfile.WHOLE_STROKE,
-        )
         seedMissing(
             repo,
             listOf(
-                row(SEED_DRIVE_LOW_ARM_ID, lowArmName, lowArmAtMs, lowArmJson),
-                row(SEED_DRIVE_HIGH_ARM_ID, highArmName, lowArmAtMs - 1, highArmJson),
+                builtInRow(SEED_DRIVE_LOW_ARM_ID, lowArmName, lowArmAtMs, lowArmJson),
+                builtInRow(SEED_DRIVE_HIGH_ARM_ID, highArmName, lowArmAtMs - 1, highArmJson),
             )
         )
     }
+
+    /**
+     * Inserts the big-swing topspin row unless it exists. [json] must be the encoded
+     * `ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS`, valid only with [MovementProfile.WHOLE_STROKE].
+     * Stamped to sort below the higher-arm drive.
+     */
+    suspend fun seedTopspinBigSwing(repo: CustomDrillRepository, name: String, nowMs: Long, json: String) {
+        val atMs = repo.get(SEED_GENERAL_ID)?.let { it.createdAtMs - 3 } ?: nowMs
+        seedMissing(repo, listOf(builtInRow(SEED_TOPSPIN_BIG_SWING_ID, name, atMs, json)))
+    }
+
+    private fun builtInRow(id: String, name: String, createdAtMs: Long, json: String) = CustomDrillEntity(
+        drillType = id,
+        name = name,
+        baseTemplate = id,
+        createdAtMs = createdAtMs,
+        referenceType = "standard",
+        perPhaseTargetsJson = json,
+        movementProfile = MovementProfile.WHOLE_STROKE,
+    )
 
     /**
      * Idempotent insert: writes only the [entities] whose `drillType` has no existing row —

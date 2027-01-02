@@ -63,6 +63,7 @@
     <string name="exercise_forehand_general_desc">Вправа: топспін справа</string>
     <string name="exercise_forehand_drive_low_arm_name">Накат справа, рука нижче</string>
     <string name="exercise_forehand_drive_high_arm_name">Накат справа, рука вище</string>
+    <string name="exercise_forehand_topspin_big_swing_name">Топспін справа, велика амплітуда</string>
     <string name="exercise_backhand_name">Накат зліва (Backhand Drive)</string>
     <string name="exercise_backhand_desc">Базовий удар зліва</string>
     <string name="exercise_topspin_name">Топ-спін справа</string>

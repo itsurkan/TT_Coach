@@ -65,6 +65,7 @@
     <string name="exercise_forehand_general_desc">Forehand topspin drill</string>
     <string name="exercise_forehand_drive_low_arm_name">Forehand Drive, lower arm</string>
     <string name="exercise_forehand_drive_high_arm_name">Forehand Drive, higher arm</string>
+    <string name="exercise_forehand_topspin_big_swing_name">Forehand Topspin, big swing</string>
     <string name="exercise_backhand_name">Backhand Drive</string>
     <string name="exercise_backhand_desc">Basic backhand stroke</string>
     <string name="exercise_topspin_name">Forehand Topspin</string>

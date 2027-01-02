@@ -9,6 +9,7 @@ import com.ttcoachai.shared.drill.MovementProfile
  * (a schema change would wipe the local database); `drillType` only when there is no template.
  * The topspin lessons are shown only for the whole-stroke profile: old clones of the former General drill keep
  * the `general` profile and other numbers, which do not come from these lessons.
+ * The big-swing topspin drill is not made from lessons, so it has none.
  */
 object DrillLessonVideos {
     fun forDrill(baseTemplate: String?, drillType: String?, movementProfile: String?): List<LessonVideo> =
