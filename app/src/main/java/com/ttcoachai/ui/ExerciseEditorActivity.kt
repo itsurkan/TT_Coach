@@ -1,8 +1,10 @@
 package com.ttcoachai.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -13,6 +15,7 @@ import com.ttcoachai.BaseActivity
 import com.ttcoachai.R
 import com.ttcoachai.pose.LiveCalibrationActivity
 import com.ttcoachai.databinding.ActivityExerciseEditorBinding
+import com.ttcoachai.databinding.ItemLessonVideoBinding
 import com.ttcoachai.db.AppDatabase
 import com.ttcoachai.models.CustomDrillEntity
 import com.ttcoachai.pose.LiveDrillActivity
@@ -20,6 +23,7 @@ import com.ttcoachai.repository.CustomDrillRepository
 import com.ttcoachai.repository.PersonalBaselineRepository
 import com.ttcoachai.shared.analysis.BaselineHintBand
 import com.ttcoachai.shared.drill.DrillMetrics
+import com.ttcoachai.util.DrillLessonVideos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -55,6 +59,9 @@ class ExerciseEditorActivity : BaseActivity() {
     /** Loaded entity for EDIT (and CLONE-of-custom), kept to preserve baseTemplate/createdAtMs. */
     private var loadedEntity: CustomDrillEntity? = null
 
+    /** True when a recreated editor already had its fields filled: the stored row must not overwrite them. */
+    private var keepRestoredFields = false
+
     /** Guards the reference RadioGroup listener while we programmatically revert a selection. */
     private var suppressReferenceListener = false
 
@@ -85,7 +92,7 @@ class ExerciseEditorActivity : BaseActivity() {
             AdvancedRow(R.id.et_torso_strike_from, R.id.et_torso_strike_to, DrillMetrics.METRIC_TORSO_LEAN),
             AdvancedRow(R.id.et_elbow_finish_from, R.id.et_elbow_finish_to, DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D),
             AdvancedRow(R.id.et_stroke_speed_from, R.id.et_stroke_speed_to, DrillMetrics.METRIC_STROKE_SPEED),
-            AdvancedRow(R.id.et_body_rotation_from, R.id.et_body_rotation_to, DrillMetrics.METRIC_COIL_RATIO),
+            AdvancedRow(R.id.et_body_rotation_from, R.id.et_body_rotation_to, DrillMetrics.METRIC_SHOULDER_TURN),
         )
     }
 
@@ -107,15 +114,35 @@ class ExerciseEditorActivity : BaseActivity() {
                 EditorMode.NEW, EditorMode.CLONE -> "${CUSTOM_DRILL_PREFIX}${System.currentTimeMillis()}"
             }
 
+        keepRestoredFields = savedInstanceState?.getBoolean(STATE_FIELDS_BOUND) == true
+        if (keepRestoredFields) {
+            currentReferenceType = savedInstanceState?.getString(STATE_REFERENCE_TYPE) ?: REFERENCE_STANDARD
+        }
+        // Restored by hand: the radio buttons' own restore would fire the listener and start calibration.
+        binding.rbReferenceBaseline.isSaveEnabled = false
+        binding.rbReferenceStandard.isSaveEnabled = false
+
         setupModeChrome()
         wireInteractions()
+        if (savedInstanceState?.getBoolean(STATE_ADVANCED_OPEN) == true) toggleAdvanced()
         loadInitialState()
-        loadBaselineHints()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_WORKING_DRILL_TYPE, workingDrillType)
+        // The primary button is enabled once the fields are bound.
+        outState.putBoolean(STATE_FIELDS_BOUND, binding.btnEditorPrimary.isEnabled || keepRestoredFields)
+        outState.putString(STATE_REFERENCE_TYPE, currentReferenceType)
+        outState.putBoolean(STATE_ADVANCED_OPEN, binding.containerAdvanced.visibility == View.VISIBLE)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        // A NEW drill binds before the widgets are restored, so what mirrors them is read again here.
+        currentFocusKeys = readCheckedFocusKeys()
+        updateActiveMetrics(currentFocusKeys)
+        updateStrictnessLabel(binding.sliderStrictness.value)
     }
 
     // region Mode chrome
@@ -155,6 +182,8 @@ class ExerciseEditorActivity : BaseActivity() {
 
     private fun loadInitialState() {
         val copySuffix = getString(R.string.drill_clone_copy_suffix)
+        // Saving before the source row is loaded would drop its fields (movementProfile among them).
+        binding.btnEditorPrimary.isEnabled = false
         lifecycleScope.launch {
             val resolved: EditorState = when (mode) {
                 EditorMode.NEW -> EditorState.emptyNew()
@@ -196,7 +225,12 @@ class ExerciseEditorActivity : BaseActivity() {
                     stateForMode(EditorMode.EDIT, base, copySuffix)
                 }
             }
-            bindState(resolved)
+            if (keepRestoredFields) rebindRestoredFields(resolved) else bindState(resolved)
+            binding.btnEditorPrimary.isEnabled = true
+            showLessonVideos()
+            // Both depend on the profile, known only once the source row is loaded.
+            labelWholeStrokeRows()
+            loadBaselineHints()
         }
     }
 
@@ -216,6 +250,51 @@ class ExerciseEditorActivity : BaseActivity() {
         updateStrictnessLabel(state.strictnessX)
 
         decodeAdvancedTargets(state.perPhaseTargetsJson)
+    }
+
+    /** The widgets already hold the player's input; only what is kept outside them is set again. */
+    private fun rebindRestoredFields(stored: EditorState) {
+        currentFocusKeys = readCheckedFocusKeys()
+        updateActiveMetrics(currentFocusKeys)
+        setReferenceChecked(currentReferenceType)
+        currentBaselineId = stored.baselineId
+        updateStrictnessLabel(binding.sliderStrictness.value)
+    }
+
+    private fun showLessonVideos() {
+        val videos = DrillLessonVideos.forDrill(
+            loadedEntity?.baseTemplate ?: baseTemplateExtra,
+            intent.getStringExtra(EXTRA_SOURCE_DRILL_TYPE),
+            loadedEntity?.movementProfile
+        )
+        binding.sectionLessonVideos.visibility = if (videos.isEmpty()) View.GONE else View.VISIBLE
+        binding.containerLessonVideos.removeAllViews()
+        for (video in videos) {
+            val row = ItemLessonVideoBinding.inflate(layoutInflater, binding.containerLessonVideos, true)
+            row.tvLessonAuthor.text = video.author
+            row.tvLessonTitle.text = video.title
+            row.root.contentDescription =
+                getString(R.string.exercise_editor_lesson_video_cd, video.author, video.title)
+            row.root.setOnClickListener { openLessonVideo(video.url) }
+        }
+    }
+
+    private fun openLessonVideo(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.subscribe_no_browser_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun labelWholeStrokeRows() {
+        val profile = loadedEntity?.movementProfile
+        if (isWholeStrokeRow(DrillMetrics.METRIC_KNEE_BEND, profile)) {
+            binding.tvRowKneesStrike.setText(R.string.exercise_editor_row_knees_whole_stroke)
+        }
+        if (isWholeStrokeRow(DrillMetrics.METRIC_TORSO_LEAN, profile)) {
+            binding.tvRowTorsoStrike.setText(R.string.exercise_editor_row_torso_whole_stroke)
+        }
     }
 
     /**
@@ -239,6 +318,7 @@ class ExerciseEditorActivity : BaseActivity() {
             } ?: return@launch
 
             for (row in advancedRows) {
+                if (isWholeStrokeRow(row.jsonKey, loadedEntity?.movementProfile)) continue
                 val band = BaselineHintBand.compute(baseline.metricStats[row.jsonKey]) ?: continue
                 findViewById<android.widget.EditText>(row.fromId).hint = band.first.toString()
                 findViewById<android.widget.EditText>(row.toId).hint = band.second.toString()
@@ -344,16 +424,7 @@ class ExerciseEditorActivity : BaseActivity() {
         for (row in advancedRows) {
             val fromText = findViewById<android.widget.EditText>(row.fromId).text?.toString()?.trim().orEmpty()
             val toText = findViewById<android.widget.EditText>(row.toId).text?.toString()?.trim().orEmpty()
-            val from = fromText.toFloatOrNull() ?: continue
-            if (toText.isEmpty()) {
-                // Lower-only metrics: a blank "to" is a valid OPEN max. Other rows need both fields.
-                if (row.jsonKey in com.ttcoachai.shared.drill.CueSidePolicy.LOWER_ONLY) {
-                    bands[row.jsonKey] = from to Float.POSITIVE_INFINITY
-                }
-                continue
-            }
-            val to = toText.toFloatOrNull() ?: continue
-            bands[row.jsonKey] = from to to
+            bands[row.jsonKey] = bandFromFieldTexts(row.jsonKey, fromText, toText) ?: continue
         }
         return com.ttcoachai.util.PerPhaseTargetsCodec.encode(bands)
     }
@@ -368,14 +439,11 @@ class ExerciseEditorActivity : BaseActivity() {
         // TrainingActivity's live-path decode read the same JSON format one way, not two.
         val parsed = com.ttcoachai.util.PerPhaseTargetsCodec.parse(perPhaseTargetsJson)
         for (row in advancedRows) {
-            val (from, to) = parsed[row.jsonKey] ?: continue
-            findViewById<android.widget.EditText>(row.fromId).setText(formatBandValue(from))
-            findViewById<android.widget.EditText>(row.toId).setText(if (to.isInfinite()) "" else formatBandValue(to))
+            val (from, to) = bandFieldTexts(parsed[row.jsonKey] ?: continue)
+            findViewById<android.widget.EditText>(row.fromId).setText(from)
+            findViewById<android.widget.EditText>(row.toId).setText(to)
         }
     }
-
-    private fun formatBandValue(value: Float): String =
-        if (value == kotlin.math.floor(value)) value.toInt().toString() else value.toString()
 
     // endregion
 
@@ -388,11 +456,8 @@ class ExerciseEditorActivity : BaseActivity() {
             return
         }
 
-        val baseTemplate = when (mode) {
-            EditorMode.NEW -> workingDrillType
-            EditorMode.CLONE -> baseTemplateExtra.ifEmpty { workingDrillType }
-            EditorMode.EDIT -> loadedEntity?.baseTemplate ?: workingDrillType
-        }
+        val baseTemplate =
+            baseTemplateForSave(mode, workingDrillType, baseTemplateExtra, loadedEntity?.baseTemplate)
         val createdAtMs = when (mode) {
             EditorMode.NEW, EditorMode.CLONE -> System.currentTimeMillis()
             EditorMode.EDIT -> loadedEntity?.createdAtMs ?: System.currentTimeMillis()
@@ -408,6 +473,8 @@ class ExerciseEditorActivity : BaseActivity() {
             baselineId = currentBaselineId,
             strictnessX = binding.sliderStrictness.value,
             perPhaseTargetsJson = encodeAdvancedTargets(),
+            movementProfile = movementProfileForSave(mode, loadedEntity?.movementProfile),
+            sharedCommunityId = sharedCommunityIdForSave(mode, loadedEntity?.sharedCommunityId),
         )
 
         lifecycleScope.launch {
@@ -429,6 +496,9 @@ class ExerciseEditorActivity : BaseActivity() {
         private const val CUSTOM_DRILL_PREFIX = "custom_"
 
         private const val STATE_WORKING_DRILL_TYPE = "state_working_drill_type"
+        private const val STATE_FIELDS_BOUND = "state_fields_bound"
+        private const val STATE_REFERENCE_TYPE = "state_reference_type"
+        private const val STATE_ADVANCED_OPEN = "state_advanced_open"
 
         fun newIntentNew(ctx: Context): Intent =
             Intent(ctx, ExerciseEditorActivity::class.java)

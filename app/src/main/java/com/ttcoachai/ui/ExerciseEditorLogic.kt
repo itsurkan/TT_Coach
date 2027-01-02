@@ -1,5 +1,10 @@
 package com.ttcoachai.ui
 
+import com.ttcoachai.shared.drill.CueSidePolicy
+import com.ttcoachai.shared.drill.DrillMetrics
+import com.ttcoachai.shared.drill.MovementProfile
+import com.ttcoachai.shared.drill.PostureSampling
+
 /**
  * Pure, Android-free helper logic for the Exercise editor screens (10c New / 10d Clone/Edit).
  * Kept in its own file with no Android / org.json imports so it is unit-testable on the JVM
@@ -109,5 +114,49 @@ fun stateForMode(mode: EditorMode, source: EditorState?, copySuffix: String): Ed
         EditorMode.EDIT -> requireNotNull(source) { "source must not be null for EDIT mode" }
     }
 
+/** Texts of an advanced row's "from" and "to" fields for a stored band; an open max shows as a blank "to". */
+fun bandFieldTexts(band: Pair<Float, Float>): Pair<String, String> {
+    fun text(value: Float) = if (value == kotlin.math.floor(value)) value.toInt().toString() else value.toString()
+    return text(band.first) to if (band.second.isInfinite()) "" else text(band.second)
+}
+
+/**
+ * The band an advanced row saves, or null when the row saves none. A blank "to" is a valid open max for the
+ * lower-only metrics; other rows need both numbers.
+ */
+fun bandFromFieldTexts(metricKey: String, from: String, to: String): Pair<Float, Float>? {
+    val low = from.toFloatOrNull() ?: return null
+    if (to.isEmpty()) return if (metricKey in CueSidePolicy.LOWER_ONLY) low to Float.POSITIVE_INFINITY else null
+    return low to (to.toFloatOrNull() ?: return null)
+}
+
+/** The template a saved row carries: a clone keeps its source's, an edit keeps its own. */
+fun baseTemplateForSave(mode: EditorMode, drillType: String, extraTemplate: String, loadedTemplate: String?): String =
+    when (mode) {
+        EditorMode.NEW -> drillType
+        EditorMode.CLONE -> extraTemplate.ifEmpty { drillType }
+        EditorMode.EDIT -> loadedTemplate ?: drillType
+    }
+
+/**
+ * `movementProfile` to persist: EDIT and CLONE keep the source row's value (null when the source has no row,
+ * e.g. a built-in preset); NEW has none. A drill's bands are only valid with the profile they were made for.
+ */
+fun movementProfileForSave(mode: EditorMode, loadedProfile: String?): String? =
+    if (mode == EditorMode.NEW) null else loadedProfile
+
+/** `sharedCommunityId` to persist: only EDIT is the published drill; a new drill or a copy is private. */
+fun sharedCommunityIdForSave(mode: EditorMode, loadedId: String?): String? =
+    if (mode == EditorMode.EDIT) loadedId else null
+
 /** Whether the given reference type requires a personal-baseline calibration before use. */
 fun isCalibrationRequired(referenceType: String): Boolean = referenceType == REFERENCE_BASELINE
+
+/**
+ * True for the rows a drill with [movementProfile] measures over the whole stroke (front knee, torso lean).
+ * They get their own label and no personal-baseline hint: the baseline holds wind-up values.
+ */
+fun isWholeStrokeRow(metricKey: String, movementProfile: String?): Boolean =
+    MovementProfile.forKey(movementProfile).postureSampling == PostureSampling.WHOLE_STROKE &&
+        (metricKey == DrillMetrics.METRIC_KNEE_BEND || metricKey == DrillMetrics.METRIC_TORSO_LEAN)
+

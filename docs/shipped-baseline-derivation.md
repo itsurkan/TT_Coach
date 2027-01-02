@@ -219,3 +219,189 @@ Angle keys are no longer sampled at the wrist-speed peak. Frames: WINDUP = backs
 Per-clip means: elbow_windup video_3 136.22 / video_4 153.88; elbow_work video_3 53.10 / video_4 78.99.
 
 User overrides (2026-11-25): knee 140–165, shoulder 62–86, `elbow_windup` min 150, `elbow_work` min 70 — the user wanted strict elbow checks; note `elbow_work` 70 sits close to the user's own mean 82 and `elbow_windup` 150 vs own mean 161. The other bands are protocol mean±2σ. `elbow_windup` and `elbow_work` are **lower-only** (`CueSidePolicy.LOWER_ONLY`; open max = `+Infinity`, JSON `null`): too little bend/work is cued, more is never. Installed rows migrate once (flag `seeded_drills_v5`).
+
+## v7: General drill, whole-stroke legs (2026-12-30)
+
+**Correction (same day):** `video_3`, `video_4` and the own clip are forehand **topspin**, not drive (earlier sections call them drive clips). So the General drill is now a forehand topspin drill ("Forehand Topspin, low stance"), and this norm is one player's topspin. The drive norms are in [Forehand drive drill](#forehand-drive-drill-2026-12-30).
+
+**Superseded for the General drill:** its limits now come from [the 85% rule](#narrow-built-in-drills-the-85-rule-2027-01-02); this set is the history of the big-swing drill.
+
+`ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7`. The General drill now uses `movementProfile = "whole_stroke"`: `knee_bend` (front leg) and `torso_lean` are medians over the whole stroke, the other angle keys use the key frames of v5. Hip travel tolerance is 0.4 (was 0.8).
+
+| metric key | band | source |
+|---|---|---|
+| knee_bend (front leg, whole stroke) | 122–143 | pooled mean ± 2 SD (132.5, SD 5.3), 33 strokes of three own side clips: `video_3` 17, `video_4` 9, one uncommitted clip 7 |
+| torso_lean (whole stroke) | 16–40 | chosen, not derived |
+| shoulder_angle | 62–86 | unchanged from v5 |
+| elbow_windup (lower-only) | min 150 | unchanged from v5 |
+| elbow_work (lower-only) | min 70 | unchanged from v5 |
+| follow_through_angle_2d | 68.88–88.10 | unchanged from v5 |
+| stroke_speed | none | no band, so no cue |
+| shoulder_turn (lower-only) | min 33 | see [Shoulder turn bands](#shoulder-turn-bands-2026-12-30) |
+
+Lean: the three clips give 33–42, four phone recordings of the same player mostly 17–25. The wide band catches only gross faults.
+
+The previous set is kept as `FOREHAND_PROTOCOL_BANDS_V6` for the migration.
+
+A lesson clip (PingSkills "Forehand Counterhit") was tried as a second built-in drill and is excluded from every shipped norm: one person, 9 strokes, about half slow motion, a different arm technique. On 7 own recordings that drill had 0 of 96 strokes without a cue, and it criticised 93 of 94 side-view strokes of other coaches. With the clip in place of the own third clip the knee band would be 122–142, so excluding it changes nothing there. Installed copies of its seeded row are deleted at app start.
+
+Migration: only the seeded General row (`custom_seed_forehand_general`) that still has the profile `general`. The profile becomes `whole_stroke`; stored knee and lean bands are replaced even if edited (they described another leg and another moment); a blanked one stays blank; speed is dropped only if it is still the old default; other edits stay. User clones of the old General keep the old measurement (`general` profile). A drill id with no row gets the default bands with `ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE`.
+
+Measured on 7 own side-view recordings (96–98 strokes, 9 of them deliberate leg faults), final code:
+
+| | v6 | v7 |
+|---|---|---|
+| deliberate leg faults named | 4 of 9 | 9 of 9 |
+| strokes without a cue | 17 of 98 | 47 of 96 |
+| lean cue on the 52 other strokes of the four phone recordings | 52 | 14 |
+| knee cue on 35–37 good strokes of three clips | 2 of 37 | 0 of 35 |
+
+Limits: the lean band and partly the knee band were chosen on these same recordings, so expect worse on new ones. No phone run.
+
+## Forehand drive drill (2026-12-30)
+
+Two built-in drills, each with the norm of its own lessons only: "Forehand Drive, lower arm" (`FOREHAND_DRIVE_LOW_ARM_BANDS`) and "Forehand Drive, higher arm" (`FOREHAND_DRIVE_HIGH_ARM_BANDS`). `whole_stroke` profile, standard reference. The coaches differ by how high the upper arm is at the finish (shoulder angle, hip-shoulder-elbow): two lessons average 54–74°, one 82–103°.
+
+**Superseded:** the derivation below (means and standard deviations, then widening) is kept as history; the current limits come from [the 85% rule](#narrow-built-in-drills-the-85-rule-2027-01-02).
+
+Source: public lessons filmed from the side, MediaPipe-lite poses.
+
+- Lower arm: `GLDK9kKicGc` (9 strokes) and `EmYKJLEgSxE` (9). Mean of the lesson means ± 2 × √(mean within-lesson variance + variance between lesson means).
+- Higher arm: `lLsepKnpWOE` (23 strokes). Mean ± 2 SD.
+- One tracking glitch per group (shoulder 16–17°) was dropped.
+- Links only: the editor of these two drills lists the lessons (`LessonVideos`) and opens them on YouTube. No video is stored or embedded.
+
+Check of the formula bands (3° dead zone): the lower-arm norm gives 18/18 clean on its own lessons and 0/23 on the other; the higher-arm norm gives 22/23 on its own and 0/18 on the other two. All 9 deliberate leg faults of the owner's recordings are outside both knee bands (`WholeStrokeStanceFixtureTest`).
+
+Limits:
+
+- The bands are narrow because they are the norm of two people, and of one person.
+- 13 side strokes of five other lessons (`GUm9rq74sFE`, `GE5fJmiCJ8w`, `Q8wQ4nRIgog`, `Kj_fK8BFTvE`, `LeTQf7oD11k`; stroke type not checked): 1 passes the lower-arm norm, 12 pass neither.
+- No recordings with arm mistakes, no phone run.
+
+Where the data comes from and where it does not:
+
+- The v7 topspin norm came only from the owner's recordings `video_3`, `video_4` and one uploaded clip (the General drill no longer uses it, see below). The 41 lessons with extracted poses were never part of v7.
+- Of those 41 lessons only three have enough side-view drives. The rest show other camera sides, too few strokes, topspin or mixed strokes.
+- To widen a group, add new side-view lessons only to the group whose shoulder angle they match.
+
+Pooled fallback: `FOREHAND_DRIVE_BANDS` (all three lessons, 43 strokes: elbow_windup min 154, elbow_work min 43, follow_through 95–118, lean 8–27, knee 102–148, no shoulder, no shoulder_turn). No built-in drill uses it; it is only the default for a drill id with no row, where the technique is unknown.
+
+## Shoulder turn bands (2026-12-30)
+
+**Superseded:** the minimums of the built-in drills are now 59 (low stance), 38 (short swing), 51 (big swing), 32 (lower arm) and 51 (higher arm) by [the 85% rule](#narrow-built-in-drills-the-85-rule-2027-01-02); the derivation below is kept as history.
+
+`shoulder_turn` ([L-66](DESIGN_LIMITATIONS.md)) is lower-only, so each band is a minimum with an open max. Minimum = mean of the per-clip medians − 2 robust SD, rounded; the SD covers the within-clip MAD × 1.4826 and the spread between clips.
+
+| Drill | Strokes | Clips (median, degrees) | Minimum |
+|---|---|---|---|
+| Forehand Topspin (v7) | 34 | three own side clips (48, 50, 62) | 33 |
+| Forehand Drive, lower arm | 18 | `GLDK9kKicGc` (40), `EmYKJLEgSxE` (29) | 17 |
+| Forehand Drive, higher arm | 23 | three side scenes of `lLsepKnpWOE` (53, 54, 51) | 35 |
+| Pooled fallback | | coaches' medians 29, 40, 53 | none |
+
+- Dropped before computing: one non-stroke at the end of `video_4` (the player leaves the frame, 3°) and one stroke with a cut-off finish (20°).
+- The pooled fallback stays silent: the technique is unknown and no single minimum fits all three coaches.
+- Seeding: see [Installed rows](#narrow-built-in-drills-the-85-rule-2027-01-02) (`seeded_drills_v13`).
+
+Check:
+
+- On 178 side strokes of the owner's recordings and lessons (each clip judged by one topspin or drive minimum) the cue fired 3 times. None of the three was a complete stroke: the player leaving the frame, a finish cut off by the video, a slow arm movement without elbow bend.
+- Simulated strokes from 3D points that finish as usual but do not turn back, phone exactly side-on: cued on every stroke (8 of 8, 6 of 6). With 30% of the usual turn also on every stroke; with 60% on 4 of 9 and 1 of 5.
+
+## Narrow built-in drills: the 85% rule (2027-01-02)
+
+A built-in drill trains one technique, so its limits are as narrow as possible. People in lessons make mistakes too, so not every stroke has to pass. Owner's rule (first 80%, raised to 85% the same day): **each limit holds on at least 85% of the strokes of every source video of the drill**. If a narrow limit cannot do that, split the drill or drop the video. Never widen. From 2027-01-01 to 2027-01-02 a common norm of five people and then widened limits were used; git history has them.
+
+How one limit is computed:
+
+1. Take the narrowest interval that contains at least 85% of the strokes of every source video, and of every scene of it with at least 10 strokes. For a lower-only value (only a minimum) take the highest minimum that does so.
+2. Move it inwards by the cue deadband (3°, 5° for `shoulder_turn`), because the app is silent inside the deadband.
+3. The limit is never narrower than the deadband on each side of its centre. Round outwards.
+
+### Finish frame corrected first
+
+The app took the finish from a frame after the fastest hand movement within 250 ms of the speed peak. When a player drops the arm quickly after the stroke, that movement is the drop, so a frame of the falling arm became the "finish": shoulder 50° and elbow 135° where the highest hand has 102° and 101°. The finish is now the highest hand between the speed peak and the end of the stroke. 48 of 474 side strokes of the lessons changed by more than 5°, in the low-stance lesson 4 of 37. The strokes used for the drives and the big-swing drill did not change. All numbers below use the corrected finish.
+
+### Limits
+
+All five drills use the `whole_stroke` profile and have no stroke speed. Degrees; "min" means lower-only.
+
+| metric key | Topspin, low stance | Topspin, short swing | Topspin, big swing | Drive, lower arm | Drive, higher arm |
+|---|---|---|---|---|---|
+| shoulder_angle | 89–100 | 78–85 | 63–76 | 62–70 | 86–94 |
+| follow_through_angle_2d (elbow at the finish) | 99–112 | 110–122 | 70–79 | 102–109 | 107–113 |
+| elbow_windup | min 169 | min 149 | min 133 | min 152 | min 159 |
+| elbow_work | min 60 | min 25 | min 57 | min 49 | min 49 |
+| torso_lean (whole stroke) | 7–18 | 2–9 | 35–42 | 15–22 | 13–20 |
+| knee_bend (front leg, whole stroke) | 103–120 | 133–140 | 126–137 | 124–138 | 111–118 |
+| shoulder_turn | min 59 | min 38 | min 51 | min 32 | min 51 |
+
+| Drill | Row id | Constant in `ShippedBaselines` |
+|---|---|---|
+| Forehand Topspin, low stance | `custom_seed_forehand_general` | `FOREHAND_TOPSPIN_LOW_STANCE_BANDS` (= `protocolDefaultBands()`) |
+| Forehand Topspin, short swing | `custom_seed_forehand_topspin_short_swing` | `FOREHAND_TOPSPIN_SHORT_SWING_BANDS` |
+| Forehand Topspin, big swing | `custom_seed_forehand_topspin_big_swing` | `FOREHAND_TOPSPIN_BIG_SWING_BANDS` |
+| Forehand Drive, lower arm | `custom_seed_forehand_drive_low` | `FOREHAND_DRIVE_LOW_ARM_BANDS` |
+| Forehand Drive, higher arm | `custom_seed_forehand_drive_high` | `FOREHAND_DRIVE_HIGH_ARM_BANDS` |
+
+The pooled `FOREHAND_DRIVE_BANDS` (only for a drill id with no row) is not changed.
+
+### Own strokes that pass
+
+Share of strokes (percent) inside each limit, cue deadbands on. The last column counts the strokes with no cue at all.
+
+| Drill and source | Strokes | shoulder | elbow finish | elbow wind-up | elbow work | lean | knee | turn | no cue |
+|---|---|---|---|---|---|---|---|---|---|
+| Low stance: `_D0FurWO_l0` at 3:11 | 22 | 86 | 90 | 90 | 95 | 100 | 86 | 95 | 14 of 22 |
+| Low stance: `_D0FurWO_l0` at 3:33, the same coach | 15 | 86 | 86 | 86 | 86 | 86 | 86 | 86 | 6 of 15 |
+| Short swing: `-KqSH_FC6o8` at 2:42 and 10:46, one coach, beginner lesson | 8 | 100 | 87 | 87 | 100 | 100 | 100 | 87 | 5 of 8 |
+| Big swing: one uploaded clip of the owner | 9 | 88 | 100 | 100 | 100 | 100 | 85 | 88 | 6 of 9 |
+| Big swing: `video_3` | 17 | 88 | 88 | 94 | 88 | 94 | 88 | 100 | 10 of 17 |
+| Big swing: `video_4` | 10 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 10 of 10 |
+| Lower arm: `GLDK9kKicGc` | 14 | 85 | 92 | 92 | 92 | 92 | 90 | 100 | 10 of 14 |
+| Lower arm: `EmYKJLEgSxE` | 9 | 88 | 88 | 88 | 88 | 100 | 100 | 88 | 6 of 9 |
+| Higher arm: `lLsepKnpWOE` | 30 | 86 | 86 | 96 | 93 | 96 | 86 | 86 | 18 of 30 |
+
+Of 132 topspin strokes of other people, used before as a check, 1 passes low stance, 1 short swing and 0 big swing. A narrow limit describes one technique.
+
+### Why the five-person norm was wide
+
+It was the mean of five people, and the difference between people was added to its width. Medians per person (degrees):
+
+| person | strokes | shoulder | elbow finish | elbow wind-up | elbow work | lean | front knee | turn |
+|---|---|---|---|---|---|---|---|---|
+| `_D0FurWO_l0` | 37 | 98 | 106 | 171 | 64 | 13 | 109 | 61 |
+| `-KqSH_FC6o8` | 8 | 81 | 116 | 149 | 34 | 6 | 136 | 34 |
+| `rWLPIFzyVkE` (a pupil) | 22 | 112 | 107 | 140 | 41 | 11 | 118 | 72 |
+| `QIxLCvkzAUs` | 4 | 103 | 114 | 151 | 38 | 7 | 144 | 65 |
+| `gww_YdavlUI` | 14 | 77 | 125 | 154 | 25 | 4 | 137 | 63 |
+
+- `_D0FurWO_l0`: two scenes agree. It is the low-stance drill.
+- `-KqSH_FC6o8`: two scenes agree. It is the short-swing drill.
+- `rWLPIFzyVkE` dropped: the scenes disagree (lean 9 and 24, knee 106 and 127, elbow work from 14 to 44).
+- `gww_YdavlUI` dropped: within one video the shoulder goes from 48 to 103 and elbow work from 12 to 58. It also looks like a re-upload of another coach's lesson on a third-party channel.
+- `QIxLCvkzAUs` dropped: legs, lean and elbow are like the short swing, but the arm is higher (103 against 81) and the turn is 65 against 34. Four strokes are too few for a drill of its own.
+
+### Sources and stroke filter
+
+Public lessons and the owner's recordings, MediaPipe-lite poses, slow motion brought to real speed, repeated clips counted once. Topspin poses: `data/youtube_poses_topspin_2026-12-31/` on the branch of [PR #6](https://github.com/itsurkan/TT_Coach/pull/6).
+
+Stroke filter: camera within 15° of side-on by the shoulders, full forward and upward swing, `elbow_work` >= 10, shoulder >= 45, turn >= 15, wrist speed 3.5–20 torso lengths/s, arm keypoint score >= 0.4. The filter cuts off the lowest values, so the minimums are partly set by it. Movements with `elbow_work` < 10 at the start or end of a recording are not strokes.
+
+Left out: national-team players, strokes against backspin, strokes shown as mistakes or in pieces. The owner's recordings feed only the big-swing drill: their own topspin with a bigger swing, for honing the movement. "Bigger" means the elbow: 144–159° at the wind-up and 71–79° at the finish (medians of the three clips).
+
+Links: the editor lists the lesson of each drill (`LessonVideos.FOREHAND_TOPSPIN_LOW_STANCE`, `FOREHAND_TOPSPIN_SHORT_SWING` and the two drive lists) for the `whole_stroke` drill and its clones. The big-swing drill has none. Links only: no video is stored or embedded.
+
+### Installed rows
+
+Flag `seeded_drills_v13`: in a built-in row or its `whole_stroke` clone, a band still equal to any earlier default moves to the new band. Edited and blank bands stay. The old default names of the General row are renamed to "Forehand Topspin, low stance"; a player's own name stays. The short-swing row is added once. Flags `seeded_drills_v11` and `v12` were removed: they existed only in test builds.
+
+### Limits
+
+- Each topspin drill is the norm of one person (37 strokes for low stance, 8 for short swing, 36 for big swing). A correct but different stroke gets cues.
+- The limits were chosen on the same strokes they are counted on.
+- Between the two scenes of the low-stance coach, limits made from one scene hold on only 46–100% of the strokes of the other (shoulder 46% and 86%, knee 66% and 63%). A new recording of the same person would pass less often than 85%.
+- Seven limits at 85% add up: 28–46% of own strokes of a drill still get at least one cue (big swing 10 of 36, short swing 3 of 8, lower arm 7 of 23, higher arm 12 of 30, low stance 17 of 37).
+- Leg faults are the one checked kind of mistake: `WholeStrokeStanceFixtureTest` checks that each of the five drills cues the nine deliberate leg faults of the owner's recordings.
+- No recordings with arm mistakes, no phone run ([L-64](DESIGN_LIMITATIONS.md)).

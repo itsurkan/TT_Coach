@@ -217,6 +217,29 @@
                     android:textColor="@color/ttc_text_1" />
             </RadioGroup>
 
+            <!-- LESSON VIDEOS: only for drills made from public lessons -->
+            <LinearLayout
+                android:id="@+id/section_lesson_videos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/exercise_editor_lesson_videos_label"
+                    android:textAppearance="@style/TextAppearance.TTC.Eyebrow" />
+
+                <LinearLayout
+                    android:id="@+id/container_lesson_videos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- STRICTNESS -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -466,6 +489,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tv_row_knees_strike"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="2"
@@ -509,6 +533,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tv_row_torso_strike"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="2"
@@ -652,7 +677,6 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_pill_track"
                         android:gravity="center"
-                        android:hint="0.9"
                         android:inputType="numberDecimal"
                         android:paddingHorizontal="4dp"
                         android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"
@@ -665,7 +689,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_pill_track"
                         android:gravity="center"
-                        android:hint="1.4"
+                        android:hint="@string/exercise_editor_hint_min_only"
                         android:inputType="numberDecimal"
                         android:paddingHorizontal="4dp"
                         android:textAppearance="@style/TextAppearance.TTC.Mono.Meta"

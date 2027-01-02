@@ -42,8 +42,9 @@ object SessionHistoryGrouper {
         val trendByIndex = HashMap<String, Pair<Trend, Int>>()
         val lastAccByExercise = HashMap<String, Float>()
         for (s in sorted.reversed()) {
+            val judged = s.hasJudgedStrokes()
             val prev = lastAccByExercise[s.exerciseName]
-            if (prev == null) {
+            if (!judged || prev == null) {
                 trendByIndex[s.id] = Trend.FLAT to 0
             } else {
                 val delta = ((s.accuracy - prev) * 100).roundToInt()
@@ -54,7 +55,7 @@ object SessionHistoryGrouper {
                 }
                 trendByIndex[s.id] = trend to abs(delta)
             }
-            lastAccByExercise[s.exerciseName] = s.accuracy
+            if (judged) lastAccByExercise[s.exerciseName] = s.accuracy
         }
 
         return sorted.map { s ->
@@ -75,7 +76,8 @@ object SessionHistoryGrouper {
         val cutoff = nowMs - 30L * 24 * 60 * 60 * 1000
         val recent = sessions.filter { it.startTime >= cutoff }
         if (recent.isEmpty()) return Kpi(0, 0, 0f)
-        val avg = (recent.map { it.accuracy }.average() * 100).roundToInt()
+        val judged = recent.filter { it.hasJudgedStrokes() }
+        val avg = if (judged.isEmpty()) 0 else (judged.map { it.accuracy }.average() * 100).roundToInt()
         val hours = recent.sumOf { it.durationSeconds.toLong() } / 3600f
         return Kpi(recent.size, avg, hours)
     }

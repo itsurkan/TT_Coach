@@ -144,6 +144,25 @@ class VoicePresetCatalogTest {
         assertEquals("uk", VoicePresetCatalog.langCode(FeedbackLang.UA))
     }
 
+    // ---- finish elbow too folded: asks to keep the elbow open, not to finish higher (voiceStyle.ts) ----
+
+    @Test
+    fun finishElbowTooLowAsksToKeepTheElbowOpen() {
+        val expected = mapOf(
+            ("preset-playful" to FeedbackLang.EN) to "keep that elbow a little more open at the finish",
+            ("preset-playful" to FeedbackLang.UA) to "не згинай так сильно лікоть у кінці",
+            ("preset-strict" to FeedbackLang.EN) to "keep your elbow more open at the finish",
+            ("preset-strict" to FeedbackLang.UA) to "не згинай так сильно лікоть у кінці удару",
+            ("preset-efficient" to FeedbackLang.EN) to "elbow open at finish",
+            ("preset-efficient" to FeedbackLang.UA) to "менше згинай лікоть",
+        )
+        for ((style, text) in expected) {
+            val (styleId, lang) = style
+            val low = cue(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_LOW)
+            assertEquals(text, VoicePresetCatalog.phraseFor(styleId, lang, low), "$styleId/$lang")
+        }
+    }
+
     // ---- golden integration: ported phrases must hash to REAL manifest keys ----
     // Source manifests: app/src/main/assets/voice/{preset-playful,preset-efficient,preset-strict}/manifest.json
 

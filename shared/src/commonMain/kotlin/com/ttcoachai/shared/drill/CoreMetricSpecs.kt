@@ -1,6 +1,9 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.AngleCalculations2D
+import com.ttcoachai.shared.models.Coco17
+import com.ttcoachai.shared.models.Handedness
+import com.ttcoachai.shared.models.Keypoint2D
 
 /**
  * The four Phase 2 in-plane forehand-drive peak metrics (context doc §3), expressed
@@ -12,6 +15,15 @@ import com.ttcoachai.shared.analysis.AngleCalculations2D
  * a defined [DrillMetrics.METRIC_SHOULDER_TILT] constant, just not peak-extracted).
  */
 object CoreMetricSpecs {
+
+    /** Keypoints this close to a picture edge were clamped there by the pose backend: not really seen. */
+    private const val PINNED_EDGE = 0.001f
+
+    private fun legInPicture(kp: List<Keypoint2D>, handedness: Handedness): Boolean =
+        listOf(Coco17.hip(handedness), Coco17.knee(handedness), Coco17.ankle(handedness)).all { index ->
+            val p = kp.getOrNull(index) ?: return@all false
+            p.x > PINNED_EDGE && p.x < 1f - PINNED_EDGE && p.y > PINNED_EDGE && p.y < 1f - PINNED_EDGE
+        }
 
     val ALL: List<MetricSpec> = listOf(
         MetricSpec(
@@ -35,7 +47,9 @@ object CoreMetricSpecs {
             precision = MetricPrecision.PRECISE_DEGREES,
             sanityBounds = 60.0..180.0,
             extractor = { kp, handedness, xScale, minScore ->
-                AngleCalculations2D.kneeBend(kp, handedness, xScale, minScore)
+                if (legInPicture(kp, handedness)) {
+                    AngleCalculations2D.kneeBend(kp, handedness, xScale, minScore)
+                } else null
             }
         ),
         MetricSpec(

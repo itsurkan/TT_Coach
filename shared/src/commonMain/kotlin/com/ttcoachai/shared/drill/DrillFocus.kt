@@ -36,8 +36,8 @@ object DrillFocus {
         ),
         SHOULDERS to listOf(DrillMetrics.METRIC_SHOULDER_ANGLE),
         LEGS to listOf(DrillMetrics.METRIC_KNEE_BEND),
-        CORE to listOf(DrillMetrics.METRIC_TORSO_LEAN, DrillMetrics.METRIC_COIL_RATIO),
-        HIPS to listOf(DrillMetrics.METRIC_COIL_RATIO)
+        CORE to listOf(DrillMetrics.METRIC_TORSO_LEAN, DrillMetrics.METRIC_SHOULDER_TURN),
+        HIPS to listOf(DrillMetrics.METRIC_SHOULDER_TURN)
     )
 
     /** Split a CSV of focus keys, trimming whitespace, dropping blanks and unrecognized keys. */
@@ -47,6 +47,24 @@ object DrillFocus {
     /** Union of the metric keys unlocked by [focusKeys]; unknown keys are ignored. */
     fun metricKeysFor(focusKeys: Set<String>): Set<String> =
         focusKeys.flatMap { METRICS_BY_FOCUS[it].orEmpty() }.toSet()
+
+    /**
+     * True when [metricKey] may cue under [focusKeys]; empty focus allows everything. The hand
+     * heights ([DrillMetrics.HAND_HEIGHT_KEYS]) belong to [ARM].
+     */
+    fun allows(metricKey: String, focusKeys: Set<String>): Boolean = when {
+        focusKeys.isEmpty() -> true
+        metricKey in DrillMetrics.HAND_HEIGHT_KEYS -> ARM in focusKeys
+        else -> metricKey in metricKeysFor(focusKeys)
+    }
+
+    /**
+     * [allows], and the drill has a norm for [metricKey]. [normKeys] = metrics with a band or a
+     * baseline rule; a metric left blank in the editor stays silent from every camera side. Hand
+     * heights have no row of their own, so only the focus decides them.
+     */
+    fun mayCue(metricKey: String, focusKeys: Set<String>, normKeys: Set<String>): Boolean =
+        allows(metricKey, focusKeys) && (metricKey !in DrillMetrics.ALL_KEYS || metricKey in normKeys)
 
     /**
      * Keeps only the [bands] entries whose key is unlocked by [focusKeys]. Empty [focusKeys]

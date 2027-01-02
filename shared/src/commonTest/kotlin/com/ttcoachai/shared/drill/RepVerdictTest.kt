@@ -12,7 +12,7 @@ class RepVerdictTest {
 
     @Test fun onlyQualitativeCues_isClean() {
         assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_STROKE_SPEED))))
-        assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_COIL_RATIO))))
+        assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_SHOULDER_TURN))))
     }
 
     @Test fun preciseCue_isFlagged() {
@@ -26,5 +26,23 @@ class RepVerdictTest {
     @Test fun placementNotOk_isExcludedRegardlessOfCues() {
         assertEquals(RepState.EXCLUDED, classify(false, emptyList()))
         assertEquals(RepState.EXCLUDED, classify(false, listOf(cue(DrillMetrics.METRIC_ELBOW_ANGLE))))
+    }
+}
+
+class RepVerdictViewTest {
+
+    private fun cue(key: String) = FeedbackCue(key, CueDirection.TOO_LOW, -1.0, 2.0, MetricPrecision.QUALITATIVE)
+
+    @kotlin.test.Test
+    fun handHeightCuesFlagTheRepThoughQualitative() {
+        for (key in DrillMetrics.HAND_HEIGHT_KEYS) {
+            kotlin.test.assertEquals(RepState.FLAGGED, classify(true, listOf(cue(key))))
+        }
+        kotlin.test.assertEquals(RepState.CLEAN, classify(true, listOf(cue(DrillMetrics.METRIC_STROKE_SPEED), cue(DrillMetrics.METRIC_SHOULDER_TURN))))
+    }
+
+    @kotlin.test.Test
+    fun learningStrokeIsNotJudged() {
+        kotlin.test.assertEquals(RepState.EXCLUDED, classify(true, emptyList(), isLearning = true))
     }
 }

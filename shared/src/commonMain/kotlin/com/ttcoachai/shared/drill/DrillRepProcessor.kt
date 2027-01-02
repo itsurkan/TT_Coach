@@ -31,7 +31,8 @@ internal object DrillRepProcessor {
         baseline: PersonalBaseline,
         rules: List<BaselineRule>,
         cameraYawOverride: Float?,
-        maxCameraYawDeg: Float
+        maxCameraYawDeg: Float,
+        postureSampling: PostureSampling = PostureSampling.WINDUP
     ): RepAnalysis {
         val yaw = cameraYawOverride
             ?: CameraAngleEstimator.estimateYawForStroke(frames, stroke, aspectRatio, intervalMs)
@@ -42,7 +43,10 @@ internal object DrillRepProcessor {
         // to plain aspect (this rep's metrics become diagnostics only; no cues).
         val view = if (yaw != null && placementOk) ViewGeometry(aspectRatio, yaw)
                    else ViewGeometry(aspectRatio)
-        val metrics = StrokeMetrics.compute(frames, stroke, handedness, view.xScale, intervalMs)
+        val metrics = StrokeMetrics.compute(
+            frames, stroke, handedness, view.xScale, intervalMs,
+            postureSampling = postureSampling
+        )
         val cues = if (placementOk) DrillFeedbackEngine.evaluateRep(metrics, baseline, rules)
                    else emptyList()
         return RepAnalysis(stroke, metrics, cues, cameraYawDeg = yaw, placementOk = placementOk)

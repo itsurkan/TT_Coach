@@ -1,6 +1,7 @@
 package com.ttcoachai.shared.drill
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -52,7 +53,7 @@ class CoreMessageTemplatesTest {
             FeedbackLang.EN
         )
         assertFalse(msg == fallback, "follow_through_angle_2d TOO_LOW EN must be dedicated, not fallback")
-        assertTrue("finish higher" in msg, "expected distinctive phrase in: $msg")
+        assertTrue("Keep your elbow more open at the finish" in msg, "expected distinctive phrase in: $msg")
     }
 
     @Test
@@ -66,7 +67,7 @@ class CoreMessageTemplatesTest {
             FeedbackLang.UA
         )
         assertFalse(msg == fallback, "follow_through_angle_2d TOO_LOW UA must be dedicated, not fallback")
-        assertTrue("закінчи вище" in msg, "expected distinctive phrase in: $msg")
+        assertTrue("Не згинай так сильно лікоть у кінці удару" in msg, "expected distinctive phrase in: $msg")
     }
 
     @Test
@@ -126,64 +127,15 @@ class CoreMessageTemplatesTest {
     }
 
     @Test
-    fun coilRatioTooHighEnIsDedicated() {
-        val msg = CoreMessageTemplates.TEMPLATES.format(
-            cue(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_HIGH),
-            FeedbackLang.EN
-        )
-        val fallback = CoreMessageTemplates.TEMPLATES.format(
-            cue("unknown_metric", CueDirection.TOO_HIGH),
-            FeedbackLang.EN
-        )
-        assertFalse(msg == fallback, "coil_ratio TOO_HIGH EN must be dedicated, not fallback")
-        assertTrue("stay a touch more compact" in msg, "expected distinctive phrase in: $msg")
-    }
-
-    @Test
-    fun coilRatioTooHighUaIsDedicated() {
-        val msg = CoreMessageTemplates.TEMPLATES.format(
-            cue(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_HIGH),
-            FeedbackLang.UA
-        )
-        val fallback = CoreMessageTemplates.TEMPLATES.format(
-            cue("unknown_metric", CueDirection.TOO_HIGH),
-            FeedbackLang.UA
-        )
-        assertFalse(msg == fallback, "coil_ratio TOO_HIGH UA must be dedicated, not fallback")
-        assertTrue("тримайся трохи компактніше" in msg, "expected distinctive phrase in: $msg")
-    }
-
-    @Test
-    fun coilRatioTooLowEnIsDedicated() {
-        val msg = CoreMessageTemplates.TEMPLATES.format(
-            cue(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW),
-            FeedbackLang.EN
-        )
-        val fallback = CoreMessageTemplates.TEMPLATES.format(
-            cue("unknown_metric", CueDirection.TOO_LOW),
-            FeedbackLang.EN
-        )
-        assertFalse(msg == fallback, "coil_ratio TOO_LOW EN must be dedicated, not fallback")
-        assertTrue("rotate through" in msg, "expected distinctive phrase in: $msg")
-    }
-
-    @Test
-    fun coilRatioTooLowUaIsDedicated() {
-        val msg = CoreMessageTemplates.TEMPLATES.format(
-            cue(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW),
-            FeedbackLang.UA
-        )
-        val fallback = CoreMessageTemplates.TEMPLATES.format(
-            cue("unknown_metric", CueDirection.TOO_LOW),
-            FeedbackLang.UA
-        )
-        assertFalse(msg == fallback, "coil_ratio TOO_LOW UA must be dedicated, not fallback")
-        assertTrue("розкрийся" in msg, "expected distinctive phrase in: $msg")
+    fun shoulderTurnTooLowAsksToTurnMoreOnTheBackswing() {
+        val low = cue(DrillMetrics.METRIC_SHOULDER_TURN, CueDirection.TOO_LOW)
+        assertEquals("Turn your body more on the backswing", CoreMessageTemplates.TEMPLATES.format(low, FeedbackLang.EN))
+        assertEquals("Більше повертай корпус на замаху", CoreMessageTemplates.TEMPLATES.format(low, FeedbackLang.UA))
     }
 
     @Test
     fun qualitativeKeysNeverShowDegrees() {
-        for (key in listOf(DrillMetrics.METRIC_STROKE_SPEED, DrillMetrics.METRIC_COIL_RATIO)) {
+        for (key in listOf(DrillMetrics.METRIC_STROKE_SPEED, DrillMetrics.METRIC_SHOULDER_TURN)) {
             for (dir in CueDirection.entries) {
                 for (lang in FeedbackLang.entries) {
                     val msg = CoreMessageTemplates.TEMPLATES.format(cue(key, dir), lang)

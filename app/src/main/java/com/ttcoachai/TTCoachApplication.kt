@@ -83,6 +83,8 @@ class TTCoachApplication : Application() {
                 b.mapValues { (_, range) -> range.start.toFloat() to range.endInclusive.toFloat() }
             )
             val newJson = encode(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+            // The set the v2..v5 migrations below were written for; they keep migrating towards it.
+            val v6Bands = com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V6
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeed(flagAlreadySet, existingCount)) {
                 val names = com.ttcoachai.util.SeededDrillsPolicy.SeedNames(
                     generalName = getString(R.string.exercise_forehand_general_name)
@@ -100,7 +102,7 @@ class TTCoachApplication : Application() {
                 com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
                     repo,
                     pairs(com.ttcoachai.shared.drill.ShippedBaselines.defaultBands()),
-                    pairs(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                    pairs(v6Bands)
                 )
             }
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseedV3(settingsManager.isDrillsSeededV3())) {
@@ -110,7 +112,7 @@ class TTCoachApplication : Application() {
                 com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
                     repo,
                     pairsV3(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V2),
-                    pairsV3(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                    pairsV3(v6Bands)
                 )
             }
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseedV4(settingsManager.isDrillsSeededV4())) {
@@ -121,7 +123,7 @@ class TTCoachApplication : Application() {
                 com.ttcoachai.util.SeededDrillsPolicy.reseedBands(
                     repo,
                     kneeOnly(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V3),
-                    kneeOnly(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                    kneeOnly(v6Bands)
                 )
             }
             if (com.ttcoachai.util.SeededDrillsPolicy.shouldReseedV5(settingsManager.isDrillsSeededV5())) {
@@ -135,7 +137,7 @@ class TTCoachApplication : Application() {
                 // Covers every custom_* row (clones, editor-made, community copies), not just the seed.
                 com.ttcoachai.util.SeededDrillsPolicy.migrateKeyFrameV5(
                     repo,
-                    pairsV5(sb.protocolDefaultBands()),
+                    pairsV5(v6Bands),
                     listOf(
                         pairsV5(sb.FOREHAND_PROTOCOL_BANDS_V5),
                         pairsV5(sb.FOREHAND_PROTOCOL_BANDS_V3),
@@ -150,6 +152,72 @@ class TTCoachApplication : Application() {
             settingsManager.setDrillsSeededV3(true)
             settingsManager.setDrillsSeededV4(true)
             settingsManager.setDrillsSeededV5(true)
+            // After the band migrations above: the General row moves to whole-stroke leg/lean measurement.
+            // Guarded by the row's own profile, so it needs no flag.
+            fun floats(b: Map<String, ClosedRange<Double>>) =
+                b.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+            com.ttcoachai.util.SeededDrillsPolicy.upgradeGeneralToWholeStroke(
+                repo,
+                floats(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands()),
+                floats(v6Bands)
+            )
+            if (!settingsManager.isDrillsSeededV9()) {
+                // v9: the topspin norm comes from lessons; only bands still equal to the v7 default move.
+                com.ttcoachai.util.SeededDrillsPolicy.moveTopspinToLessonBands(
+                    repo,
+                    floats(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7),
+                    floats(com.ttcoachai.shared.drill.ShippedBaselines.protocolDefaultBands())
+                )
+                settingsManager.setDrillsSeededV9(true)
+            }
+            com.ttcoachai.util.SeededDrillsPolicy.retireRemovedSeeds(repo)
+            com.ttcoachai.util.SeededDrillsPolicy.renameGeneralToTopspin(
+                repo, getString(R.string.exercise_forehand_general_name)
+            )
+            // After all band migrations, so none of them touches it; existingCount was taken before any seeding.
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
+                    settingsManager.isDrillsSeededV8(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedDrives(
+                    repo,
+                    getString(R.string.exercise_forehand_drive_low_arm_name),
+                    getString(R.string.exercise_forehand_drive_high_arm_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV8(true)
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
+                    settingsManager.isDrillsSeededV10(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedTopspinBigSwing(
+                    repo,
+                    getString(R.string.exercise_forehand_topspin_big_swing_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV10(true)
+            if (!settingsManager.isDrillsSeededV13()) {
+                // v13: narrow built-in bands (only bands still equal to an earlier default move) and the
+                // short-swing topspin row.
+                com.ttcoachai.util.SeededDrillsPolicy.moveBuiltInsToNarrowBands(repo)
+            }
+            if (com.ttcoachai.util.SeededDrillsPolicy.shouldSeedOnce(
+                    settingsManager.isDrillsSeededV13(), tableWasEmpty = existingCount == 0
+                )
+            ) {
+                com.ttcoachai.util.SeededDrillsPolicy.seedTopspinShortSwing(
+                    repo,
+                    getString(R.string.exercise_forehand_topspin_short_swing_name),
+                    System.currentTimeMillis(),
+                    encode(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS)
+                )
+            }
+            settingsManager.setDrillsSeededV13(true)
         }
 
         // Initialize cloud sync (listens for auth state changes). sweepOrphans is gated on the

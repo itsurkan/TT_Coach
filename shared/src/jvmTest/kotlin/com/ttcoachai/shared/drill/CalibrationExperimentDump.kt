@@ -2,12 +2,12 @@ package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.analysis.AngleCalculations2D
 import com.ttcoachai.shared.analysis.CameraAngleEstimator
-import com.ttcoachai.shared.analysis.ShoulderCoil
 import com.ttcoachai.shared.analysis.SignalMath
 import com.ttcoachai.shared.detection.StrokeDetector2D
 import com.ttcoachai.shared.io.PoseJsonV2Parser
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Handedness
+import com.ttcoachai.shared.models.Keypoint2D
 import com.ttcoachai.shared.models.PoseFrame2D
 import com.ttcoachai.shared.models.PoseSequence2D
 import com.ttcoachai.shared.models.ViewGeometry
@@ -91,13 +91,13 @@ class CalibrationExperimentDump {
             // Exactly what MovementCalibrator builds per rep.
             val metrics = DrillMetrics.extractAtPeak(
                 seq.frames, stroke.peakFrame, handedness, xScale, seq.intervalMs
-            ) + DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.intervalMs)
+            ) + DerivedMetrics.merge(seq.frames, stroke, handedness, xScale)
 
             val forwardSwingMs = (stroke.peakFrame - stroke.startFrame) * seq.intervalMs.toDouble()
             val strokeTotalMs = (stroke.endFrame - stroke.startFrame) * seq.intervalMs.toDouble()
 
-            val coilStartWidth = ShoulderCoil.medianWidthAround(seq.frames, stroke.startFrame, xScale, seq.intervalMs)
-            val coilEndWidth = ShoulderCoil.medianWidthAround(seq.frames, stroke.endFrame, xScale, seq.intervalMs)
+            val coilStartWidth = medianShoulderWidth(seq, stroke.startFrame, xScale)
+            val coilEndWidth = medianShoulderWidth(seq, stroke.endFrame, xScale)
 
             val nextStartFrame = stationary.getOrNull(index + 1)?.startFrame
             val peakTimestampMs = seq.frames.getOrNull(stroke.peakFrame)?.timestampMs
@@ -220,6 +220,21 @@ class CalibrationExperimentDump {
     }
 
     /** ms -> frame count, never below 1 (mirrors MovementDetector.framesFor). */
+    private fun shoulderWidth(kp: List<Keypoint2D>, xScale: Float): Float? {
+        val ls = kp.getOrNull(Coco17.LEFT_SHOULDER)?.takeIf { it.score >= AngleCalculations2D.DEFAULT_MIN_SCORE } ?: return null
+        val rs = kp.getOrNull(Coco17.RIGHT_SHOULDER)?.takeIf { it.score >= AngleCalculations2D.DEFAULT_MIN_SCORE } ?: return null
+        return abs(rs.x - ls.x) * xScale
+    }
+
+    /** Median shoulder width over the frames within 70 ms of [anchor]; null when none is measurable. */
+    private fun medianShoulderWidth(seq: PoseSequence2D, anchor: Int, xScale: Float): Float? {
+        val radius = msToFrames(70L, seq.intervalMs)
+        val widths = (anchor - radius..anchor + radius)
+            .mapNotNull { seq.frames.getOrNull(it) }
+            .mapNotNull { shoulderWidth(it.keypoints, xScale) }
+        return if (widths.isEmpty()) null else SignalMath.median(widths)
+    }
+
     private fun msToFrames(ms: Long, intervalMs: Long): Int =
         (ms / intervalMs).toInt().coerceAtLeast(1)
 
@@ -241,7 +256,7 @@ class CalibrationExperimentDump {
 
         val ws = wristSpeedSeries?.getOrNull(frameIndex)
         val elbow = AngleCalculations2D.elbowAngle(kp, handedness, xScale, AngleCalculations2D.DEFAULT_MIN_SCORE)
-        val sw = ShoulderCoil.shoulderWidth(kp, xScale, AngleCalculations2D.DEFAULT_MIN_SCORE)
+        val sw = shoulderWidth(kp, xScale)
         val wrist = kp.getOrNull(Coco17.wrist(handedness))
             ?.takeIf { it.score >= AngleCalculations2D.DEFAULT_MIN_SCORE }
         val wx = wrist?.let { it.x * xScale }

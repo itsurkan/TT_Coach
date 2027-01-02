@@ -13,12 +13,14 @@ import org.json.JSONObject
  * pre-rework phase-string keys that used to have a live binding so old community-shared JSON
  * blobs (`CommunityDrillRepository`/`CommunityDrillMapper` sync `perPhaseTargetsJson` verbatim)
  * keep decoding — see docs/DESIGN_LIMITATIONS.md L-40 for what an old blob does NOT recover.
+ * [RETIRED_KEYS] are dropped on decode: the old `coil_ratio` band was a width ratio, which must never
+ * be read as degrees of `shoulder_turn`.
  *
  * An infinite max (open band, lower-only metrics) encodes as JSON `null` and decodes back to
  * `Float.POSITIVE_INFINITY`. A stale `elbow_angle` key is passed through, never remapped (it is simply never measured).
  *
  * Values decode/encode as doubles-then-Float (not truncated ints) — `stroke_speed`
- * (torso-lengths/s) and `coil_ratio` need fractional resolution; the 5 degree metrics still
+ * (torso-lengths/s) needs fractional resolution; the degree metrics still
  * round-trip whole numbers fine since `round(intValue) == intValue`.
  */
 object PerPhaseTargetsCodec {
@@ -32,6 +34,8 @@ object PerPhaseTargetsCodec {
         KEY_KNEES_STRIKE to DrillMetrics.METRIC_KNEE_BEND,
         KEY_TORSO_STRIKE to DrillMetrics.METRIC_TORSO_LEAN,
     )
+
+    private val RETIRED_KEYS = setOf("coil_ratio")
 
     /**
      * Parses [json] into a generic key -> (min, max) map. Unknown/malformed keys, blank
@@ -47,6 +51,7 @@ object PerPhaseTargetsCodec {
         val keys = obj.keys()
         while (keys.hasNext()) {
             val rawKey = keys.next()
+            if (rawKey in RETIRED_KEYS) continue
             val arr = obj.optJSONArray(rawKey)?.takeIf { it.length() >= 2 } ?: continue
             val key = LEGACY_KEY_MAP[rawKey] ?: rawKey
             // JSON null max = OPEN max (lower-only keys, e.g. elbow_windup/elbow_work); any other key with a

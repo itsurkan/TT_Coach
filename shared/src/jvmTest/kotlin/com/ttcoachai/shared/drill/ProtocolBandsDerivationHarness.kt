@@ -112,7 +112,8 @@ class ProtocolBandsDerivationHarness {
         println("######## GROUP $label: clips=${results.size} pooled kept n=${pooled.size} (without new keys: ${results.sumOf { it.keptWithoutNew }}) ########")
         printTable("pooled $label", pooled)
         println("--- two-sided: group | key | n | mean | sigma | mean-2s | mean+2s | OLD band ---")
-        val old = ShippedBaselines.FOREHAND_PROTOCOL_BANDS
+        // v6 is the last wind-up-sampled set, comparable with the metrics derived here.
+        val old = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V6
         for (key in DrillMetrics.ALL_KEYS) {
             if (key in lowerOnly) continue
             val s = stat(pooled.mapNotNull { it[key] })

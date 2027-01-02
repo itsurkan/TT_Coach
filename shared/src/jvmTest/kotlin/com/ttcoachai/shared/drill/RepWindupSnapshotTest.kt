@@ -1,7 +1,6 @@
 package com.ttcoachai.shared.drill
 
 import com.ttcoachai.shared.TestFixturesV2
-import com.ttcoachai.shared.drill.movements.ForehandDriveGeneral
 import com.ttcoachai.shared.models.Coco17
 import com.ttcoachai.shared.models.Keypoint2D
 import kotlin.math.hypot
@@ -18,10 +17,11 @@ class RepWindupSnapshotTest {
     fun windupIsFarFromEndPoseWhileValleyStartIsNot() {
         val seq = TestFixturesV2.smokeBS1Mp()
         val ar = seq.aspectRatio
-        val bands = ShippedBaselines.protocolDefaultBands()
+        val bands = ShippedBaselines.FOREHAND_PROTOCOL_BANDS_V7
+        val profile = MovementProfile.forKey(ShippedBaselines.PROTOCOL_MOVEMENT_PROFILE)
         val session = LiveDrillSession(
             baseline = BandBaselineSynthesizer.fromBands(bands), aspectRatio = ar, rules = emptyList(),
-            hipTravelMaxTorso = ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL, metricBands = bands
+            hipTravelMaxTorso = profile.hipTravelMaxTorso, postureSampling = profile.postureSampling, metricBands = bands
         )
         val reps = mutableListOf<RepEvent>()
         session.onRep = { reps += it }

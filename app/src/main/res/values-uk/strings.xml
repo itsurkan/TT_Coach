@@ -59,8 +59,12 @@
     <string name="exercise_forehand_desc">Базовий удар справа з ротацією корпусу</string>
     <string name="exercise_forehand_andrii_name">Накат справа (Андрій)</string>
     <string name="exercise_forehand_andrii_desc">Форхенд за еталонним ударом Андрія</string>
-    <string name="exercise_forehand_general_name">Накат справа General</string>
-    <string name="exercise_forehand_general_desc">Накат справа з рухливим (general) профілем аналізу</string>
+    <string name="exercise_forehand_general_name">Топспін справа, низька стійка</string>
+    <string name="exercise_forehand_general_desc">Вправа: топспін справа</string>
+    <string name="exercise_forehand_drive_low_arm_name">Накат справа, рука нижче</string>
+    <string name="exercise_forehand_drive_high_arm_name">Накат справа, рука вище</string>
+    <string name="exercise_forehand_topspin_big_swing_name">Топспін справа, велика амплітуда</string>
+    <string name="exercise_forehand_topspin_short_swing_name">Топспін справа, короткий рух</string>
     <string name="exercise_backhand_name">Накат зліва (Backhand Drive)</string>
     <string name="exercise_backhand_desc">Базовий удар зліва</string>
     <string name="exercise_topspin_name">Топ-спін справа</string>
@@ -814,6 +818,8 @@
     <string name="focus_core">Корпус</string>
     <string name="focus_hips">Стегна</string>
     <string name="exercise_editor_active_metrics">Активні метрики: %1$s</string>
+    <string name="exercise_editor_lesson_videos_label">Відео, за якими створено вправу</string>
+    <string name="exercise_editor_lesson_video_cd">Переглянути відео: %1$s, %2$s</string>
     <string name="exercise_editor_reference_label">ЕТАЛОН</string>
     <string name="exercise_editor_reference_baseline">Мій базовий рівень (калібрування під мене)</string>
     <string name="exercise_editor_reference_standard">Стандартна техніка</string>
@@ -833,9 +839,11 @@
     <string name="exercise_editor_row_shoulder_strike">Плече · завершення (°)</string>
     <string name="exercise_editor_row_knees_strike">Коліна · замах (°)</string>
     <string name="exercise_editor_row_torso_strike">Нахил корпусу · замах (°)</string>
+    <string name="exercise_editor_row_knees_whole_stroke">Переднє коліно · весь удар (°)</string>
+    <string name="exercise_editor_row_torso_whole_stroke">Нахил корпусу · весь удар (°)</string>
     <string name="exercise_editor_row_elbow_finish">Проводка · завершення (°)</string>
     <string name="exercise_editor_row_stroke_speed">Швидкість удару (довжин корпусу/с)</string>
-    <string name="exercise_editor_row_body_rotation">Обертання корпусу (коефіцієнт)</string>
+    <string name="exercise_editor_row_body_rotation">Поворот плечей (°, приблизно)</string>
     <!-- Session Review (Slice 3) -->
     <string name="review_eyebrow">ОГЛЯД СЕСІЇ</string>
     <string name="review_kpi_accuracy">Точність</string>
@@ -915,7 +923,7 @@
     <string name="live_coach_message">Тримай у кадрі все тіло й продовжуй грати — я підкажу щодо техніки на ходу.</string>
     <string name="live_realtime_feedback">Фідбек у реальному часі</string>
     <string name="live_flagged_count">Підказок: %1$d</string>
-    <string name="live_excluded_count">Пропущено рухів: %1$d — камера не збоку</string>
+    <string name="live_excluded_count">Пропущено рухів: %1$d (погано видно удар)</string>
     <string name="live_stroke_snapshot_title">Схема удару</string>
     <string name="live_fb_wrist_angle">Кут зап\'ястя</string>
     <string name="live_fb_body_rotation">Скрутка</string>
@@ -1005,9 +1013,17 @@
     <string name="settings_calibration_section_title">Калібрування</string>
     <string name="settings_recalibrate_title">Перекалібрувати форхенд</string>
     <string name="settings_recalibrate_desc">Перезапишіть еталонну техніку, яка використовується для підказок під час тренування.</string>
-    <string name="placement_prompt_title">Станьте боком до камери</string>
-    <string name="placement_prompt_hint">Поставте телефон на рівні стегон, перпендикулярно до лінії удару.</string>
+    <string name="placement_prompt_title">Поставте телефон збоку або спереду</string>
+    <string name="placement_prompt_hint">Найкраще збоку: лише звідти видно роботу ліктя й колін. Усе тіло має бути в кадрі.</string>
     <string name="placement_start_anyway">Почати все одно</string>
-    <string name="placement_banner_turn">Стань боком до камери</string>
-    <string name="placement_spoken_turn">Стань боком до камери</string>
+    <string name="placement_view_side">Камера збоку: усі підказки</string>
+    <string name="placement_view_front45">Камера під кутом: рука, замах і нахил</string>
+    <string name="placement_view_front">Камера спереду: лише рука</string>
+    <string name="placement_view_behind">Камера ззаду: підказок немає. Поставте телефон збоку</string>
+    <string name="placement_view_no_drill_cues">Звідси для цієї вправи підказок немає. Поставте телефон збоку</string>
+    <string name="placement_learning">Запамʼятовую ваш рух: %1$d з %2$d</string>
+    <string name="placement_spoken_behind">Погано видно удар. Поставте телефон збоку</string>
+    <string name="placement_spoken_learn">Запамʼятовую ваш удар. Бийте як завжди</string>
+    <string name="placement_spoken_ready">Готово, тепер підказую</string>
+    <string name="placement_legs_not_seen">Не видно ніг. Відсуньте телефон далі</string>
 </resources>

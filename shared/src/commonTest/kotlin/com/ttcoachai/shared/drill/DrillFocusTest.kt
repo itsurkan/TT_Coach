@@ -43,12 +43,12 @@ class DrillFocusTest {
     }
 
     @Test
-    fun armOnlyDropsKneeTorsoShoulderAndCoil() {
+    fun armOnlyDropsKneeTorsoShoulderAndShoulderTurn() {
         val filtered = DrillFocus.filterBands(allBands, setOf(DrillFocus.ARM))
         assertTrue(DrillMetrics.METRIC_KNEE_BEND !in filtered.keys)
         assertTrue(DrillMetrics.METRIC_TORSO_LEAN !in filtered.keys)
         assertTrue(DrillMetrics.METRIC_SHOULDER_ANGLE !in filtered.keys)
-        assertTrue(DrillMetrics.METRIC_COIL_RATIO !in filtered.keys)
+        assertTrue(DrillMetrics.METRIC_SHOULDER_TURN !in filtered.keys)
     }
 
     @Test

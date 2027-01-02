@@ -49,13 +49,13 @@ object FeedbackExplanationCatalog {
         CorrectionType.BODY_ROTATION to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Rotation",
-                whatItChecks = "How much your shoulders coil back and then open through the ball — an estimate of your trunk rotation compared with your own usual turn.",
+                whatItChecks = "From the side: how far your shoulders turn from the deepest backswing to the finish of the stroke. It is an estimate, so you are only told when the turn is too small.",
                 whyItMatters = "Rotation is where a forehand's power actually comes from — an arm-only swing with little turn feels weak and inconsistent, and it makes timing much harder to repeat.",
                 howToFix = "Turn your shoulders and hips together on the backswing like winding a spring, then unwind them into the shot — let the turn drive the racket instead of just swinging with the arm."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Скрутка",
-                whatItChecks = "Наскільки твої плечі скручуються назад і потім розкриваються крізь м'яч — приблизна оцінка ротації корпусу порівняно з твоїм звичним поворотом.",
+                whatItChecks = "Збоку: наскільки повертаються твої плечі від найглибшого замаху до кінця удару. Це приблизна оцінка, тому підказка буває лише тоді, коли повороту замало.",
                 whyItMatters = "Саме ротація дає силу форхенду — удар лише рукою без повороту корпусу виходить слабким і нестабільним, і його набагато важче повторювати однаково.",
                 howToFix = "На замаху повертай плечі й стегна разом, ніби закручуєш пружину, а потім розкручуй їх в удар — нехай ракетку веде поворот корпусу, а не тільки рука."
             )
@@ -63,15 +63,15 @@ object FeedbackExplanationCatalog {
         CorrectionType.FOLLOW_THROUGH to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Follow-Through",
-                whatItChecks = "Whether you continue the racket's path up and forward after contact, instead of stopping the swing right at the ball.",
-                whyItMatters = "Cutting the swing short at contact reduces the spin and control you put on the ball and often signals you decelerated into the shot rather than through it.",
-                howToFix = "Keep brushing the ball up and forward after contact and let the racket finish naturally near your opposite shoulder, instead of stopping the arm the instant it touches the ball."
+                whatItChecks = "How open your elbow is at the end of the stroke, compared with the drill's reference: some drills fold the arm at the finish, others keep it open. With the phone in front of you it checks how high your hand finishes.",
+                whyItMatters = "The finish shows what the arm did through the ball. A finish that changes from stroke to stroke makes the direction and spin of the ball harder to control.",
+                howToFix = "Follow the cue: keep the elbow more open if it folds too much, or let the arm fold sooner if it stays too straight. Let the movement run on after contact instead of stopping at the ball."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Проведення (follow-through)",
-                whatItChecks = "Чи продовжуєш ти рух ракетки вгору-вперед після контакту, замість того щоб зупиняти удар одразу біля м'яча.",
-                whyItMatters = "Обрив руху одразу на контакті зменшує обертання й контроль над м'ячем і часто означає, що ти сповільнився в ударі, а не пройшов крізь нього.",
-                howToFix = "Продовжуй \"проводити\" м'яч вгору-вперед після контакту й дай ракетці природно завершити рух біля протилежного плеча, замість того щоб різко зупиняти руку на контакті."
+                whatItChecks = "Наскільки розкритий лікоть у кінці удару порівняно з еталоном вправи: в одних вправах рука в кінці складається, в інших лишається відкритою. Коли телефон стоїть спереду, перевіряється, наскільки високо завершує рука.",
+                whyItMatters = "Кінець удару показує, що рука робила крізь м'яч. Якщо щоразу завершувати по-різному, напрямок і обертання м'яча важче контролювати.",
+                howToFix = "Роби так, як каже підказка: не згинай лікоть так сильно, якщо він складається забагато, або дай руці скластися раніше, якщо вона лишається надто прямою. Не зупиняй руку біля м'яча — дай руху продовжитись після контакту."
             )
         ),
         CorrectionType.CONTACT_HEIGHT to mapOf(
@@ -119,15 +119,15 @@ object FeedbackExplanationCatalog {
         CorrectionType.ELBOW_WINDUP to mapOf(
             FeedbackLang.EN to FeedbackExplanation(
                 title = "Elbow at wind-up",
-                whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing.",
-                whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed.",
-                howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball."
+                whatItChecks = "The angle of your elbow at the top of the backswing, compared with your own usual. A low value means the elbow is too folded before you swing. With the phone in front of you it checks how low your hand goes before the stroke.",
+                whyItMatters = "An elbow that is already tight at wind-up leaves little room to accelerate: the stroke starts cramped and the forearm can't add speed. A hand that starts too high leaves no room to swing up through the ball.",
+                howToFix = "Open the elbow a bit more as you take the racket back, so there's room to close it through the ball. If you were told to lower your hand, let the racket drop lower before you swing."
             ),
             FeedbackLang.UA to FeedbackExplanation(
                 title = "Лікоть на замаху",
-                whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару.",
-                whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості.",
-                howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч."
+                whatItChecks = "Кут ліктя у верхній точці замаху порівняно з твоїм звичним. Низьке значення означає, що лікоть надто складений ще до удару. Коли телефон стоїть спереду, перевіряється, наскільки низько опускається рука перед ударом.",
+                whyItMatters = "Лікоть, який уже стиснутий на замаху, залишає мало місця для прискорення: удар починається скуто, а передпліччя не додає швидкості. Якщо рука стартує зависоко, немає місця для руху вгору крізь м'яч.",
+                howToFix = "Трохи більше розкривай лікоть, відводячи ракетку назад, щоб було куди його згинати крізь м'яч. Якщо тобі сказали опустити руку, опусти ракетку нижче, перш ніж бити."
             )
         ),
         CorrectionType.STROKE_SPEED to mapOf(

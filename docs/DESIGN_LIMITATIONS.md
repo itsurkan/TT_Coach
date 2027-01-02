@@ -10,7 +10,7 @@ entries (move resolved ones to the bottom section with the resolving commit/doc)
 - `ACCEPTED` — known and consciously deferred (record why and the revisit trigger)
 - `RESOLVED` — fixed; entry moved to the Resolved section
 
-Last updated: 2026-06-17
+Last updated: 2026-12-30
 
 ---
 
@@ -195,7 +195,7 @@ the next app start.
 ### L-40 · Community drills authored before the 7-row editor rework surface only 2 of 7 bands — `ACCEPTED`
 `PerPhaseTargetsCodec`'s legacy-key mapping only covers `"knees · strike"` → `knee_bend` and
 `"torso tilt · strike"` → `torso_lean` — the other 5 metrics (`elbow_angle`, `shoulder_angle`,
-`follow_through_angle_2d`, `stroke_speed`, `coil_ratio`) had no editor row before this rework, so
+`follow_through_angle_2d`, `stroke_speed`, `coil_ratio`, since replaced by `shoulder_turn`) had no editor row before this rework, so
 old shared blobs never carried them. A pre-rework community drill shows those 5 rows unset until
 the author re-edits and re-shares.
 **Refs:** `PerPhaseTargetsCodec.kt`; `ExerciseEditorActivity.kt`.
@@ -464,7 +464,7 @@ reasoning); `LiveTrainingController.synthesizeAnalysisResult`; `TrainingStateMan
 (`.superpowers/sdd/task-notification-task-id-a59ecfedad4dc-cuddly-seal/task-9a-report.md`).
 
 ### L-47 · Five metrics have no pre-recorded voice clips — `OPEN`
-`follow_through_angle_2d`, `stroke_speed`, and `coil_ratio` are part of `DrillMetrics.ALL_KEYS`
+`follow_through_angle_2d`, `stroke_speed`, and `shoulder_turn` are part of `DrillMetrics.ALL_KEYS`
 (the 8-cue RTM correction taxonomy) and have phrase text in `VoicePresetCatalog` for all 3 built-in
 styles × both languages × both directions, but NONE of those phrases resolve to a recorded clip in
 any of `app/src/main/assets/voice/{preset-playful,preset-strict,preset-efficient}/manifest.json` —
@@ -634,7 +634,7 @@ Several conversion issues are partly unverified:
 
 The backswing phase is produced only for ~75% of cycles (unpaired cycles — forward drives whose paired backswing peak was not detected or fell outside `MAX_PAIR_GAP_MS` — omit it). The backswing-end instant is also the worst-tracked moment in the stroke: the racket arm passes behind the torso, reducing keypoint scores and triggering the `score < 0.3` null gate more often. Expect more blank cells in the backswing column than other phases; this is correct score-gate behavior, not a bug.
 
-**Shoulder-coil indicator (`shoulderCoil.ts`):**
+**Shoulder-coil indicator (`shoulderCoil.ts`, viewer only; the app uses `shoulder_turn`, L-66):**
 
 «Скрутка» is a LOW-CONFIDENCE qualitative proxy: it measures the projected shoulder-width foreshortening ratio (backswing vs follow-through). This signal is noisy, confounded by player translation, and sensitive to camera yaw and body sway. `COIL_OPENED_RATIO = 1.25` is a provisional heuristic. The indicator intentionally produces no degree value (trust rule; see L-21); it emits only soft qualitative labels.
 
@@ -902,20 +902,21 @@ slow/partial turns (p20 shares L-25's yaw/body-rotation confound). The relaxed r
 unit-tested on a synthetic ~4 fps feed only: slow variants (MEDIAPIPE_FULL_CPU) still need a device check, and
 verdicts from ~8 sparse frames after a detection dropout are noisier (run1 smoke: a 3% burst of spurious
 NOT_SIDE_ON after a dropout, recovers).
+Since 2026-12-30 `CameraPlacementMonitor` has no production caller: only the replay harness with `view=off` and its tests use it. The live drill finds the camera side as in L-65.
 **Refs:** `CameraPlacementMonitor.kt`, `PlacementGate`; commits `848513e`, `37fc971`, `70c3671`, `2739c02`.
 
 ### L-57 · Session-review stat definitions (EXCLUDED / CLEAN / FLAGGED) — `ACCEPTED` (definition record)
 Rep state: **EXCLUDED** = `placementOk=false`; **CLEAN** = no generated cue on a precise-degree metric per
-`MetricPrecisionPolicy` (`stroke_speed`/`coil_ratio` cues never make an error); **FLAGGED** = otherwise.
+`MetricPrecisionPolicy` (`stroke_speed`/`shoulder_turn` cues never make an error); **FLAGGED** = otherwise.
 Accuracy = clean/(clean+flagged)×100; per-rep score 100/0. Excluded reps are not scored and not counted in
 `totalHits`; a live-only "N reps ignored — camera not side-on" summary shows them (not persisted). The verdict
 is persisted per `RepPoseCapture`. Known, deferred: a session where every rep was excluded saves as
-0 strokes / 0% accuracy (not "not judged"). The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
+0 strokes / 0% accuracy (not "not judged"); accuracy averages and trends leave such a session out. The "Flagged N" label became "Coached N" (= emitted cues). Fixes smoke
 finding of inconsistent Review numbers.
 **Refs:** `TrainingStateManager.kt` (`RepPoseCapture`), `MetricPrecisionPolicy`; commits `d863370`, `e6ed7cb`, `2211fdc`.
 
 ### L-58 · Peak metrics are sampled at the wrist-speed peak, which is not observed contact — `RESOLVED 2026-11-25 for the 6 angle keys` (remainder OPEN)
-**Resolved:** the 6 angle keys are now sampled at WINDUP/FINISH key frames (`KeyFrameMetrics`; measurement in `tmp/keyframe_metric_stability.md`). **Still OPEN:** `stroke_speed` and `coil_ratio` depend on peak/drive timing. Original analysis:
+**Resolved:** the 6 angle keys are now sampled at WINDUP/FINISH key frames (`KeyFrameMetrics`; measurement in `tmp/keyframe_metric_stability.md`). **Still OPEN:** `stroke_speed` depends on peak timing (`coil_ratio` was replaced by `shoulder_turn`, L-66). Original analysis:
 elbow/shoulder/knee/torso are read at the wrist-speed peak (median ±70 ms), assumed ≈ ball contact, but contact is
 unobserved (no ball). At the peak the joints move fastest and the wrist blurs, so timing jitter turns into
 degrees of noise. Candidate alternative: sample at drive start (loaded position, speed minimum) and drive end
@@ -1007,7 +1008,7 @@ When the vertical vote HAS decided, a stroke is kept by sign(dx) with two guards
 Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low-intensity abstainer; 25.59 s: falling, vetoed), run1 19 -> 18 (68.47 s, falling, vetoed), video_2 RTM 3 -> 2 (5.98 s: dx 0.00, speed 1.3 vs drives ~9.9; 3.58 s: falling). `VisionBackendParityTest` calibrates with minRepCount 2 accordingly (metric tolerances untouched). **S2 and run1 have no video, so those drops are UNVERIFIED by eye** (they are consistent with the measured ~97% per-stroke feature). A |dx| floor was tried and rejected (dropped 2 real S2 drives). Evidence: `tmp/rise_vote_report.md`.
 
 ### L-63 · Key-frame metrics: unverified FINISH frame, one-subject bands, stale baselines, no device smoke — `OPEN`
-- FINISH = min wrist y is unverified without ball data and is confounded by body rise/crouch.
+- FINISH = min wrist y between the speed peak and the stroke end is unverified without ball data and is confounded by body rise/crouch. (Until 2027-01-02 it was searched after a "contact" frame, which could be the fast drop of the arm after the stroke; personal baselines made before that may hold such values.)
 - Protocol bands come from one subject (video_3 vs video_4 elbow work 53 vs 79 per-clip means); device player sits far above protocol minimums (windup 161 vs 146, work 82 vs 68).
 - `elbow_work` uses a fixed lower bound, not a per-player baseline; user override 70 is close to the user's own mean 82 (windup 150 vs own mean 161), so strict settings risk false cues.
 - `elbow_work` is subject to the symmetric 2σ exclusion in calibration (a low-work rep is dropped, not coached); more coaching keys at 2σ also mean more own-baseline false flags (`ForehandDriveEndToEndTest` tolerance raised 1 → 2).
@@ -1017,3 +1018,40 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 - Key-frame window is now a ±100 ms time median (was ±1 frame; 2026-11-25). Device knee spikes of 3 frames at 34 ms (5-frame window) are only partly outvoted — a 3-frame spike straddling the key frame can still win the median (a9cc6a79 rep 16 knee 176 → 172, still HI). Protocol bands shift slightly (see `tmp/keyframe_window_100ms_report.md`); shipped bands unchanged.
 - Build/JVM-verified only; no device smoke.
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
+
+### L-64 · Built-in forehand drills (topspin, drive): narrow provisional norms — `OPEN`
+- 85% rule (2027-01-02): each limit of a built-in drill holds on at least 85% of the strokes of every source video. The limits were chosen on the same strokes they are counted on.
+- Each topspin drill is the norm of one person (low stance 37 strokes, short swing 8, big swing 36, the owner). A correct but different stroke gets cues. The lower-arm drive is two people, the higher-arm drive one.
+- Between the two scenes of the low-stance coach, limits from one scene hold on 46–100% of the strokes of the other, so a new recording of the same person would pass less often than 85%.
+- Seven limits add up: 28–46% of own strokes of a drill still get at least one cue.
+- No recordings with arm mistakes, no phone run.
+- Links only: a removed or private lesson leaves a dead link. Ask the authors of all lessons before release.
+- One personal baseline (`forehand_drive_rtm`) serves all strokes: a baseline of one stroke must not be used for another.
+- Personal baselines, calibration, user clones of the old General and drills made with "New" still sample the legs and lean at wind-up, where deep squats measure 146–171° (not detected). Old clones with the `general` profile keep the old numbers.
+- A foot hidden behind the table that MediaPipe guesses inside the picture with a score above 0.3 is not noticed, so the knee value may be wrong.
+- `whole_stroke` drills cannot be shared to Community Drills (the schema has no profile field).
+**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-85-rule-2027-01-02).
+
+### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
+- At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.
+- Tolerances were chosen on the same lesson scenes they were checked on.
+- The 10° side limit is provisional; a phone 10-15° behind the player can still get the drill's norm and wrong cues.
+- A 45° camera is often read as front (fewer cues).
+- The walk-in and pause tests are stitched recordings.
+- A camera on the non-hitting side is checked by unit tests only, not on footage.
+- Forehand/backhand is not told apart; a high or tilted camera is not checked.
+- No real deliberate mistakes filmed from the front; no phone run.
+**Refs:** `CameraViewEstimator`, `SamePlaceNorm`, `ViewCuePolicy`; [spec](superpowers/specs/2026-12-30-view-aware-drill-design.md).
+
+### L-66 · Shoulder turn (`shoulder_turn`): approximate, side view only — `OPEN`
+It replaced `coil_ratio`, which compared the stroke's start and end frames; in chained strokes both are the finish pose, so it was noise.
+- The angle assumes shoulder width = 0.78 of torso length. It is not measured per player.
+- Two pose models read 45 and 59 degrees on the same clip, so it is never shown or spoken as a number.
+- Simulation: strokes with the turn removed read 3-4 degrees against 45-54. A phone 20 degrees off side-on changes the value by up to 5 degrees (hence the 5 degree deadband). On the owner's clips stroke start to end reads 2-5 degrees, backswing to finish 43-57.
+- No recording of real strokes without a turn yet.
+- Hips are not measured, only the shoulders.
+- Only from the side. There is no 45 degree or front rule.
+- The five built-in drills have a minimum (topspin low stance 59, short swing 38, big swing 51, drive lower arm 32, higher arm 51; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-85-rule-2027-01-02)); the pooled fallback has none. A personal baseline calibrated from now on includes it.
+- With the phone about 10 to 15 degrees towards the player's front, a player who does not turn looks the same as a 45 degree view, so the app takes the 45 degree view and gives no turn cue: a missed cue, not a false one. About 20 degrees towards the back it takes the view from behind.
+- No phone run.
+**Refs:** `ShoulderTurn`, `CueDeadbands`, `CueSidePolicy`.

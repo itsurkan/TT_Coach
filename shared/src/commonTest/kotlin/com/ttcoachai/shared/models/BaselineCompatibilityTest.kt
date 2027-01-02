@@ -1,5 +1,7 @@
 package com.ttcoachai.shared.models
 
+import com.ttcoachai.shared.analysis.BaselineRuleFactory
+import com.ttcoachai.shared.drill.DrillFeedbackEngine
 import com.ttcoachai.shared.drill.DrillMetrics
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -30,5 +32,15 @@ class BaselineCompatibilityTest {
 
     @Test fun anyBaselineCarryingElbowAngleIsNotUsable() {
         assertFalse(BaselineCompatibility.usesKeyFrameMetrics(baseline(DrillMetrics.METRIC_ELBOW_ANGLE, DrillMetrics.METRIC_ELBOW_WINDUP)))
+    }
+
+    @Test fun baselineWithoutShoulderTurnStaysUsableAndSilentForIt() {
+        // Stored before the shoulder turn existed: it holds the old width ratio instead.
+        val old = baseline(DrillMetrics.METRIC_ELBOW_WINDUP, "coil_ratio")
+        assertTrue(BaselineCompatibility.usesKeyFrameMetrics(old))
+        val cues = DrillFeedbackEngine.evaluateRep(
+            mapOf(DrillMetrics.METRIC_SHOULDER_TURN to 5.0), old, BaselineRuleFactory.defaultRules(old)
+        )
+        assertTrue(cues.isEmpty())
     }
 }

@@ -92,10 +92,10 @@ class LiveTrainingControllerTest {
     }
 
     @Test
-    fun mapMetricToCorrectionType_coilRatio_isBodyRotation() {
+    fun mapMetricToCorrectionType_shoulderTurn_isBodyRotation() {
         assertEquals(
             CorrectionType.BODY_ROTATION,
-            LiveTrainingController.mapMetricToCorrectionType("coil_ratio")
+            LiveTrainingController.mapMetricToCorrectionType("shoulder_turn")
         )
     }
 
@@ -104,6 +104,22 @@ class LiveTrainingControllerTest {
         assertEquals(
             CorrectionType.GENERAL,
             LiveTrainingController.mapMetricToCorrectionType("some_future_metric")
+        )
+    }
+
+    @Test
+    fun mapMetricToCorrectionType_finishHeight_isFollowThrough() {
+        assertEquals(
+            CorrectionType.FOLLOW_THROUGH,
+            LiveTrainingController.mapMetricToCorrectionType("finish_height")
+        )
+    }
+
+    @Test
+    fun mapMetricToCorrectionType_startHeight_isElbowWindup() {
+        assertEquals(
+            CorrectionType.ELBOW_WINDUP,
+            LiveTrainingController.mapMetricToCorrectionType("start_height")
         )
     }
 
@@ -144,6 +160,18 @@ class LiveTrainingControllerTest {
             null,
             LiveTrainingController.synthesizeAnalysisResult(rep(false, listOf(cue("elbow_work"))))
         )
+    }
+
+    @Test
+    fun synthesizeAnalysisResult_learningRep_isNotScored() {
+        val learning = com.ttcoachai.shared.drill.SamePlaceNorm.Result.Learning(3, 6)
+        assertEquals(null, LiveTrainingController.synthesizeAnalysisResult(rep().copy(learning = learning)))
+    }
+
+    @Test
+    fun synthesizeAnalysisResult_handHeightCue_scoresZero() {
+        val result = LiveTrainingController.synthesizeAnalysisResult(rep(generated = listOf(cue("finish_height"))))!!
+        assertEquals(0f, result.overallScore, 0.001f)
     }
 
     @Test

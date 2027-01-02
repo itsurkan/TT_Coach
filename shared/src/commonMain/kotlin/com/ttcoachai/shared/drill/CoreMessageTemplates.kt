@@ -62,9 +62,9 @@ object CoreMessageTemplates {
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_HIGH, FeedbackLang.UA) to
                 "Завершення пряміше, ніж зазвичай — дай руці скластися раніше",
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_LOW, FeedbackLang.EN) to
-                "Shorter follow-through than your usual — swing through and finish higher",
+                "Keep your elbow more open at the finish",
             TemplateKey(DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D, CueDirection.TOO_LOW, FeedbackLang.UA) to
-                "Завершення коротше, ніж зазвичай — проведи крізь мʼяч і закінчи вище",
+                "Не згинай так сильно лікоть у кінці удару",
 
             TemplateKey(DrillMetrics.METRIC_STROKE_SPEED, CueDirection.TOO_HIGH, FeedbackLang.EN) to
                 "Swinging faster than your usual — ease off and stay smooth",
@@ -75,15 +75,6 @@ object CoreMessageTemplates {
             TemplateKey(DrillMetrics.METRIC_STROKE_SPEED, CueDirection.TOO_LOW, FeedbackLang.UA) to
                 "Повільніше, ніж зазвичай — сміливіше і трохи швидше крізь мʼяч",
 
-            TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_HIGH, FeedbackLang.EN) to
-                "Rotating more than your usual — stay a touch more compact through the ball",
-            TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_HIGH, FeedbackLang.UA) to
-                "Скрутка більша, ніж зазвичай — тримайся трохи компактніше крізь мʼяч",
-            TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW, FeedbackLang.EN) to
-                "Less rotation than your usual — open up and rotate through the ball",
-            TemplateKey(DrillMetrics.METRIC_COIL_RATIO, CueDirection.TOO_LOW, FeedbackLang.UA) to
-                "Скрутка менша, ніж зазвичай — розкрийся і прокрути корпус крізь мʼяч",
-
             // Lower-bound-only cues (CueSidePolicy): TOO_HIGH is unreachable and relies on the fallback.
             TemplateKey(DrillMetrics.METRIC_ELBOW_WINDUP, CueDirection.TOO_LOW, FeedbackLang.EN) to
                 "Open your elbow more in the backswing",
@@ -93,6 +84,28 @@ object CoreMessageTemplates {
                 "Use your forearm more",
             TemplateKey(DrillMetrics.METRIC_ELBOW_WORK, CueDirection.TOO_LOW, FeedbackLang.UA) to
                 "Активніше працюй передпліччям",
+            TemplateKey(DrillMetrics.METRIC_SHOULDER_TURN, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Turn your body more on the backswing",
+            TemplateKey(DrillMetrics.METRIC_SHOULDER_TURN, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Більше повертай корпус на замаху",
+
+            // Hand heights (camera at 45 degrees or in front): the same text both ways.
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.EN) to
+                "Finish with your hand higher",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.UA) to
+                "Завершуй рукою вище",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Finish with your hand higher",
+            TemplateKey(DrillMetrics.METRIC_FINISH_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Завершуй рукою вище",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.EN) to
+                "Drop your hand lower before the stroke",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_HIGH, FeedbackLang.UA) to
+                "Опускай руку нижче перед ударом",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.EN) to
+                "Drop your hand lower before the stroke",
+            TemplateKey(DrillMetrics.METRIC_START_HEIGHT, CueDirection.TOO_LOW, FeedbackLang.UA) to
+                "Опускай руку нижче перед ударом",
         ),
         positiveMessages = mapOf(
             FeedbackLang.EN to "Good rep — keep that rhythm",

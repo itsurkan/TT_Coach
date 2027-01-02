@@ -101,6 +101,16 @@
                     android:gravity="center"
                     android:text="@string/placement_prompt_hint" />
 
+                <!-- The camera side the app has found; updates live, hidden until one is known. -->
+                <TextView
+                    android:id="@+id/placementPromptView"
+                    android:textAppearance="@style/TextAppearance.TTC.Body"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:visibility="gone" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnPlacementStartAnyway"
                     style="@style/TTC.Button.Ghost"
@@ -111,20 +121,23 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Compact mid-session banner while the player is not side-on. -->
+        <!-- Compact mid-session banner: camera side without cues, or own-norm learning progress. -->
         <TextView
             android:id="@+id/placementBanner"
             android:textAppearance="@style/TextAppearance.TTC.Body"
             android:layout_width="wrap_content"
+            app:layout_constrainedWidth="true"
             android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
+            android:layout_marginEnd="24dp"
             android:alpha="0.92"
             android:background="@color/ttc_surface_elevated"
             android:paddingStart="16dp"
             android:paddingTop="8dp"
             android:paddingEnd="16dp"
             android:paddingBottom="8dp"
-            android:text="@string/placement_banner_turn"
+            android:gravity="center"
             android:visibility="gone"
             app:layout_constraintTop_toBottomOf="@id/toolbar"
             app:layout_constraintStart_toStartOf="parent"

@@ -66,7 +66,7 @@ class ShippedBaselineDerivationHarness {
         stationary.forEachIndexed { index, stroke ->
             val yaw = CameraAngleEstimator.estimateYawForStroke(seq.frames, stroke, xScale, seq.intervalMs)
             val metrics = DrillMetrics.extractAtPeak(seq.frames, stroke.peakFrame, handedness, xScale, seq.intervalMs) +
-                DerivedMetrics.merge(seq.frames, stroke, handedness, xScale, seq.intervalMs)
+                DerivedMetrics.merge(seq.frames, stroke, handedness, xScale)
             val metricsStr = metrics.entries.joinToString(", ") { (k, v) -> "$k=${"%.1f".format(v)}" }
             val yawStr = yaw?.let { "%.1f".format(it) } ?: "null"
             println("rep[$index] peakFrame=${stroke.peakFrame} startFrame=${stroke.startFrame} " +

@@ -10,6 +10,7 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.ttcoachai.R
+import com.ttcoachai.managers.TrainingStateManager
 import com.ttcoachai.shared.feedback.SnapshotGeometry
 import com.ttcoachai.shared.models.CorrectionType
 import com.ttcoachai.shared.models.Landmark3D
@@ -40,6 +41,7 @@ class PoseSnapshotView @JvmOverloads constructor(
     private var highlight: SnapshotGeometry.SnapshotHighlight =
         SnapshotGeometry.SnapshotHighlight(null, emptyList(), false)
     private var type: CorrectionType = CorrectionType.GENERAL
+    private var showAngle: Boolean = true
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -111,11 +113,15 @@ class PoseSnapshotView @JvmOverloads constructor(
         guideAxisPaint.strokeWidth = dp(3f)
     }
 
-    /** Set the frame to render (single stroke-rep frame) and which correction type to highlight. */
-    fun setSnapshot(frame: List<Landmark3D>, type: CorrectionType) {
+    /** Set the frame to render (single stroke-rep frame) and which correction type to highlight.
+     *  [showAngle] false drops the arc and degree number (view where the 2D angle is not true). */
+    fun setSnapshot(frame: List<Landmark3D>, type: CorrectionType, showAngle: Boolean = true) {
+        this.showAngle = showAngle
         this.frame = frame
         this.type = type
-        this.highlight = SnapshotGeometry.highlightFor(type)
+        this.highlight = SnapshotGeometry.highlightFor(
+            type, TrainingStateManager.getInstance(context).frontLegSession
+        )
         calculateScaleAndOffset()
         invalidate()
     }
@@ -213,7 +219,7 @@ class PoseSnapshotView @JvmOverloads constructor(
             canvas.drawCircle(px(lm), py(lm), radius, paint)
         }
 
-        drawArc(canvas)
+        if (showAngle) drawArc(canvas)
         drawGuides(canvas)
     }
 

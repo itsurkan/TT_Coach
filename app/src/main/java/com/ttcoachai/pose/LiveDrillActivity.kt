@@ -296,7 +296,9 @@ class LiveDrillActivity : AppCompatActivity() {
                 createdAtMs = System.currentTimeMillis(),
                 handedness = handedness,
                 // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
-                minRepCount = 3
+                minRepCount = 3,
+                // Saves the trainer's baseline, which is a side-view norm.
+                requireSideView = true
             )
 
             when (outcome) {

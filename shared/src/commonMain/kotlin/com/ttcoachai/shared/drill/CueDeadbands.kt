@@ -26,18 +26,23 @@ object CueDeadbands {
     private const val LIVE_POSE_NOISE_DEG = 3.0
 
     /**
+     * `shoulder_turn` floor: a phone up to 20 degrees off side-on moves the value by up to 5 degrees
+     * (simulation on recorded strokes).
+     */
+    private const val SHOULDER_TURN_NOISE_DEG = 5.0
+
+    /**
      * @return the minimum `abs(delta)` (see [DrillFeedbackEngine.evaluateRep]) required
      * before a cue is emitted for [metricKey]. [LIVE_POSE_NOISE_DEG] for the five
      * precise in-plane angle metrics — reuses [MetricPrecisionPolicy.precisionFor]'s
      * classification (`PRECISE_DEGREES`) rather than re-listing the metric keys here, so
-     * the two policies can never silently diverge. 0.0 (no deadband — unchanged
-     * behavior) for everything else, including `stroke_speed` and `coil_ratio`: they are
-     * qualitative proxies in different units, where a degrees floor is meaningless.
+     * the two policies can never silently diverge. [SHOULDER_TURN_NOISE_DEG] for
+     * `shoulder_turn`. 0.0 (no deadband) for everything else, including `stroke_speed`: it is a
+     * qualitative proxy in other units, where a degrees floor is meaningless.
      */
-    fun forMetric(metricKey: String): Double =
-        if (MetricPrecisionPolicy.precisionFor(metricKey) == MetricPrecision.PRECISE_DEGREES) {
-            LIVE_POSE_NOISE_DEG
-        } else {
-            0.0
-        }
+    fun forMetric(metricKey: String): Double = when {
+        metricKey == DrillMetrics.METRIC_SHOULDER_TURN -> SHOULDER_TURN_NOISE_DEG
+        MetricPrecisionPolicy.precisionFor(metricKey) == MetricPrecision.PRECISE_DEGREES -> LIVE_POSE_NOISE_DEG
+        else -> 0.0
+    }
 }

@@ -10,6 +10,8 @@ object TestFixturesV2 {
 
     fun loadVideo2Rtm(): PoseSequence2D = parse("fixtures/video_2_rtm.json")
 
+    fun loadVideo3Rtm(): PoseSequence2D = parse("fixtures/video_3_rtm.json")
+
     fun loadVideo4Rtm(): PoseSequence2D = parse("fixtures/video_4_rtm.json")
 
     fun loadAndriiVision(): PoseSequence2D = parse("fixtures/andrii_1_vision.json")

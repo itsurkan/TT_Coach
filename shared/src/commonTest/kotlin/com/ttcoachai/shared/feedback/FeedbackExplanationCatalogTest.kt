@@ -61,8 +61,8 @@ class FeedbackExplanationCatalogTest {
     }
 
     @Test
-    fun bodyRotationTitleMatchesCoilProxyTerminology() {
-        // BODY_ROTATION now backs the coil_ratio proxy (trunk coil/rotation), not the old
+    fun bodyRotationTitleMatchesRotationTerminology() {
+        // BODY_ROTATION now backs shoulder_turn (trunk rotation), not the old
         // lean/tilt bundle — lean is POSTURE's job. Title tightened accordingly (Task 8).
         assertEquals(
             "Rotation",
@@ -101,6 +101,15 @@ class FeedbackExplanationCatalogTest {
                 // explain() reads TABLE via getValue: a missing entry throws here instead of crashing in the app
                 assertTrue(FeedbackExplanationCatalog.explain(type, lang).title.isNotBlank(), "$type/$lang")
             }
+        }
+    }
+
+    @Test
+    fun elbowWindupAlsoExplainsTheHandCue() {
+        for ((lang, hand) in listOf(FeedbackLang.EN to "hand", FeedbackLang.UA to "рук")) {
+            val text = FeedbackExplanationCatalog.explain(CorrectionType.ELBOW_WINDUP, lang)
+            assertTrue(hand in text.whyItMatters.lowercase(), "$lang: ${text.whyItMatters}")
+            assertTrue(hand in text.howToFix.lowercase(), "$lang: ${text.howToFix}")
         }
     }
 }

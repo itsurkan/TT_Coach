@@ -13,9 +13,13 @@ class PlacementGate(private val holdMs: Long = 1500L) {
         private set
     private var sideOnSinceMs: Long? = null
 
-    fun update(placement: PlacementState, nowMs: Long): GateState {
+    fun update(placement: PlacementState, nowMs: Long): GateState =
+        update(placement == PlacementState.SIDE_ON, nowMs)
+
+    /** Same machine for any "placement is good" condition; false resets the hold clock. */
+    fun update(isGood: Boolean, nowMs: Long): GateState {
         if (state == GateState.STARTED) return state
-        if (placement == PlacementState.SIDE_ON) {
+        if (isGood) {
             val since = sideOnSinceMs ?: nowMs.also { sideOnSinceMs = it }
             if (nowMs - since >= holdMs) state = GateState.STARTED
         } else {

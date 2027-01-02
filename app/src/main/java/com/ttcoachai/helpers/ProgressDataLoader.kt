@@ -50,7 +50,7 @@ class ProgressDataLoader(private val cloudSyncManager: CloudSyncManager) {
         }
     }
     
-    private fun calculateWeeklyChartData(sessions: List<TrainingSession>): WeeklyChartData {
+    internal fun calculateWeeklyChartData(sessions: List<TrainingSession>): WeeklyChartData {
         val calendar = java.util.Calendar.getInstance()
         val dailyMinutes = mutableMapOf<Int, Float>()
         val dailyAccuracy = mutableMapOf<Int, MutableList<Float>>()
@@ -73,7 +73,7 @@ class ProgressDataLoader(private val cloudSyncManager: CloudSyncManager) {
             val dayOfWeek = (calendar.get(java.util.Calendar.DAY_OF_WEEK) - calendar.firstDayOfWeek + 7) % 7
             
             dailyMinutes[dayOfWeek] = (dailyMinutes[dayOfWeek] ?: 0f) + (session.durationSeconds / 60f)
-            dailyAccuracy[dayOfWeek]?.add(session.accuracy * 100)
+            if (session.hasJudgedStrokes()) dailyAccuracy[dayOfWeek]?.add(session.accuracy * 100)
         }
         
         val trainingMinutes = (0..6).map { dailyMinutes[it] ?: 0f }
@@ -84,8 +84,9 @@ class ProgressDataLoader(private val cloudSyncManager: CloudSyncManager) {
         return WeeklyChartData(trainingMinutes, accuracyPercentages)
     }
     
-    private fun calculateSkillsData(sessions: List<TrainingSession>): Map<String, Int> {
-        return sessions.groupBy { it.exerciseId }
+    internal fun calculateSkillsData(sessions: List<TrainingSession>): Map<String, Int> {
+        return sessions.filter { it.hasJudgedStrokes() }
+            .groupBy { it.exerciseId }
             .mapValues { (_, sessionList) ->
                 sessionList.map { it.accuracy * 100 }.average().toInt()
             }

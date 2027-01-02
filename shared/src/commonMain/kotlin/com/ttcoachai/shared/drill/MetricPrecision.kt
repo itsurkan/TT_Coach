@@ -11,7 +11,8 @@ object MetricPrecisionPolicy {
     /**
      * Trust rule (context doc §3): precise degrees ONLY for these in-plane angle metrics.
      * Explicitly enumerated — NOT derived from [DrillMetrics.ALL_KEYS], because the derived
-     * keys stroke_speed and coil_ratio are qualitative proxies, not degree measurements.
+     * keys stroke_speed and shoulder_turn are qualitative: shoulder_turn is an estimate (two pose
+     * models disagree by 14 degrees on one clip), so it is never a number in text or voice.
      */
     private val preciseKeys = setOf(
         DrillMetrics.METRIC_ELBOW_ANGLE,

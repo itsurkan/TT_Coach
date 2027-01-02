@@ -32,18 +32,21 @@ import androidx.fragment.app.FragmentActivity
 import com.ttcoachai.LocaleHelper
 import com.ttcoachai.managers.SettingsManager
 import com.ttcoachai.managers.TrainingStateManager
+import com.ttcoachai.shared.analysis.CameraView
 import com.ttcoachai.shared.analysis.BaselineRule
 import com.ttcoachai.shared.analysis.BaselineRuleFactory
 import com.ttcoachai.shared.drill.CadenceMode
-import com.ttcoachai.shared.drill.CameraPlacementMonitor
-import com.ttcoachai.shared.drill.GateState
 import com.ttcoachai.shared.drill.RepState
+import com.ttcoachai.shared.drill.DrillMetrics
+import com.ttcoachai.shared.drill.ViewCuePolicy
+import com.ttcoachai.shared.drill.ViewPlacementTracker
+import com.ttcoachai.shared.drill.ViewStatus
 import com.ttcoachai.shared.drill.classify
-import com.ttcoachai.shared.drill.PlacementGate
-import com.ttcoachai.shared.drill.PlacementState
+import com.ttcoachai.shared.drill.PostureSampling
 import com.ttcoachai.shared.drill.FeedbackCadencePolicy
 import com.ttcoachai.R
 import com.ttcoachai.shared.drill.FeedbackLang
+import com.ttcoachai.shared.drill.LegsNotSeenTracker
 import com.ttcoachai.shared.drill.LiveDrillSession
 import com.ttcoachai.shared.drill.LocomotionFilter
 import com.ttcoachai.shared.drill.RepEvent
@@ -83,6 +86,9 @@ class LiveTrainingController(
      *  passes ForehandDriveGeneral.MOVEMENT_TOLERANT_HIP_TRAVEL for the General movement
      *  profile, the default otherwise. */
     private val hipTravelMaxTorso: Float = LocomotionFilter.DEFAULT_MAX_TRAVEL_TORSO,
+    /** Where `knee_bend`/`torso_lean` are sampled, from the drill's movement profile; forwarded to
+     *  [LiveDrillSession]. The default is the wind-up key frame. */
+    private val postureSampling: PostureSampling = PostureSampling.WINDUP,
     private val onUiUpdate: () -> Unit,
     /**
      * Explicit min..max bands (e.g. custom-drill editor "knees · strike" target, decoded by
@@ -91,14 +97,23 @@ class LiveTrainingController(
      * Empty (default) reproduces the exact pre-existing baseline-only behavior.
      */
     private val metricBands: Map<String, ClosedRange<Double>> = emptyMap(),
+    /** Keys the drill may cue from a 45-degree or front camera (focus chips); see
+     *  [LiveDrillSession]. */
+    private val cueKeyAllowed: (String) -> Boolean = { true },
 ) {
     /** Callbacks for the activity UI. Always invoked on the UI thread. */
     interface PlacementListener {
-        /** Fired when the rolling camera-placement verdict changes (also before the gate opens
-         *  and after STARTED, for the mid-session banner). */
-        fun onPlacementChanged(state: PlacementState)
+        /** Fired when the found camera side, or whether it gives cues, changes (also before the
+         *  gate opens and after STARTED, for the mid-session banner). */
+        fun onViewChanged(status: ViewStatus)
 
-        /** Fired exactly once, when the start gate opens (side-on held, or [bypass]). The
+        /** A stroke was used to learn the own-stroke norm; [collected] == [needed] means done. */
+        fun onLearningProgress(collected: Int, needed: Int)
+
+        /** The "legs are not in the picture" state changed. */
+        fun onLegsChanged()
+
+        /** Fired exactly once, when the start gate opens (usable view held, or [bypass]). The
          *  activity starts the session timer / TrainingStateManager here. */
         fun onGateStarted()
     }
@@ -123,7 +138,9 @@ class LiveTrainingController(
             "knee_bend" -> CorrectionType.KNEE_BEND
             "follow_through_angle_2d" -> CorrectionType.FOLLOW_THROUGH
             "stroke_speed" -> CorrectionType.STROKE_SPEED
-            "coil_ratio" -> CorrectionType.BODY_ROTATION             // trunk-coil proxy (qualitative)
+            "shoulder_turn" -> CorrectionType.BODY_ROTATION          // shoulder turn (qualitative)
+            DrillMetrics.METRIC_FINISH_HEIGHT -> CorrectionType.FOLLOW_THROUGH  // hand at finish
+            DrillMetrics.METRIC_START_HEIGHT -> CorrectionType.ELBOW_WINDUP     // hand before stroke
             else -> CorrectionType.GENERAL                            // incl. dropped shoulder_tilt
         }
 
@@ -131,14 +148,15 @@ class LiveTrainingController(
          * Synthesizes a minimal [AnalysisResult] for one completed rep so
          * [TrainingStateManager]-backed stats keep working. The score is the rep's
          * [classify] verdict (single definition for accuracy/clean-error/chart):
-         * 100f CLEAN, 0f FLAGGED, and `null` for EXCLUDED (camera not side-on) — an
+         * 100f CLEAN, 0f FLAGGED, and `null` for EXCLUDED (stroke not clearly visible) — an
          * excluded rep is NOT scored, so it never enters any accuracy denominator
-         * (callers count it via [TrainingStateManager.addExcludedRep]). Seam choice:
+         * (callers count it via [TrainingStateManager.addExcludedRep]). A learning rep is
+         * `null` too, but is not counted as excluded (see [RepEvent.learning]). Seam choice:
          * [AnalysisResult] is a legacy shared model used by frozen code, so no "excluded"
          * field is added; exclusion is expressed by absence from the scored list.
          */
         internal fun synthesizeAnalysisResult(rep: RepEvent): AnalysisResult? {
-            val score = when (classify(rep.placementOk, rep.generatedCues)) {
+            val score = when (classify(rep.placementOk, rep.generatedCues, rep.learning != null)) {
                 RepState.EXCLUDED -> return null
                 RepState.CLEAN -> 100f
                 RepState.FLAGGED -> 0f
@@ -170,27 +188,51 @@ class LiveTrainingController(
     /** Set by the activity before/after [start]; all callbacks run on the UI thread. */
     var placementListener: PlacementListener? = null
 
-    private val turnPrompt = com.ttcoachai.shared.drill.ThrottledPrompt(8000)
+    private val guide = ViewGuide(drillHasCues = ::viewHasCues)
+    private val legsTracker = LegsNotSeenTracker()
     @Volatile private var released = false
 
-    // Placement monitor + start gate. Both are touched ONLY on the UI thread (frames are hopped
-    // via runOnUiThread in the processor callback; [bypass] is a UI-thread entry point), so they
-    // need no locking.
-    private var placementMonitor: CameraPlacementMonitor? = null
-    private var monitorAspectRatio: Float = 0f
-    private val placementGate = PlacementGate()
-    private var lastNotifiedPlacement: PlacementState? = null
+    // Camera side + start gate. Touched ONLY on the UI thread (frames are hopped via
+    // runOnUiThread in the processor callback; [bypass] is a UI-thread entry point), so it
+    // needs no locking.
+    private var tracker: ViewPlacementTracker? = null
+    private var trackerAspectRatio: Float = 0f
+    /** Last status sent to the listener, with its [hasNoCues] value. */
+    private var lastNotifiedView: Pair<ViewStatus, Boolean>? = null
+    private var lastFrameTimestampMs = 0L
+    /** A prompt was spoken for the current stroke, so its cue must not cut it off. */
+    private var promptSpokenOnRep = false
     private var gateStartNotified = false
 
     /** True once the start gate has opened (never goes back to false). */
-    val isGateStarted: Boolean get() = placementGate.state == GateState.STARTED
+    val isGateStarted: Boolean get() = tracker?.isStarted == true
 
-    /** Latest placement verdict (UNKNOWN before the first verdict). */
-    val placementState: PlacementState get() = placementMonitor?.state ?: PlacementState.UNKNOWN
+    /** Latest found camera side (UNKNOWN before the first verdict). */
+    val viewStatus: ViewStatus get() = tracker?.status ?: ViewStatus.UNKNOWN
+
+    /** True when nothing can be cued from [status] with this drill. */
+    fun hasNoCues(status: ViewStatus): Boolean = guide.hasNoCues(status)
+
+    /** What the mid-session banner should say now, or null to hide it. */
+    internal val banner: ViewGuide.Banner? get() = guide.banner(viewStatus)
+
+    /** Forgets the legs-out-of-picture state; called when training is reset. */
+    fun resetLegsHint() {
+        legsTracker.reset()
+        guide.resetLegs()
+    }
+
+    /** The drill has something to say about the knees and the player has not muted it. */
+    private fun kneeWanted(): Boolean {
+        val knee = DrillMetrics.METRIC_KNEE_BEND
+        return (knee in metricBands || rules.any { it.metricKey == knee }) &&
+            cueKeyAllowed(knee) &&
+            settingsManager.isCorrectionTypeEnabled(CorrectionType.KNEE_BEND)
+    }
 
     /** "Start anyway": opens the gate immediately. UI thread only. */
     fun bypass() {
-        placementGate.bypass()
+        ensureTracker().bypass()
         notifyGateStartedOnce()
     }
 
@@ -200,15 +242,27 @@ class LiveTrainingController(
         placementListener?.onGateStarted()
     }
 
-    /** Monitor sized to the SAME aspectRatio the session gets; recreated if the frame ratio changes. */
-    private fun ensureMonitor(): CameraPlacementMonitor {
-        val current = placementMonitor
-        if (current != null && monitorAspectRatio == aspectRatio) return current
-        val fresh = CameraPlacementMonitor(aspectRatio)
-        placementMonitor = fresh
-        monitorAspectRatio = aspectRatio
+    /** Tracker sized to the SAME aspectRatio the session gets; recreated if the frame ratio
+     *  changes, keeping an already open gate open. */
+    private fun ensureTracker(): ViewPlacementTracker {
+        val current = tracker
+        if (current != null && trackerAspectRatio == aspectRatio) return current
+        val fresh = ViewPlacementTracker(aspectRatio, handedness, hasCues = ::viewHasCues)
+        if (current?.isStarted == true) fresh.bypass()
+        tracker = fresh
+        trackerAspectRatio = aspectRatio
         return fresh
     }
+
+    /** False when the Settings toggle of the metric's correction type is off. GENERAL always passes. */
+    private fun isChipOn(metricKey: String?): Boolean {
+        val type = mapMetricToCorrectionType(metricKey)
+        return type == CorrectionType.GENERAL || settingsManager.isCorrectionTypeEnabled(type)
+    }
+
+    /** Whether anything can be cued from [view] with the drill's keys and the chips as they are now. */
+    private fun viewHasCues(view: CameraView): Boolean =
+        ViewCuePolicy.hasCues(view) { key -> cueKeyAllowed(key) && isChipOn(key) }
 
     private var poseRecorder: PoseSessionRecorder? = null
     private var poseRecordingStarted = false
@@ -275,23 +329,39 @@ class LiveTrainingController(
         return true
     }
 
-    /** Spoken "turn side-on" prompt: only after the gate STARTED (the pre-gate panel is enough),
-     *  while the verdict stays NOT_SIDE_ON, throttled to 8 s. Skipped (throttle NOT consumed)
-     *  while the voice channel is busy with a cue. UI thread only. */
-    private fun maybeSpeakTurnPrompt(placement: PlacementState, timestampMs: Long) {
-        // Not while paused / end-session sheet open / after stop: no session is being coached.
-        if (placement != PlacementState.NOT_SIDE_ON || !stateManager.isTrainingActive) {
-            turnPrompt.reset()
-            return
+    /** Tells the listener about a new view status; a frame, a settled stroke or a chip toggle
+     *  can change what it shows. */
+    private fun notifyViewIfChanged() {
+        val status = viewStatus
+        val current = status to hasNoCues(status)
+        if (current == lastNotifiedView) return
+        lastNotifiedView = current
+        placementListener?.onViewChanged(status)
+    }
+
+    /** Spoken camera prompts (see [ViewGuide]): only after the gate STARTED (the pre-gate
+     *  panel is enough) and only while training is active — not while paused, with the
+     *  end-session sheet open or after stop. UI thread only. */
+    private fun maybeSpeakViewPrompt(status: ViewStatus, timestampMs: Long): Boolean {
+        val voice = voiceController ?: return false
+        val prompt = guide.nextPrompt(
+            status,
+            trainingActive = isGateStarted && stateManager.isTrainingActive,
+            voiceBusy = voice.isBusy(),
+            nowMs = timestampMs
+        ) ?: return false
+        val textRes = when (prompt) {
+            ViewGuide.Prompt.NO_CUES -> R.string.placement_spoken_behind
+            ViewGuide.Prompt.NO_DRILL_CUES -> R.string.placement_view_no_drill_cues
+            ViewGuide.Prompt.LEARN -> R.string.placement_spoken_learn
+            ViewGuide.Prompt.READY -> R.string.placement_spoken_ready
+            ViewGuide.Prompt.LEGS_NOT_SEEN -> R.string.placement_legs_not_seen
         }
-        if (!isGateStarted) return
-        val voice = voiceController ?: return
-        if (voice.isBusy()) return
-        if (!turnPrompt.shouldFire(timestampMs)) return
         val code = if (coachLang() == FeedbackLang.UA) "uk" else "en"
         val cfg = android.content.res.Configuration(activity.resources.configuration)
         cfg.setLocale(java.util.Locale(code))
-        voice.speakText(activity.createConfigurationContext(cfg).getString(R.string.placement_spoken_turn))
+        voice.speakText(activity.createConfigurationContext(cfg).getString(textRes))
+        return true
     }
 
     private fun coachLang(): FeedbackLang {
@@ -369,18 +439,13 @@ class LiveTrainingController(
         if (released) return
         overlayView?.setKeypoints(keypoints)
 
-        // Pre-gate and mid-session: every frame feeds the placement monitor; nothing below
+        // Pre-gate and mid-session: every frame feeds the camera-side tracker; nothing below
         // (session, pose recorder, stats) sees frames until the start gate opens.
-        val placement = ensureMonitor().onFrame(keypoints, timestampMs)
-        if (placement != lastNotifiedPlacement) {
-            lastNotifiedPlacement = placement
-            placementListener?.onPlacementChanged(placement)
-        }
-        if (!isGateStarted) {
-            placementGate.update(placement, timestampMs)
-            if (isGateStarted) notifyGateStartedOnce()
-        }
-        maybeSpeakTurnPrompt(placement, timestampMs)
+        val status = ensureTracker().onFrame(keypoints, timestampMs)
+        lastFrameTimestampMs = timestampMs
+        notifyViewIfChanged()
+        if (isGateStarted) notifyGateStartedOnce()
+        maybeSpeakViewPrompt(status, timestampMs)
         if (!isGateStarted) return
 
         if (!stateManager.isTrainingActive) return
@@ -394,6 +459,7 @@ class LiveTrainingController(
         }
 
         val activeSession = ensureSession()
+        promptSpokenOnRep = false
         val feedback: List<SpokenFeedback> = activeSession.onFrame(keypoints, timestampMs)
         for (item in feedback) {
             val isPositive = item.cue == null
@@ -408,7 +474,7 @@ class LiveTrainingController(
             }
             Log.i(TAG, "SPOKEN metricKey=${item.cue?.metricKey ?: "positive"} type=$type voice=${item.voice}")
 
-            if (item.voice) {
+            if (item.voice && !promptSpokenOnRep) {
                 voiceController?.speak(item)
             } else {
                 // showOnly() is a no-op on this screen: voiceController was constructed above
@@ -416,7 +482,7 @@ class LiveTrainingController(
                 // screen. The text this item carries reaches the UI unconditionally via the
                 // stateManager.addFeedback/addFeedbackItems calls below, not through this call.
                 voiceController?.showOnly(item)
-                Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy")
+                Log.d(TAG, "SKIPPED-VOICE metricKey=${item.cue?.metricKey ?: "positive"} reason=voice-busy-or-prompt")
             }
             stateManager.addFeedback(item.message)
             stateManager.addFeedbackItems(
@@ -458,21 +524,21 @@ class LiveTrainingController(
                     },
                     isVoiceBusy = { voiceController?.isBusy() == true }
                 ),
-                // Mid-session guard: UNKNOWN (brief dropout) stays allowed; only a firm
-                // NOT_SIDE_ON mutes cues/marks the rep excluded.
-                placementProvider = { ensureMonitor().state != PlacementState.NOT_SIDE_ON },
+                // Mid-session guard: UNKNOWN (brief dropout) stays allowed; BEHIND, or a view
+                // with no cues (see viewHasCues), mutes cues and marks the rep excluded.
+                placementProvider = { ensureTracker().allowsFeedback },
                 // Live path must NOT pin yaw — pinning disabled the placement gate (smoke 2026-11-22)
                 hipTravelMaxTorso = hipTravelMaxTorso,
+                postureSampling = postureSampling,
                 metricBands = metricBands,
+                viewProvider = { angle -> ensureTracker().onStroke(angle) },
+                cueKeyAllowed = cueKeyAllowed,
                 // Mute disabled correction-type chips BEFORE cadence selection (read live,
                 // not captured — the user can toggle chips from the pause panel mid-session)
                 // so a disabled type can no longer win the cadence race and burn the window
                 // for every other cue on the rep. GENERAL always passes, matching the
                 // existing post-cadence `allowed` check in onPoseResult below.
-                cueFilter = { cue ->
-                    val type = mapMetricToCorrectionType(cue.metricKey)
-                    type == CorrectionType.GENERAL || settingsManager.isCorrectionTypeEnabled(type)
-                }
+                cueFilter = { cue -> isChipOn(cue.metricKey) }
             )
             logBaselineOnce()
             // onRep fires synchronously inside onFrame, which we only ever call from the UI
@@ -480,26 +546,50 @@ class LiveTrainingController(
             // extra thread marshalling needed here.
             current.onRep = { rep ->
                 logRep(rep)
-                val scored = synthesizeAnalysisResult(rep)
-                if (scored == null) {
-                    // EXCLUDED: not scored, no carousel/strip capture; tallied separately.
-                    stateManager.addExcludedRep()
+                // The stroke itself can have confirmed another camera side.
+                notifyViewIfChanged()
+                val legsWereNotSeen = legsTracker.legsNotSeen
+                val legsNotSeen = legsTracker.onRep(rep, kneeWanted())
+                guide.onLegs(legsNotSeen)
+                val learning = rep.learning
+                val view = rep.cameraView
+                if (learning != null && view != null) {
+                    // Not scored, not excluded, no carousel capture: only reports progress.
+                    guide.onLearningRep(view, learning.collected, learning.needed)
+                    placementListener?.onLearningProgress(learning.collected, learning.needed)
                 } else {
-                    stateManager.addAnalysisResult(scored)
-                    stateManager.addRepPoses(
-                        rep.atMs,
-                        // "start" slot = wind-up apex; the valley start equals the previous drive's finish.
-                        rep.windupKeypoints.ifEmpty { rep.startKeypoints }, rep.endKeypoints,
-                        generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
-                        verdict = classify(rep.placementOk, rep.generatedCues)
-                    )
+                    recordJudgedRep(rep)
                 }
-                onUiUpdate()
+                if (legsNotSeen != legsWereNotSeen) placementListener?.onLegsChanged()
             }
             session = current
             sessionCreated = true
         }
         return current
+    }
+
+    private fun recordJudgedRep(rep: RepEvent) {
+        val scored = synthesizeAnalysisResult(rep)
+        val view = rep.cameraView
+        if (scored == null) {
+            guide.onExcludedRep(viewStatus)
+            // EXCLUDED: not scored, no carousel/strip capture; tallied separately.
+            stateManager.addExcludedRep()
+        } else {
+            stateManager.addAnalysisResult(scored)
+            stateManager.addRepPoses(
+                rep.atMs,
+                // "start" slot = wind-up apex; the valley start equals the previous drive's finish.
+                rep.windupKeypoints.ifEmpty { rep.startKeypoints }, rep.endKeypoints,
+                generatedTypes = rep.generatedCues.map { mapMetricToCorrectionType(it.metricKey) }.toSet(),
+                verdict = classify(rep.placementOk, rep.generatedCues),
+                cameraView = view
+            )
+            if (view != null) guide.onJudgedRep(view)
+            // Said now, ahead of this stroke's cue (spoken after onFrame returns).
+            promptSpokenOnRep = maybeSpeakViewPrompt(viewStatus, lastFrameTimestampMs)
+        }
+        onUiUpdate()
     }
 
     // MARK: - Diagnostics (see task: never hearing knee-bend cue — no behavior change,
@@ -534,7 +624,8 @@ class LiveTrainingController(
             .joinToString(", ") { "${it.metricKey}:${it.direction}:${round1(it.severity)}" }
         Log.d(
             TAG,
-            "REP atMs=${rep.atMs} placementOk=${rep.placementOk} cueCount=${rep.cueCount} " +
+            "REP atMs=${rep.atMs} view=${rep.cameraView} learning=${rep.learning?.collected} " +
+                "placementOk=${rep.placementOk} cueCount=${rep.cueCount} " +
                 "metrics={$metrics} cues=[$cues]"
         )
     }
@@ -601,8 +692,9 @@ class LiveTrainingController(
         voiceController = null
         session = null
         sessionCreated = false
+        resetLegsHint()
         placementListener = null
-        placementMonitor = null
+        tracker = null
         previewView?.let { container.removeView(it) }
         overlayView?.let { container.removeView(it) }
         previewView = null

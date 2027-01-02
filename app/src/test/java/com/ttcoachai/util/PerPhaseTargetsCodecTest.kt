@@ -37,10 +37,10 @@ class PerPhaseTargetsCodecTest {
     @Test
     fun newDirectMetricKeysDecodeUnchanged() {
         val parsed = PerPhaseTargetsCodec.parse(
-            """{"knee_bend":[140,165],"coil_ratio":[0.9,1.3]}"""
+            """{"knee_bend":[140,165],"stroke_speed":[0.9,1.3]}"""
         )
         assertEquals(140f to 165f, parsed[DrillMetrics.METRIC_KNEE_BEND])
-        assertEquals(0.9f to 1.3f, parsed[DrillMetrics.METRIC_COIL_RATIO])
+        assertEquals(0.9f to 1.3f, parsed[DrillMetrics.METRIC_STROKE_SPEED])
     }
 
     @Test
@@ -67,6 +67,37 @@ class PerPhaseTargetsCodecTest {
         val parsed = PerPhaseTargetsCodec.parse("""{"knee_bend":[140,null],"elbow_work":[70,null]}""")
         assertTrue(DrillMetrics.METRIC_KNEE_BEND !in parsed)
         assertEquals(70f to Float.POSITIVE_INFINITY, parsed[DrillMetrics.METRIC_ELBOW_WORK])
+    }
+
+    @Test
+    fun oldCoilRatioBandIsDropped() {
+        // It was a width ratio (about 1.3) and must never be read as degrees of shoulder turn.
+        val parsed = PerPhaseTargetsCodec.parse("""{"coil_ratio":[0.9,1.4],"knee_bend":[140,165]}""")
+        assertEquals(setOf(DrillMetrics.METRIC_KNEE_BEND), parsed.keys)
+    }
+
+    @Test
+    fun shoulderTurnKeepsAnOpenMax() {
+        val bands = mapOf(DrillMetrics.METRIC_SHOULDER_TURN to (40f to Float.POSITIVE_INFINITY))
+        assertEquals(bands, PerPhaseTargetsCodec.parse(PerPhaseTargetsCodec.encode(bands)))
+    }
+
+    @Test
+    fun builtInBandsRoundTripWithTheirOpenShoulderTurn() {
+        val shipped = com.ttcoachai.shared.drill.ShippedBaselines
+        for (set in listOf(
+            shipped.FOREHAND_TOPSPIN_LOW_STANCE_BANDS,
+            shipped.FOREHAND_TOPSPIN_SHORT_SWING_BANDS,
+            shipped.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
+            shipped.FOREHAND_PROTOCOL_BANDS_V7,
+            shipped.FOREHAND_DRIVE_LOW_ARM_BANDS,
+            shipped.FOREHAND_DRIVE_HIGH_ARM_BANDS,
+        )) {
+            val bands = set.mapValues { (_, r) -> r.start.toFloat() to r.endInclusive.toFloat() }
+            val parsed = PerPhaseTargetsCodec.parse(PerPhaseTargetsCodec.encode(bands))
+            assertEquals(bands, parsed)
+            assertEquals(Float.POSITIVE_INFINITY, parsed.getValue(DrillMetrics.METRIC_SHOULDER_TURN).second)
+        }
     }
 
     @Test
@@ -97,7 +128,7 @@ class PerPhaseTargetsCodecTest {
     fun encodeThenParseRoundTripsMultipleKeys() {
         val bands = mapOf(
             DrillMetrics.METRIC_KNEE_BEND to (106f to 134f),
-            DrillMetrics.METRIC_COIL_RATIO to (0.95f to 1.28f)
+            DrillMetrics.METRIC_SHOULDER_TURN to (0.95f to 1.28f)
         )
         val parsed = PerPhaseTargetsCodec.parse(PerPhaseTargetsCodec.encode(bands))
         assertEquals(bands, parsed)
