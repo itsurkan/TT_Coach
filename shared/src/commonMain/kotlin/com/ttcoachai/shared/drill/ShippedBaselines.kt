@@ -25,11 +25,11 @@ import com.ttcoachai.shared.models.PersonalBaseline
 object ShippedBaselines {
 
     /*
-     * The 80% rule for the five built-in drills: one drill trains one technique, so each band is the narrowest
-     * interval that holds on at least 80% of the strokes of EVERY source video and of every scene of it with at
+     * The 85% rule for the five built-in drills: one drill trains one technique, so each band is the narrowest
+     * interval that holds on at least 85% of the strokes of EVERY source video and of every scene of it with at
      * least 10 strokes (lower-only: the highest minimum), moved inwards by the cue deadband and rounded outwards.
-     * If a band cannot be narrow, split the drill or drop the video; never widen. Seven bands at 80% add up, so
-     * far fewer than 80% of strokes get no cue at all.
+     * If a band cannot be narrow, split the drill or drop the video; never widen. Seven bands at 85% add up, so
+     * far fewer than 85% of strokes get no cue at all.
      *
      * All five are valid only with [PROTOCOL_MOVEMENT_PROFILE] (whole-stroke sampling of `knee_bend` and
      * `torso_lean`), have no `stroke_speed`, and are PROVISIONAL (L-64).
@@ -37,15 +37,15 @@ object ShippedBaselines {
 
     /**
      * Forehand topspin, low stance (production default). Norm of one person: `_D0FurWO_l0`, 37 strokes
-     * in two scenes, 17 with no cue.
+     * in two scenes, 20 with no cue.
      */
     val FOREHAND_TOPSPIN_LOW_STANCE_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 83.0..103.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 99.0..116.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 170.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 58.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_TORSO_LEAN to 8.0..18.0,
-        DrillMetrics.METRIC_KNEE_BEND to 103.0..119.0,
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 89.0..100.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 99.0..112.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 169.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 60.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 7.0..18.0,
+        DrillMetrics.METRIC_KNEE_BEND to 103.0..120.0,
         DrillMetrics.METRIC_SHOULDER_TURN to 59.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
@@ -62,7 +62,7 @@ object ShippedBaselines {
 
     /**
      * The v7 shipped bands: the topspin norm of ONE player, the owner. Used as the "still the old default"
-     * reference for the `seeded_drills_v9` and `v12` migrations and for tests on the owner's recordings.
+     * reference for the `seeded_drills_v9` and `v13` migrations and for tests on the owner's recordings.
      *
      * Provenance:
      * - `video_3`, `video_4` and the own clip are topspin, not drive (the "protocol" in the name is historical).
@@ -91,14 +91,14 @@ object ShippedBaselines {
 
     /**
      * Forehand topspin, big swing. Norm of one person (the owner): three own clips of 9, 17 and 10 strokes,
-     * 6, 9 and 8 with no cue.
+     * 6, 10 and 10 with no cue.
      */
     val FOREHAND_TOPSPIN_BIG_SWING_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_SHOULDER_ANGLE to 63.0..76.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 71.0..79.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 138.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 58.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_TORSO_LEAN to 34.0..41.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 70.0..79.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 133.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 57.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_TORSO_LEAN to 35.0..42.0,
         DrillMetrics.METRIC_KNEE_BEND to 126.0..137.0,
         DrillMetrics.METRIC_SHOULDER_TURN to 51.0..Double.POSITIVE_INFINITY, // lower-only
     )
@@ -157,31 +157,31 @@ object ShippedBaselines {
     )
 
     /**
-     * Forehand drive, upper arm LOWER at the finish. Norm of two people: `GLDK9kKicGc` (14 strokes, 8 with no
-     * cue) and `EmYKJLEgSxE` (9, 6 with no cue).
+     * Forehand drive, upper arm LOWER at the finish. Norm of two people: `GLDK9kKicGc` and `EmYKJLEgSxE`,
+     * 23 strokes, 16 with no cue.
      */
     val FOREHAND_DRIVE_LOW_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
         DrillMetrics.METRIC_SHOULDER_ANGLE to 62.0..70.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 101.0..108.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 102.0..109.0,
         DrillMetrics.METRIC_ELBOW_WINDUP to 152.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_ELBOW_WORK to 49.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_TORSO_LEAN to 15.0..22.0,
-        DrillMetrics.METRIC_KNEE_BEND to 124.0..135.0,
+        DrillMetrics.METRIC_KNEE_BEND to 124.0..138.0,
         DrillMetrics.METRIC_SHOULDER_TURN to 32.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
      * Forehand drive, upper arm HIGHER at the finish. Norm of one person: `lLsepKnpWOE`, 30 strokes,
-     * 16 with no cue.
+     * 18 with no cue.
      */
     val FOREHAND_DRIVE_HIGH_ARM_BANDS: Map<String, ClosedRange<Double>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to 86.0..92.0,
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 107.0..114.0,
-        DrillMetrics.METRIC_ELBOW_WINDUP to 164.0..Double.POSITIVE_INFINITY, // lower-only
-        DrillMetrics.METRIC_ELBOW_WORK to 53.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_SHOULDER_ANGLE to 86.0..94.0,
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to 107.0..113.0,
+        DrillMetrics.METRIC_ELBOW_WINDUP to 159.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_ELBOW_WORK to 49.0..Double.POSITIVE_INFINITY, // lower-only
         DrillMetrics.METRIC_TORSO_LEAN to 13.0..20.0,
-        DrillMetrics.METRIC_KNEE_BEND to 112.0..119.0,
-        DrillMetrics.METRIC_SHOULDER_TURN to 52.0..Double.POSITIVE_INFINITY, // lower-only
+        DrillMetrics.METRIC_KNEE_BEND to 111.0..118.0,
+        DrillMetrics.METRIC_SHOULDER_TURN to 51.0..Double.POSITIVE_INFINITY, // lower-only
     )
 
     /**
@@ -204,32 +204,34 @@ object ShippedBaselines {
     )
 
     // Every earlier default of each built-in drill, per metric: the "still the old default" reference for the
-    // `seeded_drills_v12` migration.
+    // `seeded_drills_v13` migration.
 
     val TOPSPIN_LOW_STANCE_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
-        DrillMetrics.METRIC_KNEE_BEND to listOf(97.0..148.0),
-        DrillMetrics.METRIC_TORSO_LEAN to listOf(-1.0..17.0, -1.0..23.0),
-        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(61.0..125.0, 50.0..125.0),
-        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(129.0),
-        DrillMetrics.METRIC_ELBOW_WORK to atLeast(10.0),
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(89.0..137.0, 20.0..137.0),
-        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(27.0),
+        DrillMetrics.METRIC_KNEE_BEND to listOf(97.0..148.0, 103.0..119.0, 100.0..114.0),
+        DrillMetrics.METRIC_TORSO_LEAN to listOf(-1.0..17.0, -1.0..23.0, 8.0..18.0, 9.0..15.0),
+        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(61.0..125.0, 50.0..125.0, 83.0..103.0, 91.0..103.0),
+        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(129.0, 170.0),
+        DrillMetrics.METRIC_ELBOW_WORK to atLeast(10.0, 58.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(89.0..137.0, 20.0..137.0, 99.0..116.0, 99.0..114.0),
+        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(27.0, 61.0),
     )
 
-    /** The v7 set, and the lower elbow minimums that followed it. */
+    /** The v7 set, then the elbow minimums that followed it and the 80% set. */
     val TOPSPIN_BIG_SWING_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> =
         FOREHAND_PROTOCOL_BANDS_V7.mapValues { (key, band) ->
             listOf(band) + when (key) {
-                DrillMetrics.METRIC_ELBOW_WINDUP -> atLeast(130.0)
-                DrillMetrics.METRIC_ELBOW_WORK -> atLeast(50.0)
+                DrillMetrics.METRIC_ELBOW_WINDUP -> atLeast(130.0, 138.0)
+                DrillMetrics.METRIC_ELBOW_WORK -> atLeast(50.0, 58.0)
+                DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D -> listOf(71.0..79.0)
+                DrillMetrics.METRIC_TORSO_LEAN -> listOf(34.0..41.0)
                 else -> emptyList()
             }
         }
 
     val DRIVE_LOW_ARM_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
         DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(54.0..73.0),
-        DrillMetrics.METRIC_KNEE_BEND to listOf(123.0..134.0, 121.0..138.0),
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(98.0..113.0),
+        DrillMetrics.METRIC_KNEE_BEND to listOf(123.0..134.0, 121.0..138.0, 124.0..135.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(98.0..113.0, 101.0..108.0),
         DrillMetrics.METRIC_TORSO_LEAN to listOf(8.0..29.0),
         DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(153.0, 145.0),
         DrillMetrics.METRIC_ELBOW_WORK to atLeast(50.0, 40.0),
@@ -237,13 +239,13 @@ object ShippedBaselines {
     )
 
     val DRIVE_HIGH_ARM_EARLIER_DEFAULTS: Map<String, List<ClosedRange<Double>>> = mapOf(
-        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(81.0..99.0, 80.0..101.0),
-        DrillMetrics.METRIC_KNEE_BEND to listOf(109.0..122.0, 104.0..123.0),
-        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(104.0..118.0),
+        DrillMetrics.METRIC_SHOULDER_ANGLE to listOf(81.0..99.0, 80.0..101.0, 86.0..92.0),
+        DrillMetrics.METRIC_KNEE_BEND to listOf(109.0..122.0, 104.0..123.0, 112.0..119.0),
+        DrillMetrics.METRIC_FOLLOW_THROUGH_ANGLE_2D to listOf(104.0..118.0, 107.0..114.0),
         DrillMetrics.METRIC_TORSO_LEAN to listOf(14.0..21.0),
-        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(156.0),
-        DrillMetrics.METRIC_ELBOW_WORK to atLeast(43.0),
-        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(35.0),
+        DrillMetrics.METRIC_ELBOW_WINDUP to atLeast(156.0, 164.0),
+        DrillMetrics.METRIC_ELBOW_WORK to atLeast(43.0, 53.0),
+        DrillMetrics.METRIC_SHOULDER_TURN to atLeast(35.0, 52.0),
     )
 
     private fun atLeast(vararg minimums: Double): List<ClosedRange<Double>> =

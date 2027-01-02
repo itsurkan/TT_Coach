@@ -28,7 +28,7 @@ class ShoulderTurnBandsFixtureTest {
         val strokes = MovementRepPipeline(ForehandDrive.DEFINITION).detectReps(seq, Handedness.RIGHT)
         val offsets = strokes.map { stroke ->
             val finish = seq.frames[
-                StrokeKeyFrames.finishFrame(stroke, seq.frames, Handedness.RIGHT, seq.aspectRatio, 0.3f)
+                StrokeKeyFrames.finishFrame(stroke, seq.frames, Handedness.RIGHT, 0.3f)
             ].keypoints
             val ls = finish[Coco17.LEFT_SHOULDER]
             val rs = finish[Coco17.RIGHT_SHOULDER]

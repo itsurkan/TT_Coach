@@ -1008,7 +1008,7 @@ When the vertical vote HAS decided, a stroke is kept by sign(dx) with two guards
 Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low-intensity abstainer; 25.59 s: falling, vetoed), run1 19 -> 18 (68.47 s, falling, vetoed), video_2 RTM 3 -> 2 (5.98 s: dx 0.00, speed 1.3 vs drives ~9.9; 3.58 s: falling). `VisionBackendParityTest` calibrates with minRepCount 2 accordingly (metric tolerances untouched). **S2 and run1 have no video, so those drops are UNVERIFIED by eye** (they are consistent with the measured ~97% per-stroke feature). A |dx| floor was tried and rejected (dropped 2 real S2 drives). Evidence: `tmp/rise_vote_report.md`.
 
 ### L-63 · Key-frame metrics: unverified FINISH frame, one-subject bands, stale baselines, no device smoke — `OPEN`
-- FINISH = min wrist y is unverified without ball data and is confounded by body rise/crouch.
+- FINISH = min wrist y between the speed peak and the stroke end is unverified without ball data and is confounded by body rise/crouch. (Until 2027-01-02 it was searched after a "contact" frame, which could be the fast drop of the arm after the stroke; personal baselines made before that may hold such values.)
 - Protocol bands come from one subject (video_3 vs video_4 elbow work 53 vs 79 per-clip means); device player sits far above protocol minimums (windup 161 vs 146, work 82 vs 68).
 - `elbow_work` uses a fixed lower bound, not a per-player baseline; user override 70 is close to the user's own mean 82 (windup 150 vs own mean 161), so strict settings risk false cues.
 - `elbow_work` is subject to the symmetric 2σ exclusion in calibration (a low-work rep is dropped, not coached); more coaching keys at 2σ also mean more own-baseline false flags (`ForehandDriveEndToEndTest` tolerance raised 1 → 2).
@@ -1020,17 +1020,17 @@ Behaviour changes (batch rep counts, old -> new): smoke S2 11 -> 9 (20.47 s: low
 **Refs:** `KeyFrameMetrics`, `CueSidePolicy`, `ProtocolBandsDerivationHarness`; L-58.
 
 ### L-64 · Built-in forehand drills (topspin, drive): narrow provisional norms — `OPEN`
-- 80% rule (2027-01-02): each limit of a built-in drill holds on at least 80% of the strokes of every source video. The limits were chosen on the same strokes they are counted on.
+- 85% rule (2027-01-02): each limit of a built-in drill holds on at least 85% of the strokes of every source video. The limits were chosen on the same strokes they are counted on.
 - Each topspin drill is the norm of one person (low stance 37 strokes, short swing 8, big swing 36, the owner). A correct but different stroke gets cues. The lower-arm drive is two people, the higher-arm drive one.
-- Between the two scenes of the low-stance coach, limits from one scene hold on 41–100% of the strokes of the other, so a new recording of the same person would pass less often than 80%.
-- Seven limits add up: 36–54% of own strokes of a drill still get at least one cue.
+- Between the two scenes of the low-stance coach, limits from one scene hold on 46–100% of the strokes of the other, so a new recording of the same person would pass less often than 85%.
+- Seven limits add up: 28–46% of own strokes of a drill still get at least one cue.
 - No recordings with arm mistakes, no phone run.
 - Links only: a removed or private lesson leaves a dead link. Ask the authors of all lessons before release.
 - One personal baseline (`forehand_drive_rtm`) serves all strokes: a baseline of one stroke must not be used for another.
 - Personal baselines, calibration, user clones of the old General and drills made with "New" still sample the legs and lean at wind-up, where deep squats measure 146–171° (not detected). Old clones with the `general` profile keep the old numbers.
 - A foot hidden behind the table that MediaPipe guesses inside the picture with a score above 0.3 is not noticed, so the knee value may be wrong.
 - `whole_stroke` drills cannot be shared to Community Drills (the schema has no profile field).
-**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-80-rule-2027-01-02).
+**Refs:** `MovementProfile`, `ShippedBaselines`, `SeededDrillsPolicy`, `LegsNotSeenTracker`, `DrillActions`; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-85-rule-2027-01-02).
 
 ### L-65 · View-aware forehand drill: own norm at 45° and front, camera side from shoulders — `OPEN`
 - At 45° and in front the norm is the player's own first 6 strokes, so it means "keep doing your stroke"; wrong first strokes are not reported.
@@ -1051,7 +1051,7 @@ It replaced `coil_ratio`, which compared the stroke's start and end frames; in c
 - No recording of real strokes without a turn yet.
 - Hips are not measured, only the shoulders.
 - Only from the side. There is no 45 degree or front rule.
-- The five built-in drills have a minimum (topspin low stance 59, short swing 38, big swing 51, drive lower arm 32, higher arm 52; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-80-rule-2027-01-02)); the pooled fallback has none. A personal baseline calibrated from now on includes it.
+- The five built-in drills have a minimum (topspin low stance 59, short swing 38, big swing 51, drive lower arm 32, higher arm 51; [derivation](shipped-baseline-derivation.md#narrow-built-in-drills-the-85-rule-2027-01-02)); the pooled fallback has none. A personal baseline calibrated from now on includes it.
 - With the phone about 10 to 15 degrees towards the player's front, a player who does not turn looks the same as a 45 degree view, so the app takes the 45 degree view and gives no turn cue: a missed cue, not a false one. About 20 degrees towards the back it takes the view from behind.
 - No phone run.
 **Refs:** `ShoulderTurn`, `CueDeadbands`, `CueSidePolicy`.

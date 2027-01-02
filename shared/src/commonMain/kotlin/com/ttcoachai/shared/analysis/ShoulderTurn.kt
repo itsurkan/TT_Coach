@@ -41,7 +41,7 @@ object ShoulderTurn {
             .filter { shoulderDx(frames[it], xScale, minScore) != null }
         if (backswing.size < MIN_FRAMES) return null
 
-        val finishFrame = StrokeKeyFrames.finishFrame(stroke, frames, handedness, xScale, minScore)
+        val finishFrame = StrokeKeyFrames.finishFrame(stroke, frames, handedness, minScore)
         val finish = angleAt(frames, finishFrame, torso, xScale, minScore) ?: return null
         return backswing
             .mapNotNull { angleAt(frames, it, torso, xScale, minScore) }

@@ -583,7 +583,7 @@ class SeededDrillsPolicyTest {
         assertTrue(toLessons(*repo.getAll().toTypedArray()).isEmpty())
     }
 
-    // --- narrow built-in bands (seeded_drills_v12) ---
+    // --- narrow built-in bands (seeded_drills_v13) ---
 
     private val open = Float.POSITIVE_INFINITY
 
@@ -596,13 +596,13 @@ class SeededDrillsPolicyTest {
         Triple(
             SeededDrillsPolicy.SEED_GENERAL_ID,
             mapOf(
-                "knee_bend" to listOf(97f to 148f),
-                "torso_lean" to listOf(-1f to 17f, -1f to 23f),
-                "shoulder_angle" to listOf(61f to 125f, 50f to 125f),
-                "elbow_windup" to atLeast(129f),
-                "elbow_work" to atLeast(10f),
-                "follow_through_angle_2d" to listOf(89f to 137f, 20f to 137f),
-                "shoulder_turn" to atLeast(27f),
+                "knee_bend" to listOf(97f to 148f, 103f to 119f, 100f to 114f),
+                "torso_lean" to listOf(-1f to 17f, -1f to 23f, 8f to 18f, 9f to 15f),
+                "shoulder_angle" to listOf(61f to 125f, 50f to 125f, 83f to 103f, 91f to 103f),
+                "elbow_windup" to atLeast(129f, 170f),
+                "elbow_work" to atLeast(10f, 58f),
+                "follow_through_angle_2d" to listOf(89f to 137f, 20f to 137f, 99f to 116f, 99f to 114f),
+                "shoulder_turn" to atLeast(27f, 61f),
             ),
             topspinB
         ),
@@ -610,11 +610,11 @@ class SeededDrillsPolicyTest {
             SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID,
             mapOf(
                 v7And("knee_bend"),
-                v7And("torso_lean"),
+                v7And("torso_lean", 34f to 41f),
                 v7And("shoulder_angle"),
-                v7And("elbow_windup", 130f to open),
-                v7And("elbow_work", 50f to open),
-                v7And("follow_through_angle_2d"),
+                v7And("elbow_windup", 130f to open, 138f to open),
+                v7And("elbow_work", 50f to open, 58f to open),
+                v7And("follow_through_angle_2d", 71f to 79f),
                 v7And("shoulder_turn"),
             ),
             pairs(sb.FOREHAND_TOPSPIN_BIG_SWING_BANDS)
@@ -623,8 +623,8 @@ class SeededDrillsPolicyTest {
             SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID,
             mapOf(
                 "shoulder_angle" to listOf(54f to 73f),
-                "knee_bend" to listOf(123f to 134f, 121f to 138f),
-                "follow_through_angle_2d" to listOf(98f to 113f),
+                "knee_bend" to listOf(123f to 134f, 121f to 138f, 124f to 135f),
+                "follow_through_angle_2d" to listOf(98f to 113f, 101f to 108f),
                 "torso_lean" to listOf(8f to 29f),
                 "elbow_windup" to atLeast(153f, 145f),
                 "elbow_work" to atLeast(50f, 40f),
@@ -635,13 +635,13 @@ class SeededDrillsPolicyTest {
         Triple(
             SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID,
             mapOf(
-                "shoulder_angle" to listOf(81f to 99f, 80f to 101f),
-                "knee_bend" to listOf(109f to 122f, 104f to 123f),
-                "follow_through_angle_2d" to listOf(104f to 118f),
+                "shoulder_angle" to listOf(81f to 99f, 80f to 101f, 86f to 92f),
+                "knee_bend" to listOf(109f to 122f, 104f to 123f, 112f to 119f),
+                "follow_through_angle_2d" to listOf(104f to 118f, 107f to 114f),
                 "torso_lean" to listOf(14f to 21f),
-                "elbow_windup" to atLeast(156f),
-                "elbow_work" to atLeast(43f),
-                "shoulder_turn" to atLeast(35f),
+                "elbow_windup" to atLeast(156f, 164f),
+                "elbow_work" to atLeast(43f, 53f),
+                "shoulder_turn" to atLeast(35f, 52f),
             ),
             pairs(sb.FOREHAND_DRIVE_HIGH_ARM_BANDS)
         ),
@@ -702,6 +702,39 @@ class SeededDrillsPolicyTest {
         }
     }
 
+    /** The bands of the builds that used the 80% rule. */
+    private val eightyPercentBands by lazy { mapOf(
+        SeededDrillsPolicy.SEED_GENERAL_ID to mapOf(
+            "shoulder_angle" to (83f to 103f), "follow_through_angle_2d" to (99f to 116f),
+            "elbow_windup" to (170f to open), "elbow_work" to (58f to open), "torso_lean" to (8f to 18f),
+            "knee_bend" to (103f to 119f), "shoulder_turn" to (59f to open),
+        ),
+        SeededDrillsPolicy.SEED_TOPSPIN_BIG_SWING_ID to mapOf(
+            "shoulder_angle" to (63f to 76f), "follow_through_angle_2d" to (71f to 79f),
+            "elbow_windup" to (138f to open), "elbow_work" to (58f to open), "torso_lean" to (34f to 41f),
+            "knee_bend" to (126f to 137f), "shoulder_turn" to (51f to open),
+        ),
+        SeededDrillsPolicy.SEED_DRIVE_LOW_ARM_ID to mapOf(
+            "shoulder_angle" to (62f to 70f), "follow_through_angle_2d" to (101f to 108f),
+            "elbow_windup" to (152f to open), "elbow_work" to (49f to open), "torso_lean" to (15f to 22f),
+            "knee_bend" to (124f to 135f), "shoulder_turn" to (32f to open),
+        ),
+        SeededDrillsPolicy.SEED_DRIVE_HIGH_ARM_ID to mapOf(
+            "shoulder_angle" to (86f to 92f), "follow_through_angle_2d" to (107f to 114f),
+            "elbow_windup" to (164f to open), "elbow_work" to (53f to open), "torso_lean" to (13f to 20f),
+            "knee_bend" to (112f to 119f), "shoulder_turn" to (52f to open),
+        ),
+    ) }
+
+    @Test
+    fun rowsWithTheEightyPercentBandsMoveToTheCurrentOnes() {
+        val rows = narrowMoves.map { (id, _, _) -> wholeStroke(eightyPercentBands.getValue(id), id) }
+        val out = SeededDrillsPolicy.moveBuiltInsToNarrowBands(rows)
+        assertEquals(narrowMoves.map { it.first }, out.map { it.drillType })
+        for ((row, move) in out.zip(narrowMoves)) assertEquals(row.drillType, move.third, bandsOf(row))
+        assertTrue(SeededDrillsPolicy.moveBuiltInsToNarrowBands(out).isEmpty())
+    }
+
     @Test
     fun narrowMoveIsSavedToTheRepository() = runBlocking {
         val dao = FakeCustomDrillDao()
@@ -712,7 +745,7 @@ class SeededDrillsPolicyTest {
         assertTrue(SeededDrillsPolicy.moveBuiltInsToNarrowBands(repo.getAll()).isEmpty())
     }
 
-    // --- the short-swing topspin (seeded_drills_v12) ---
+    // --- the short-swing topspin (seeded_drills_v13) ---
 
     private val shortSwing = pairs(com.ttcoachai.shared.drill.ShippedBaselines.FOREHAND_TOPSPIN_SHORT_SWING_BANDS)
     private val shortSwingId = SeededDrillsPolicy.SEED_TOPSPIN_SHORT_SWING_ID

@@ -52,8 +52,8 @@ class SettingsManager(context: Context) {
     fun setDrillsSeededV9(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v9", seeded).apply()
     fun isDrillsSeededV10(): Boolean = prefs.getBoolean("seeded_drills_v10", false)
     fun setDrillsSeededV10(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v10", seeded).apply()
-    fun isDrillsSeededV12(): Boolean = prefs.getBoolean("seeded_drills_v12", false)
-    fun setDrillsSeededV12(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v12", seeded).apply()
+    fun isDrillsSeededV13(): Boolean = prefs.getBoolean("seeded_drills_v13", false)
+    fun setDrillsSeededV13(seeded: Boolean) = prefs.edit().putBoolean("seeded_drills_v13", seeded).apply()
 
     fun getFeedbackVolume(): Int = prefs.getInt("feedback_volume", 80)
     fun setFeedbackVolume(volume: Int) = prefs.edit().putInt("feedback_volume", volume).apply()

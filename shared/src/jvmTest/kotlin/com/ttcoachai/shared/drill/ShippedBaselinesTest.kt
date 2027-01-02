@@ -90,8 +90,8 @@ class ShippedBaselinesTest {
     @Test
     fun lowStanceTopspinBands() = assertBands(
         ShippedBaselines.FOREHAND_TOPSPIN_LOW_STANCE_BANDS,
-        shoulder = 83.0..103.0, knee = 103.0..119.0, finishElbow = 99.0..116.0, lean = 8.0..18.0,
-        minWindup = 170.0, minWork = 58.0, minTurn = 59.0
+        shoulder = 89.0..100.0, knee = 103.0..120.0, finishElbow = 99.0..112.0, lean = 7.0..18.0,
+        minWindup = 169.0, minWork = 60.0, minTurn = 59.0
     )
 
     @Test
@@ -104,8 +104,8 @@ class ShippedBaselinesTest {
     @Test
     fun bigSwingTopspinBands() = assertBands(
         ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS,
-        shoulder = 63.0..76.0, knee = 126.0..137.0, finishElbow = 71.0..79.0, lean = 34.0..41.0,
-        minWindup = 138.0, minWork = 58.0, minTurn = 51.0
+        shoulder = 63.0..76.0, knee = 126.0..137.0, finishElbow = 70.0..79.0, lean = 35.0..42.0,
+        minWindup = 133.0, minWork = 57.0, minTurn = 51.0
     )
 
     /** Two drills from two lessons: the legs set them apart. */
@@ -137,15 +137,15 @@ class ShippedBaselinesTest {
     @Test
     fun lowArmDriveBands() = assertBands(
         ShippedBaselines.FOREHAND_DRIVE_LOW_ARM_BANDS,
-        shoulder = 62.0..70.0, knee = 124.0..135.0, finishElbow = 101.0..108.0, lean = 15.0..22.0,
+        shoulder = 62.0..70.0, knee = 124.0..138.0, finishElbow = 102.0..109.0, lean = 15.0..22.0,
         minWindup = 152.0, minWork = 49.0, minTurn = 32.0
     )
 
     @Test
     fun highArmDriveBands() = assertBands(
         ShippedBaselines.FOREHAND_DRIVE_HIGH_ARM_BANDS,
-        shoulder = 86.0..92.0, knee = 112.0..119.0, finishElbow = 107.0..114.0, lean = 13.0..20.0,
-        minWindup = 164.0, minWork = 53.0, minTurn = 52.0
+        shoulder = 86.0..94.0, knee = 111.0..118.0, finishElbow = 107.0..113.0, lean = 13.0..20.0,
+        minWindup = 159.0, minWork = 49.0, minTurn = 51.0
     )
 
     /** The upper arm is what separates the two drive drills, so those bands must not meet. */

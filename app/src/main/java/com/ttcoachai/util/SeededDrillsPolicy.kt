@@ -69,7 +69,7 @@ object SeededDrillsPolicy {
 
     /**
      * Rows added after General (drives: flag `seeded_drills_v8`; big-swing topspin: `seeded_drills_v10`;
-     * short-swing topspin: `seeded_drills_v12`) are added once per install, so a deleted row stays deleted,
+     * short-swing topspin: `seeded_drills_v13`) are added once per install, so a deleted row stays deleted,
      * except into an empty table: the same rule as General ([shouldSeed], L-39).
      */
     fun shouldSeedOnce(flagSet: Boolean, tableWasEmpty: Boolean): Boolean = !flagSet || tableWasEmpty
@@ -375,7 +375,7 @@ object SeededDrillsPolicy {
     private fun ClosedRange<Double>.toPair(): Pair<Float, Float> = start.toFloat() to endInclusive.toFloat()
 
     /**
-     * `seeded_drills_v12`: the built-in bands became narrow. In each built-in drill and its clones, a band still
+     * `seeded_drills_v13`: the built-in bands became narrow. In each built-in drill and its clones, a band still
      * equal to any earlier default of that drill moves to the current one; edited bands stay, blanked ones stay
      * blank. Returns only rows that changed.
      */

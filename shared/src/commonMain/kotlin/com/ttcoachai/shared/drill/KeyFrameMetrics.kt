@@ -47,7 +47,7 @@ object KeyFrameMetrics {
     ): Map<String, Double> {
         if (frames.isEmpty()) return emptyMap()
         val windup = StrokeKeyFrames.windupFrame(stroke, frames, handedness, minScore).coerceIn(0, frames.lastIndex)
-        val finish = StrokeKeyFrames.finishFrame(stroke, frames, handedness, xScale, minScore).coerceIn(0, frames.lastIndex)
+        val finish = StrokeKeyFrames.finishFrame(stroke, frames, handedness, minScore).coerceIn(0, frames.lastIndex)
         val atWindup = sampleAt(frames, windup, handedness, xScale, minScore, WINDUP_SPECS)
         val atFinish = sampleAt(frames, finish, handedness, xScale, minScore, FINISH_SPECS)
 

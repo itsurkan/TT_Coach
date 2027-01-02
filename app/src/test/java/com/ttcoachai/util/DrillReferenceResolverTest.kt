@@ -37,7 +37,7 @@ class DrillReferenceResolverTest {
             "custom_seed_forehand_topspin_short_swing" to 38.0,
             "custom_seed_forehand_topspin_big_swing" to 51.0,
             "custom_seed_forehand_drive_low" to 32.0,
-            "custom_seed_forehand_drive_high" to 52.0,
+            "custom_seed_forehand_drive_high" to 51.0,
         )) {
             assertEquals(
                 id,

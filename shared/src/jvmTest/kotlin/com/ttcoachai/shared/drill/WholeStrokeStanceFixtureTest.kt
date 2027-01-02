@@ -109,10 +109,10 @@ class WholeStrokeStanceFixtureTest {
     }
 
     /**
-     * The 80% rule on the recordings the big-swing drill was made from (the owner's, RTMPose exports): in each
-     * clip, each band stays silent on at least 80% of the strokes that have the metric.
+     * The 85% rule on the recordings the big-swing drill was made from (the owner's, RTMPose exports): in each
+     * clip, each band stays silent on at least 85% of the strokes that have the metric.
      */
-    @Test fun eachBigSwingBandHoldsOnEightyPercentOfEachOwnRecording() {
+    @Test fun eachBigSwingBandHoldsOnEightyFivePercentOfEachOwnRecording() {
         val bands = ShippedBaselines.FOREHAND_TOPSPIN_BIG_SWING_BANDS
         val clips = listOf("video_3" to TestFixturesV2.loadVideo3Rtm(), "video_4" to TestFixturesV2.loadVideo4Rtm())
         val failures = mutableListOf<String>()
@@ -124,7 +124,7 @@ class WholeStrokeStanceFixtureTest {
                 val silent = measured.count { rep -> rep.cues.none { it.metricKey == key } }
                 val line = "$name $key: no cue on $silent of ${measured.size}"
                 println("BIG_SWING $line")
-                if (measured.isEmpty() || silent < 0.8 * measured.size) failures += line
+                if (measured.isEmpty() || silent < 0.85 * measured.size) failures += line
             }
             println("BIG_SWING $name: strokes=${own.size} noCueAtAll=${own.count { it.cues.isEmpty() }}")
         }
